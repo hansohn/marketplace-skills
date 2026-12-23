@@ -87,3 +87,43 @@ test('empty / unusable input returns an error, never a fabricated price', () => 
   assert.equal(analyze([]).error, 'no usable prices');
   assert.equal(analyze(['abc', '-5', '0']).error, 'no usable prices');
 });
+
+test('selectComps keeps used rows with a known price and honors exclusions', () => {
+  const { selectComps } = require('./price.js');
+  const { kept, skipped } = selectComps([
+    { id: 1, group: 'used', price: 50 },
+    { id: 2, group: 'used', price: 15 },
+    { id: 3, group: 'new', price: 120 },
+    { id: 4, group: 'used', price: 75, priceUnknown: 'best offer accepted' },
+  ], [2]);
+  assert.deepEqual(kept.map((c) => c.id), [1]);
+  assert.deepEqual(skipped, { excluded: 1, 'not used': 1, 'sale price hidden': 1 });
+});
+
+test('CLI prices a saved comps file, and --web caps confidence at low', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { spawnSync } = require('child_process');
+  const { readPage } = require('./sold-comps.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'price-'));
+  const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, 'price.js'), ...args], { encoding: 'utf8' });
+  try {
+    const file = path.join(dir, 'c.json');
+    fs.writeFileSync(file, JSON.stringify(readPage(fs.readFileSync(path.join(__dirname, 'fixtures/sold-page.txt'), 'utf8'))));
+    const r = run('--comps', file, '--exclude', '1,4');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Using 4 of 9 rows/);
+    assert.equal(run('--comps', file, '--exclude', 'x').status, 1);
+    assert.match(run('--web', ...STRIDER.map(String)).stdout, /Confidence: LOW/);
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('selectComps and the CLI refuse input that would price the wrong rows', () => {
+  const { selectComps } = require('./price.js');
+  assert.throws(() => selectComps([{ id: 1, group: 'used', price: 5 }], [99]), /no row 99/);
+  const { spawnSync } = require('child_process');
+  const r = spawnSync(process.execPath, [require.resolve('./price.js'), '--exlude', '1,4', '50', '60'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /unknown option --exlude/);
+});

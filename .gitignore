@@ -48,6 +48,8 @@ examples/local/
 # === Generated listings (in case the plugin is tested from inside its own dir) ===
 # Real listings live in the user's working directory, not the plugin —
 # but defend against accidents
+comps/*.json
+comps/*.txt
 *-Listing.md
 *-Listing.old.md
 Garage.csv

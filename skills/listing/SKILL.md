@@ -30,14 +30,9 @@ Run each script as its own command, so saved permissions match. Open files with 
 
 For a CSV, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js <items.csv>`. It lists each row and any saved comps. For one item, look in `./comps/`.
 
-If sold prices are missing, ask the user once, for all items:
+For each item without one, collect it now as step 1 of `${CLAUDE_PLUGIN_ROOT}/skills/comps/SKILL.md` says. Do this yourself, one item at a time, before you start any agent: the items share one browser. Don't ask the user first.
 
-- **A) Collect them now (recommended).** They run `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"`, or the CSV path, in their own terminal.
-- **B) Use web search.** Quicker, with low confidence.
-
-Only the user opens eBay and Facebook pages.
-
-Done when every item has a comps file or a decision for B.
+Done when every item has a comps file, or is marked for web search.
 
 ### 2. Research price and photos
 

@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 /**
- * sold-comps.js — turn the text of an eBay sold-listings page into sold prices.
- *
- * The comps skill saves the page text and passes it with --file (docs/adr/0011). You can
- * also run it yourself: it opens the search in your normal browser, you copy the page, and
- * it reads your clipboard. The script never requests an eBay page.
+ * sold-comps.js — save eBay sold prices for one item or a CSV of items.
  *
  *   node sold-comps.js "Strider 12 Sport"          one item
- *   node sold-comps.js inventory.csv               every row, one at a time
- *   node sold-comps.js "Strider 12 Sport" --file page.txt   read saved page text ("-" = stdin)
+ *   node sold-comps.js inventory.csv               every row
  *   node sold-comps.js --show comps/strider-12-sport.json   print the saved rows
  *
- * Options: --out <dir> (default ./comps)
+ * With COMPSNIPER_API_KEY set, it fetches the prices from the CompSniper API. Without it,
+ * or with --copy, it opens the search in your browser and reads the page you copy. eBay
+ * shows sold items only when you are signed in. The script never requests an eBay page.
+ *
+ * Options: --out <dir>       default ./comps
+ *          --refresh         fetch again even if the saved prices are under 90 days old
+ *          --copy            copy the page yourself
+ *          --file <page.txt> read saved page text ("-" = stdin)
  *
  * Output: <out>/<slug>.json. An eBay Product Research page is saved as <slug>.txt instead,
  * for the comps skill to read, because its table layout is not parsed here.
@@ -24,6 +26,7 @@ const path = require('path');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 const { parseCsv } = require('./csv');
+const { searchSold, toComps } = require('./compsniper');
 
 const DATE = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}, \\d{4}';
 const SOLD_LINE = new RegExp(`^Sold\\s+(${DATE})$`);
@@ -120,6 +123,8 @@ function openBrowser(url) {
   spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
 }
 
+const MAX_AGE_DAYS = 90;
+
 function save(query, text, page, outDir) {
   fs.mkdirSync(outDir, { recursive: true });
   const base = path.join(outDir, slugify(query));
@@ -127,9 +132,36 @@ function save(query, text, page, outDir) {
     fs.writeFileSync(`${base}.txt`, text);
     return `Saved the Product Research page to ${base}.txt`;
   }
-  const data = { query, source: 'eBay sold listings', capturedAt: new Date().toISOString(), comps: page.comps };
+  const data = { query, source: page.source || 'eBay sold listings', capturedAt: new Date().toISOString(), comps: page.comps };
   fs.writeFileSync(`${base}.json`, JSON.stringify(data, null, 2) + '\n');
   return `Saved ${page.comps.length} sold listings to ${base}.json`;
+}
+
+function isFresh(file) {
+  try {
+    return Date.now() - Date.parse(JSON.parse(fs.readFileSync(file, 'utf8')).capturedAt) < MAX_AGE_DAYS * 864e5;
+  } catch { return false; }
+}
+
+/** Fetch and save every item. @returns {Promise<string[]>} the items that have no prices */
+async function fetchAll(queries, { out, refresh, key, fetchFn, wait, log = console.log }) {
+  const failed = [];
+  for (const [i, query] of queries.entries()) {
+    const file = path.join(out, `${slugify(query)}.json`);
+    if (!refresh && isFresh(file)) { log(`${query}: using ${file}`); continue; }
+    try {
+      const { items, remaining } = await searchSold(query, key, { fetchFn, wait });
+      const comps = toComps(items, conditionGroup);
+      if (!comps.length) { failed.push(query); log(`${query}: no used sales found. Try a shorter name.`); continue; }
+      const left = remaining === null ? '' : ` (${remaining} searches left this month)`;
+      log(`${query}: ${save(query, '', { kind: 'sold', comps, source: 'eBay sold listings, by CompSniper' }, out)}${left}`);
+    } catch (err) {
+      log(`${query}: ${err.message}`);
+      failed.push(query);
+      if (err.fatal) { failed.push(...queries.slice(i + 1)); break; }
+    }
+  }
+  return failed;
 }
 
 const PROBLEM = {
@@ -156,13 +188,15 @@ async function capture(query, outDir, ask) {
 
 function parseArgs(argv) {
   const opts = { out: 'comps' };
+  const switches = { '--copy': 'copy', '--refresh': 'refresh' };
   const flags = { '--file': 'file', '--out': 'out', '--show': 'show' };
   for (let i = 0; i < argv.length; i++) {
     const key = flags[argv[i]];
     if (key) {
       if (argv[i + 1] === undefined) throw new Error(`${argv[i]} needs a value`);
       opts[key] = argv[++i];
-    } else if (argv[i].startsWith('--')) throw new Error(`unknown option ${argv[i]}`);
+    } else if (switches[argv[i]]) opts[switches[argv[i]]] = true;
+    else if (argv[i].startsWith('--')) throw new Error(`unknown option ${argv[i]}`);
     else if (opts.target) throw new Error('give one item name (in quotes) or one CSV file');
     else opts.target = argv[i];
   }
@@ -172,7 +206,7 @@ function parseArgs(argv) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.show) return console.log(formatRows(JSON.parse(fs.readFileSync(opts.show, 'utf8'))));
-  if (!opts.target) throw new Error('usage: sold-comps.js "<item name>" | <items.csv> [--file <page.txt>] [--out <dir>]');
+  if (!opts.target) throw new Error('usage: sold-comps.js "<item name>" | <items.csv> [--copy | --file <page.txt>] [--refresh] [--out <dir>]');
 
   if (opts.file) {
     const text = fs.readFileSync(opts.file === '-' ? 0 : opts.file, 'utf8');
@@ -186,7 +220,13 @@ async function main() {
     ? parseCsv(fs.readFileSync(opts.target, 'utf8')).map((r) => `${r.Make || ''} ${r.Model || ''}`.trim()).filter(Boolean)
     : [opts.target];
   if (!queries.length) throw new Error('no items found. The CSV needs Make and Model columns.');
-  if (!process.stdin.isTTY) throw new Error('run this in your own terminal, or pass copied page text with --file');
+  const key = process.env.COMPSNIPER_API_KEY;
+  if (key && !opts.copy) {
+    const failed = await fetchAll([...new Set(queries)], { ...opts, key });
+    if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);
+    return;
+  }
+  if (!process.stdin.isTTY) throw new Error('COMPSNIPER_API_KEY is not set. Set it, or run this in your own terminal to copy the page yourself.');
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   let closed = false;
@@ -201,7 +241,7 @@ async function main() {
   rl.close();
 }
 
-module.exports = { parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
+module.exports = { fetchAll, parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
 
 if (require.main === module) {
   main().catch((err) => {

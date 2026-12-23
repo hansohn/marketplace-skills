@@ -1,6 +1,6 @@
 # 0011 — Claude collects eBay sold listings again
 
-**Status:** Accepted. Supersedes [0008](0008-user-run-sold-comps.md) and restores the
+**Status:** Superseded by [0012](0012-sold-prices-from-compsniper.md). Superseded [0008](0008-user-run-sold-comps.md) and restored the
 approach of [0001](0001-scrape-ebay-sold-comps.md), without its retry steps.
 
 ## Context

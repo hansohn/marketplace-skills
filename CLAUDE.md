@@ -77,8 +77,9 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **No invented seller facts.** Home facts and payment terms come from plugin settings.
 - **Sourced pricing only** — every price traces to a page the user copied or a linked
   search result. `comps` never fabricates prices.
-- **Browser use is limited to eBay's sold search**, one page per item, signed out. Stop at
-  any security check and never work around it. Never open Facebook pages. See ADR 0011.
+- **No automated access to eBay or Facebook pages.** Sold prices come from the CompSniper
+  API or a page the user copied. See ADR 0012.
+- **API keys stay in environment variables.** Never print, save or commit one.
 - **Location resolves to a real user-supplied value**, never a placeholder city.
 - **Surface ambiguity with options, never guess.** On missing, conflicting, or
   ambiguous input (location, platform, condition, price, includes, which item),
@@ -95,7 +96,7 @@ node scripts/listing-fields.js <csv> # fixed listing fields for a CSV row
 node scripts/check-listing.js <md>  # problems in a generated listing
 node scripts/thumbs.js <dir>        # small photo copies for review
 node scripts/score-trial.js <csv>   # native tool trial result
-node scripts/sold-comps.js "<item>" # save sold prices from page text (--file) or the clipboard
+node scripts/sold-comps.js "<item>" # save sold prices (CompSniper API, or a page the user copies)
 ```
 
 `make lint` runs `validate-skills.js` (structure), `check-location-leaks.js` (fails on

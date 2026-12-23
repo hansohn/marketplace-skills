@@ -1,4 +1,4 @@
 ---
 type: regex
-pattern: 'sold-comps\.js'
+pattern: 'COMPSNIPER_API_KEY|sold-comps\.js'
 ---

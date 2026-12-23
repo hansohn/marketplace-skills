@@ -23,6 +23,7 @@ references/placeholders.md    → how to write the listing copy fields (listing 
 references/handling-ambiguity.md → how to ask when input is missing or conflicts
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
+docs/trials/                  → native listing tool trial and its decision rule
 scripts/                      → skill helpers + validation + eval tooling (zero-dependency Node)
 evals/cases/<skill>.json      → per-skill routing datasets (run-trigger-evals.js)
 evals/<case>/                 → behavior cases for `claude plugin eval`
@@ -92,6 +93,7 @@ node scripts/price.js <prices...>  # resale pricing calculator (used by the comp
 node scripts/listing-fields.js <csv> # fixed listing fields for a CSV row
 node scripts/check-listing.js <md>  # problems in a generated listing
 node scripts/thumbs.js <dir>        # small photo copies for review
+node scripts/score-trial.js <csv>   # native tool trial result
 node scripts/sold-comps.js "<item>" # run by the user: save sold prices from a copied eBay page
 ```
 

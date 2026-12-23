@@ -231,6 +231,7 @@ references/*.md                progressive-disclosure reference (placeholders, p
 scripts/                      zero-dependency validation + eval tooling (CI gates)
 examples/garage/              sample CSV + real generated output
 docs/adr/                     architecture decision records
+docs/trials/                  trial of Facebook's and eBay's own listing tools
 ```
 
 [`CLAUDE.md`](CLAUDE.md) lists the conventions. [`docs/adr/`](docs/adr/) records the reasons for design decisions.

@@ -8,7 +8,7 @@ this exact string, never re-derived or "improved" during platform rendering.
 
 Four values are locked as platform-substitution inputs — `{INCLUDES_SECTION}`,
 `{RETAIL_CALLOUT}`, `{RETAIL_CALLOUT_BLOCK}`, and `{AVAILABILITY_NOTE}` — plus `{FINAL_PRICE}`,
-which is not substituted into platform copy but feeds the price/eBay-draft offer.
+which fills the price line of the eBay block.
 
 ## A. `{INCLUDES_SECTION}`
 
@@ -53,14 +53,11 @@ which is not substituted into platform copy but feeds the price/eBay-draft offer
 1. **Final list price.** Default to the comps Pricing Recommendation (Block 2) "Final listing price".
    **If the CSV `Asking` column is non-empty for this item, that value overrides the comps
    recommendation** — use it as `{FINAL_PRICE}`. When overridden, flag it in the Step 6 summary
-   ("list price set from CSV `Asking`, not comps") and pass `{FINAL_PRICE}` to `/marketplace:ebay-draft`
-   as the offer price. The comps Block 2 is still written into the listing file for the user's reference.
+   ("list price set from CSV `Asking`, not comps"). The comps Block 2 is still written into the listing file for the user's reference.
 2. **Availability note.** Read the CSV `Quantity` column (default 1).
    - **If Quantity > 1:** `AVAILABILITY_NOTE = "> **{Quantity} available** — price is per unit.\n>\n"`.
-     This same locked string fills `{AVAILABILITY_NOTE}` in every platform block. Also pass `Quantity`
-     to `/marketplace:ebay-draft` (it sets the eBay offer's available quantity).
-   - **If Quantity is blank or 1:** `AVAILABILITY_NOTE = ""` (single-item listing — no note, eBay
-     quantity defaults to 1).
+     This same locked string fills `{AVAILABILITY_NOTE}` in every platform block.
+   - **If Quantity is blank or 1:** `AVAILABILITY_NOTE = ""` (single-item listing, no note).
 
-   Quantity maps cleanly only to eBay's offer quantity; FB Marketplace is one-post-per-unit, so for
+   FB Marketplace is one-post-per-unit, so for
    that platform the note in the copy is how availability is communicated.

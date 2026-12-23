@@ -18,3 +18,4 @@ Format is lightweight — Status / Context / Decision / Consequences.
 | [0006](0006-location-placeholder-and-leak-guard.md) | One placeholder location, enforced by a pre-publish leak guard | Accepted |
 | [0007](0007-deterministic-pricing-math.md) | Deterministic pricing math (Tukey + median + percentile), not eyeballed | Accepted |
 | [0008](0008-user-run-sold-comps.md) | The user opens eBay pages; a script reads what they copy | Accepted |
+| [0009](0009-ebay-drafts-by-csv-upload.md) | Create eBay drafts with a Seller Hub upload, not the API | Accepted |

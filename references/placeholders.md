@@ -14,7 +14,7 @@ Four placeholders are **not** derived here — `{INCLUDES_SECTION}`, `{RETAIL_CA
 | `{COLOR}` | CSV `Color` column |
 | `{YEAR}` | CSV `Year` column |
 | `{RETAIL_CALLOUT}` | **🔒 ORCHESTRATOR-COMPUTED (see Step 3a/B).** Pre-computed from the CSV `MSRP` column if set, else by parsing the comps Retail table for the MSRP-labeled row. The platform file's `{RETAIL_CALLOUT}` placeholder is replaced with this exact pre-computed string — never re-derived during platform-file rendering. |
-| `{AVAILABILITY_NOTE}` | **🔒 ORCHESTRATOR-COMPUTED (see Step 3a/C).** Pre-computed from the CSV `Quantity` column: `"> **{N} available** — price is per unit.\n>\n"` when Quantity > 1, else `""`. Substitute as-is; don't re-derive. (eBay also gets the quantity on the offer itself via `/marketplace:ebay-draft`.) |
+| `{AVAILABILITY_NOTE}` | **🔒 ORCHESTRATOR-COMPUTED (see Step 3a/C).** Pre-computed from the CSV `Quantity` column: `"> **{N} available** — price is per unit.\n>\n"` when Quantity > 1, else `""`. Substitute as-is; don't re-derive. |
 | `{RETAIL_CALLOUT_BLOCK}` | **🔒 ORCHESTRATOR-COMPUTED (see Step 3a/B).** Same source as above, formatted as an eBay-style blockquote line. Pre-computed and locked. |
 | `{LOCATION}` | User's city/state/zip as resolved by the **Location resolution** section (CLI flag → memory → sibling listings → interactive prompt). Format: `City, ST ZIP` (e.g., `Phoenix, AZ 85016`). Never hardcoded. |
 | `{KEY_DIFFERENTIATOR}` | **Derived.** Short phrase (3–6 words) capturing what makes this listing stand out: "Ages 18mo–5yr", "Anti-glare Display", "Original Box Included". Pull from CSV `Specifics` (the most marketable spec), CSV `Notes`, photo observations, or retail product page. |

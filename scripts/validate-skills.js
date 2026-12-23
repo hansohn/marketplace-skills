@@ -110,6 +110,16 @@ function collisionWarnings(descriptions) {
 
 // ─── CLI ───────────────────────────────────────────────────────────────────────
 
+/** The marketplace must list this plugin, by the same name, at the repo root. */
+function manifestErrors(plugin, marketplace) {
+  const errors = [];
+  if (!plugin.name || !plugin.version) errors.push('plugin.json needs a name and a version');
+  const entry = marketplace.plugins?.find((p) => p.name === plugin.name);
+  if (!entry) errors.push(`marketplace.json does not list "${plugin.name}"`);
+  else if (entry.source !== './') errors.push(`marketplace.json source is "${entry.source}", expected "./"`);
+  return errors;
+}
+
 function main() {
   if (!fs.existsSync(SKILLS_DIR)) {
     console.error(`ERROR: skills directory not found at ${SKILLS_DIR}`);
@@ -142,6 +152,12 @@ function main() {
     }
   }
 
+  const readJson = (f) => JSON.parse(fs.readFileSync(path.join(SKILLS_DIR, '..', '.claude-plugin', f), 'utf8'));
+  for (const msg of manifestErrors(readJson('plugin.json'), readJson('marketplace.json'))) {
+    console.log(`  ✗  manifests\n       ERROR: ${msg}`);
+    totalErrors++;
+  }
+
   const warnings = collisionWarnings(descriptions);
   for (const w of warnings) console.log(`  ⚠  ${w}`);
 
@@ -150,7 +166,7 @@ function main() {
   if (totalErrors > 0) process.exit(1);
 }
 
-module.exports = { frontmatterOf, fieldOf, lintSkill, descriptionOverlap, collisionWarnings };
+module.exports = { manifestErrors, frontmatterOf, fieldOf, lintSkill, descriptionOverlap, collisionWarnings };
 
 if (require.main === module) {
   try {

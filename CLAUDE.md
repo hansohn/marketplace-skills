@@ -77,12 +77,14 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 ## Tooling
 
 ```bash
-node scripts/validate-skills.js         # structure/frontmatter check (CI gate)
-node scripts/check-location-leaks.js    # pre-publish PII guard: fails on any real "City, ST ZIP"
-node scripts/run-trigger-evals.js       # routing regression tripwire (--min-rank1 80)
-node scripts/price.js <prices...>       # deterministic resale pricing calculator (used by the comps skill)
-node --test scripts/validate-skills-test.js scripts/run-trigger-evals-test.js scripts/check-location-leaks-test.js scripts/price-test.js
+make lint                          # yamllint, actionlint, zizmor, skill checks, plugin manifests
+make test                          # unit tests (scripts/*-test.js)
+node scripts/price.js <prices...>  # resale pricing calculator (used by the comps skill)
 ```
+
+`make lint` runs `validate-skills.js` (structure), `check-location-leaks.js` (fails on
+any real "City, ST ZIP") and `run-trigger-evals.js --min-rank1 80` (routing tripwire).
+CI runs the same two targets.
 
 `run-trigger-evals.js` scores each labeled query in `evals/cases/<skill>.json`
 against all skill descriptions with a **TF-IDF lexical proxy** — it catches a
@@ -92,8 +94,7 @@ for real-model routing. Behavioral (execution) evals for `listing` live under
 
 ## Boundaries
 
-- Always run `validate-skills.js` (and ideally the trigger evals + tests) after
-  editing any `SKILL.md`.
+- Always run `make lint` and `make test` after editing any `SKILL.md`.
 - Never add a directory under `skills/` that isn't a skill.
 - Never hardcode a personal path or location in tracked files — `.claude/settings.json`
   is personal and untracked; ship changes via `settings.example.json`. The only location

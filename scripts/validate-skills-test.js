@@ -67,3 +67,12 @@ test('collisionWarnings fires only on heavy overlap', () => {
   });
   assert.equal(clear.length, 0);
 });
+
+test('manifestErrors catches a marketplace entry that does not match the plugin', () => {
+  const { manifestErrors } = require('./validate-skills');
+  const plugin = { name: 'marketplace', version: '1.0.0' };
+  const list = (p) => ({ plugins: [p] });
+  assert.deepStrictEqual(manifestErrors(plugin, list({ name: 'marketplace', source: './' })), []);
+  assert.match(manifestErrors(plugin, list({ name: 'other', source: './' }))[0], /does not list/);
+  assert.match(manifestErrors(plugin, list({ name: 'marketplace', source: './x' }))[0], /source/);
+});

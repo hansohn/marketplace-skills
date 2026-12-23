@@ -1,13 +1,28 @@
 <div align="center">
-  <h3>marketplace-skills</h3>
-  <p>Prep secondhand items for resale — pricing, photos, and listing copy for Facebook Marketplace &amp; eBay.</p>
-
-  <a href="https://github.com/hansohn/marketplace-skills/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hansohn/marketplace-skills/ci.yml?branch=main&style=for-the-badge&label=Build&cacheSeconds=3600" alt="Build Status"></a>
-  <a href="https://github.com/hansohn/marketplace-skills/tags"><img src="https://img.shields.io/github/v/tag/hansohn/marketplace-skills?style=for-the-badge&label=Tag&cacheSeconds=3600" alt="Tag"></a>
-  <a href="https://github.com/hansohn/marketplace-skills/blob/main/LICENSE"><img src="https://img.shields.io/github/license/hansohn/marketplace-skills?style=for-the-badge&cacheSeconds=3600" alt="License"></a>
+  <h1>marketplace-skills</h1>
+  <p>Claude Code plugin that turns secondhand items into ready-to-post Facebook Marketplace and eBay listings.</p>
+  <p>
+    <!-- CI -->
+    <a href="https://github.com/hansohn/marketplace-skills/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hansohn/marketplace-skills/ci.yml?branch=main&label=CI&style=for-the-badge"></a>
+    <!-- Tag -->
+    <a href="https://github.com/hansohn/marketplace-skills/tags"><img alt="Tag" src="https://img.shields.io/github/v/tag/hansohn/marketplace-skills?sort=semver&style=for-the-badge"></a>
+    <!-- License -->
+    <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hansohn/marketplace-skills?style=for-the-badge"></a>
+  </p>
+  <p>
+    <a href="#quick-start">Quick Start</a> •
+    <a href="#usage">Usage</a> •
+    <a href="#configuration">Configuration</a> •
+    <a href="#development">Development</a> •
+    <a href="#contributing">Contributing</a>
+  </p>
 </div>
 
-A Claude Code plugin, invoked as `/marketplace:*`. It turns a secondhand item into a complete listing file — **pricing analysis, listing copy per platform, and a recommended photo order** — and can optionally push an eBay draft. Give it an item name or a CSV of items; it does the research and writes the file. You review and post.
+## Overview
+
+Give the plugin an item name or a CSV of items. It writes one listing file per
+item with pricing analysis, listing copy for each platform and a recommended
+photo order. You review the file and post it yourself.
 
 <table align="center">
 <tr>
@@ -23,35 +38,20 @@ A Claude Code plugin, invoked as `/marketplace:*`. It turns a secondhand item in
 
 <div align="center"><sub>↳ &nbsp;optionally, <code>/marketplace:ebay-draft</code> pushes the eBay portion to your account <b>as a draft</b> — you publish</sub></div>
 
-## Skills
+## Highlights
 
-| Skill | Invocation | What it does |
-|---|---|---|
-| **listing** | `/marketplace:listing` | Orchestrator. Reads item details, runs comps + photos, generates one listing-copy section per enabled platform, writes the final `.md`. Optionally chains into `ebay-draft`. |
-| **comps** | `/marketplace:comps` | Pricing research only. Live eBay sold listings via browser automation, with a web-search fallback. Never fabricates prices. |
-| **photos** | `/marketplace:photos` | Photo review only. Ranks a folder of product photos (hero first, honest condition shots, detail last) and calls out skips. |
-| **ebay-draft** | `/marketplace:ebay-draft` | Creates an eBay inventory item + offer **as a draft** via the eBay MCP. Never publishes — you review and publish in Seller Hub. |
+- **Evidence-based pricing** // List and drop prices come from sold prices and a fixed formula, never a guess
+- **One item, two platforms** // Facebook Marketplace and eBay copy from the same facts
+- **Honest condition notes** // Known defects are disclosed in the copy and shown in the photo order
+- **Photo ordering** // Picks the main photo and says which ones to skip
+- **You publish** // The plugin never posts or publishes a listing
 
-The `listing` orchestrator delegates to the others; each also runs standalone.
+## Prerequisites
 
-## Quick start
+- [Claude Code](https://code.claude.com/docs)
+- [Node.js](https://nodejs.org/) 24 or later, for the pricing script
 
-```bash
-# 1. Load the plugin
-claude --plugin-dir ~/Code/ai/claude/marketplace-skills
-
-# 2. Price and generate a listing from an item name…
-/marketplace:listing "Strider 12 Sport Balance Bike" --location="Phoenix, AZ 85016"
-
-# …or batch a whole CSV of items
-/marketplace:listing examples/garage/inventory.csv
-```
-
-See [`examples/garage/`](examples/garage/) for a working sample CSV and real generated output.
-
-## Requirements
-
-The core — turning an item name or CSV row into a listing `.md` — needs nothing but Claude Code and this plugin. Everything else **degrades gracefully**: a missing dependency makes a feature slower or thinner, never fabricated. The one hard wall is Facebook posting, which has no public API for anyone.
+Other tools are optional:
 
 **Legend:** ✅ works&nbsp; · &nbsp;⚠️ degrades&nbsp; · &nbsp;❌ not possible
 
@@ -68,56 +68,61 @@ The core — turning an item name or CSV row into a listing `.md` — needs noth
 > [!NOTE]
 > **Pricing is an estimate, not an appraisal.** Comps are pulled live and can be noisy — sold-price variance, thin comp sets, or an ambiguous MSRP (the skill surfaces these rather than guessing). Sanity-check the recommended price against the comp table before you list.
 
-## Installation
+## Quick Start
 
-```bash
-claude --plugin-dir ~/Code/ai/claude/marketplace-skills
+Install the plugin inside Claude Code:
+
+```text
+/plugin marketplace add hansohn/marketplace-skills
+/plugin install marketplace@marketplace-skills
 ```
 
-To make it always available, add the flag to a shell alias or wrapper script.
+Then price an item and write its listing:
 
-<details>
-<summary><b>Dev permissions (optional, for working on the plugin)</b></summary>
-
-<br>
-
-When you open this repo as a workspace, `.claude/settings.json` can pre-approve the tools the skills use (Bash/Read/Write, web tools, the Playwright MCP) and grant access to the directory your listings live in. That file is personal (it holds an absolute path to your own sales folder) and is gitignored. Copy the tracked template and edit the path:
-
-```bash
-cp .claude/settings.example.json .claude/settings.json
-# then set additionalDirectories to your own listings/photos folder
+```text
+/marketplace:listing "Strider 12 Sport Balance Bike" --location="Phoenix, AZ 85016"
 ```
 
-This only affects developing the plugin — a plugin installed via `--plugin-dir` does not inherit these permissions.
-</details>
+See [`examples/garage/`](examples/garage/) for a sample CSV and generated output.
 
 ## Usage
 
+| Skill | Invocation | What it does |
+|---|---|---|
+| **listing** | `/marketplace:listing` | Orchestrator. Reads item details, runs comps + photos, generates one listing-copy section per enabled platform, writes the final `.md`. Optionally chains into `ebay-draft`. |
+| **comps** | `/marketplace:comps` | Pricing research only. Live eBay sold listings via browser automation, with a web-search fallback. Never fabricates prices. |
+| **photos** | `/marketplace:photos` | Photo review only. Ranks a folder of product photos (hero first, honest condition shots, detail last) and calls out skips. |
+| **ebay-draft** | `/marketplace:ebay-draft` | Creates an eBay inventory item + offer **as a draft** via the eBay MCP. Never publishes — you review and publish in Seller Hub. |
+
+`listing` calls the other skills. Each one also runs on its own.
+
 **Single item**
-```
+```text
 /marketplace:listing "Strider 12 Sport Balance Bike"
 ```
 
 **CSV batch** — one listing file per row
-```
+```text
 /marketplace:listing examples/garage/inventory.csv
 ```
 
 Expected CSV columns: `Make, Model, Model Number, Color, Year, Condition, Notes, Specifics, Photos, Quantity, MSRP, Asking, Platforms, Expiration`. The identity fields plus `Notes` are normally filled; `Specifics` holds `key: value; key: value` pairs (eBay item specifics); `Quantity` defaults to 1; and `MSRP / Asking / Platforms / Expiration` are optional per-row overrides.
 
 **Interactive** — the orchestrator asks for item, photos, and location
-```
+```text
 /marketplace:listing
 ```
 
 **Standalone sub-skills**
-```
+```text
 /marketplace:comps "Strider 12 Sport"
 /marketplace:photos ./Photos/
 /marketplace:ebay-draft            # after a listing has been generated
 ```
 
-## Setting your location
+## Configuration
+
+### Setting your location
 
 Your city/state/zip appears in every listing (local-pickup footer, comps framing). **No default location ships with the plugin.** Resolution order — most specific wins:
 
@@ -131,7 +136,7 @@ Your city/state/zip appears in every listing (local-pickup footer, comps framing
 > [!IMPORTANT]
 > The plugin never substitutes a placeholder city like `[YOUR_CITY]` or `Anytown, USA`. If it can't resolve a real location, it stops with a clear error rather than guessing.
 
-## Platform preference
+### Platform preference
 
 One listing-copy block is generated per **enabled** platform; disabled platforms produce zero output and zero tokens. Resolution order — most specific wins:
 
@@ -176,7 +181,7 @@ short-name, alt-name
 The orchestrator iterates `platforms/*.md` automatically — it picks the new file up with no code change.
 </details>
 
-## Optional: eBay auto-draft via MCP
+### eBay drafts (optional)
 
 If you install the [eBay MCP server](https://github.com/YosefHayim/ebay-mcp), `/marketplace:listing` offers to create the eBay listing as a **draft** via eBay's Sell API — no copy-paste. The orchestrator creates the inventory item + offer; you review and publish from Seller Hub. **Facebook Marketplace has no equivalent — no public API exists for personal Marketplace listings.**
 
@@ -204,16 +209,21 @@ If any are missing, `/marketplace:ebay-draft` surfaces a clear error with a link
 **Photo caveat** — eBay needs publicly accessible image URLs. Since photos are local files in `./Photos/`, the auto-created draft has no images; upload them in Seller Hub before publishing.
 </details>
 
-## What the plugin does **not** do
+## Development
 
-- ❌ **Auto-publish** to any platform — drafts and copy are always reviewed by you before going live
-- ❌ **Auto-post to Facebook Marketplace** — no API exists, paste-only forever
-- ❌ **Browser-automate FB Marketplace posting** — against ToS, risks account suspension
-- ❌ **Fabricate prices** — comps are live or the run says so; it never invents a number
-
-## Project layout
-
+```bash
+make help    # list targets
+make lint    # run yamllint, actionlint, zizmor and the skill checks
+make test    # run unit tests
 ```
+
+Load your working copy instead of the installed plugin:
+
+```bash
+claude --plugin-dir ~/Code/ai/claude/marketplace-skills
+```
+
+```text
 .claude-plugin/plugin.json   plugin manifest (name, version, agents)
 skills/<name>/SKILL.md        one skill per directory
 agents/<name>.md              least-privilege subagent personas
@@ -225,4 +235,38 @@ examples/garage/              sample CSV + real generated output
 docs/adr/                     architecture decision records
 ```
 
-Contributing conventions and invariants live in [`CLAUDE.md`](CLAUDE.md); the *why* behind non-obvious decisions is in [`docs/adr/`](docs/adr/).
+[`CLAUDE.md`](CLAUDE.md) lists the conventions. [`docs/adr/`](docs/adr/) records the reasons for design decisions.
+
+<details>
+<summary><b>Dev permissions (optional, for working on the plugin)</b></summary>
+
+<br>
+
+When you open this repo as a workspace, `.claude/settings.json` can pre-approve the tools the skills use (Bash/Read/Write, web tools, the Playwright MCP) and grant access to the directory your listings live in. That file is personal (it holds an absolute path to your own sales folder) and is gitignored. Copy the tracked template and edit the path:
+
+```bash
+cp .claude/settings.example.json .claude/settings.json
+# then set additionalDirectories to your own listings/photos folder
+```
+
+This only affects developing the plugin — a plugin installed via `--plugin-dir` does not inherit these permissions.
+</details>
+
+## Security
+
+To report a vulnerability, see the [Security Policy](https://github.com/hansohn/.github/blob/HEAD/SECURITY.md).
+Do not open a public issue.
+
+## Contributing
+
+Contributions are welcome. See the [Contributing Guide](https://github.com/hansohn/.github/blob/HEAD/CONTRIBUTING.md)
+for the full workflow.
+
+- Report bugs via [Bug Reports](https://github.com/hansohn/marketplace-skills/issues/new?template=bug-report.yml)
+- Request features via [Feature Requests](https://github.com/hansohn/marketplace-skills/issues/new?template=feature-request.yml)
+- Ask for help via [Support Requests](https://github.com/hansohn/marketplace-skills/issues/new?template=support-request.yml)
+- Follow the [Code of Conduct](https://github.com/hansohn/.github/blob/HEAD/CODE_OF_CONDUCT.md)
+
+## License
+
+MIT. See [LICENSE](LICENSE).

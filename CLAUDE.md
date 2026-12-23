@@ -19,12 +19,13 @@ skills/<name>/SKILL.md       → one skill per directory (nothing else lives her
 agents/<name>.md             → least-privilege subagent personas (registered in plugin.json)
 platforms/<name>.md          → one file per marketplace format (drives generation)
 templates/listing.md         → output file skeleton with {PLACEHOLDER} slots
-references/placeholders.md    → shared placeholder-source table (progressive disclosure)
-references/locked-fields.md   → listing Step 3a deterministic-field rules (read at 3a)
-references/pricing-method.md  → comps Step 4 deterministic pricing method (backs scripts/price.js)
+references/placeholders.md    → how to write the listing copy fields (listing step 4)
+references/handling-ambiguity.md → how to ask when input is missing or conflicts
+references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
-scripts/                      → validation + eval tooling (zero-dependency Node)
+scripts/                      → skill helpers + validation + eval tooling (zero-dependency Node)
 evals/cases/<skill>.json      → per-skill routing datasets (run-trigger-evals.js)
+evals/<case>/                 → behavior cases for `claude plugin eval`
 evals/workspace/              → skill-creator eval run outputs (gitignored)
 .claude/settings.json         → personal dev config (untracked; see settings.example.json)
 ```
@@ -58,6 +59,10 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
   `## Format rules`, `## Block template`, `## Generation rules`) — no code change.
   **Only `fb-marketplace` and `ebay` ship.** If you add another, also add it back to
   the skill descriptions (they were trimmed to claim only what ships).
+- **Keep skills small.** Each `SKILL.md` stays under 3,000 tokens, with fixed logic in
+  `scripts/`. Measure with `claude plugin details marketplace`.
+- **Agents** have a role, limits and a Composition section (called by, input, returns),
+  and never call other agents.
 - **Descriptions drive routing, not names.** Keep each skill's `description`
   trigger-rich and distinct from its siblings; `validate-skills.js` warns on
   overlap and `run-trigger-evals.js` measures routing.
@@ -67,6 +72,8 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **Never auto-publish or auto-post** anywhere. `ebay-draft` writes a
   draft file; the user uploads and publishes it. `listing` writes a file; the user posts.
 - **No surviving placeholders** in a generated listing (`{...}` / `[YOUR_CITY]`).
+  `check-listing.js` enforces this.
+- **No invented seller facts.** Home facts and payment terms come from plugin settings.
 - **Sourced pricing only** — every price traces to a page the user copied or a linked
   search result. `comps` never fabricates prices.
 - **No automated access to eBay or Facebook pages.** The user opens them. See ADR 0008.
@@ -82,6 +89,9 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 make lint                          # yamllint, actionlint, zizmor, skill checks, plugin manifests
 make test                          # unit tests (scripts/*-test.js)
 node scripts/price.js <prices...>  # resale pricing calculator (used by the comps skill)
+node scripts/listing-fields.js <csv> # fixed listing fields for a CSV row
+node scripts/check-listing.js <md>  # problems in a generated listing
+node scripts/thumbs.js <dir>        # small photo copies for review
 node scripts/sold-comps.js "<item>" # run by the user: save sold prices from a copied eBay page
 ```
 
@@ -92,8 +102,18 @@ CI runs the same two targets.
 `run-trigger-evals.js` scores each labeled query in `evals/cases/<skill>.json`
 against all skill descriptions with a **TF-IDF lexical proxy** — it catches a
 description edit that tanks a skill's discriminability; it is *not* a substitute
-for real-model routing. Behavioral (execution) evals for `listing` live under
-`skills/listing/evals/` and run via the skill-creator plugin.
+for real-model routing.
+
+Behavior cases live in `evals/<case>/`. They call the model, so they use plan quota and
+are not in CI. Granted shell commands run in
+a sandbox. Run the cases before and after a change to a skill or an agent:
+
+```bash
+claude plugin eval . --model sonnet --scaffold --trust-plugin --no-publish \
+  --allow-tools Bash Write Edit
+```
+
+`skills/listing/evals/` holds the older cases for the skill-creator plugin.
 
 ## Boundaries
 

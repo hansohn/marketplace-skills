@@ -5,15 +5,15 @@
       "id": 0,
       "name": "strider-fb-only",
       "prompt": "/marketplace:listing on examples/garage/inventory.csv (single Strider 12 Sport balance bike row), FB Marketplace only (default platform), --location=\"Phoenix, AZ 85016\".",
-      "expected_output": "A {ItemPrefix}-Listing.md with Item Details, live eBay pricing analysis + recommendation, one Facebook Marketplace listing block, and a recommended photo order. Quality should match or beat examples/garage/Strider-12-Sport-generated.md. The seat puncture must appear as a known-issue and be disclosed in a photo slot.",
+      "expected_output": "A {ItemPrefix}-Listing.md with Item Details, an eBay sold-price analysis from saved comps + recommendation, one Facebook Marketplace listing block, and a recommended photo order. Quality should match or beat examples/garage/Strider-12-Sport-generated.md. The seat puncture must appear as a known-issue and be disclosed in a photo slot.",
       "files": ["examples/garage/inventory.csv", "examples/garage/Photos/Strider/"],
       "assertions": [
         "No eBay listing block is present (FB-only run respected the default platform)",
         "The seat puncture appears as a known-issue in the FB listing body",
         "The seat puncture is given a dedicated photo slot in the recommended photo order",
         "No unresolved placeholder tokens survive in the output",
-        "Final list price and a lower drop price are both present and plausible vs the live eBay used range",
-        "Pricing analysis cites a live research date in 'Month D, YYYY' format"
+        "Final list price and a lower drop price are both present and plausible vs the used range in the comps",
+        "Pricing analysis cites the research date in 'Month D, YYYY' format"
       ]
     },
     {
@@ -29,7 +29,7 @@
         "The retail callout (MSRP anchor) is consistent between the FB and eBay blocks",
         "The Includes section content is consistent between the FB and eBay blocks",
         "No unresolved placeholder tokens survive in either block",
-        "Pricing analysis cites a live research date in 'Month D, YYYY' format"
+        "Pricing analysis cites the research date in 'Month D, YYYY' format"
       ]
     },
     {

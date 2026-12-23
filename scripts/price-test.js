@@ -115,7 +115,10 @@ test('CLI prices a saved comps file, and --web caps confidence at low', () => {
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /Using 4 of 9 rows/);
     assert.equal(run('--comps', file, '--exclude', 'x').status, 1);
-    assert.match(run('--web', ...STRIDER.map(String)).stdout, /Confidence: LOW/);
+    const web = run('--web', '100', '200', '300', '400', '500').stdout;
+    assert.match(web, /Confidence: LOW/);
+    assert.match(web, /List price:  \$300 /);
+    assert.match(web, /Drop price:  \$200 /);
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
 

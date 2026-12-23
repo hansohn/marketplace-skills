@@ -27,7 +27,7 @@ secrets.json
 credentials.json
 
 # === Playwright / browser MCP artifacts ===
-# Created when comps skill runs browser automation in a working dir
+# Left by browser tools in a working dir
 .playwright-mcp/
 playwright-report/
 test-results/
@@ -73,3 +73,4 @@ pnpm-lock.yaml
 
 # === Skill-creator eval run outputs (regenerable; keep out of the repo) ===
 evals/workspace/
+evals/results/

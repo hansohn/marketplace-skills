@@ -1,0 +1,96 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { checkListing } = require('./check-listing');
+
+const good = `# Bike — Listing & Pricing Analysis
+
+## Pricing Recommendation
+| Scenario | Recommended Price | Rationale |
+|---|---|---|
+| List price | **$65** | x |
+| No bites in 7–10 days | **$55** | x |
+
+---
+
+## Facebook Marketplace Listing
+
+**Title:** Strider 12 Sport – Red
+
+**Price:** $65
+
+**Body:**
+> **Includes:**
+> - Helmet
+>
+> Retails new for $129.99. Local pickup only — Phoenix, AZ 85016.
+
+---
+
+## eBay Listing
+
+**Title (≤80 chars):** Strider 12 Sport Red
+
+**Price:** $65
+
+**Condition:** Used
+
+**Condition Description:**
+> Good.
+
+**Description:**
+> **Includes:**
+> - Helmet
+>
+> Retails new for $129.99.
+
+---
+
+## Recommended Photos
+
+| Order | File | Description |
+|---|---|---|
+| 1 | a.HEIC | hero |
+`;
+const expect = (from, to, re, photos) => assert.ok(checkListing(good.replace(from, to), photos).some((e) => re.test(e)), String(re));
+
+test('a finished listing passes', () => assert.deepStrictEqual(checkListing(good, ['a.HEIC']), []));
+
+test('finds unfinished values', () => {
+  expect('Red\n', '{COLOR}\n', /unfinished value \{COLOR\}/);
+  expect('Good.', '[NEEDS USER INPUT: wear]', /unfinished value/);
+  expect('$129.99. Local', '. Local', /retail line/);
+});
+
+test('finds platform problems', () => {
+  expect('Strider 12 Sport Red\n', `${'x'.repeat(81)}\n`, /eBay allows 80/);
+  expect('**Condition:** Used', '**Condition:** Nice', /not an eBay condition/);
+  expect('Phoenix, AZ 85016', 'nearby', /no pickup location/);
+});
+
+test('finds differences between platforms', () => {
+  expect('$129.99. Local', '$99.99. Local', /retail price differs/);
+  expect('> - Helmet\n', '> - Pump\n', /included items differs/);
+});
+
+test('finds price and photo mistakes', () => {
+  expect('**$55**', '**$75**', /drop price/);
+  expect('', '', /not in the photo folder/, ['b.jpg']);
+});
+
+test('checks the Facebook price', () => {
+  const fb = '– Red\n\n**Price:** $65';
+  expect(fb, '– Red\n\n**Price:** $650', /^price differs/);
+  expect(fb, '– Red\n\n**Price:** $(empty)', /no price/);
+  expect(fb, '– Red', /no price/);
+});
+
+test('finds template text with punctuation and doubled quote marks', () => {
+  expect('Good.', '{Month D, YYYY}', /unfinished value/);
+  expect('> Good.', '>> Good.', />>/);
+});
+
+test('accepts accented cities, code-formatted file names and links', () => {
+  const ok = good.replace('Phoenix, AZ', 'Peñasco, AZ').replace('a.HEIC', '`a.HEIC`').replace('hero', '[Confirmed MSRP](https://example.com)');
+  assert.deepStrictEqual(checkListing(ok, ['a.HEIC']), []);
+});

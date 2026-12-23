@@ -1,6 +1,6 @@
 # 0002 — Compute includes / retail / price as locked, deterministic fields
 
-**Status:** Accepted
+**Status:** Accepted. Implementation moved to scripts by [0010](0010-fixed-fields-and-checks-in-scripts.md).
 
 ## Context
 

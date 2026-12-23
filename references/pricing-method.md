@@ -21,7 +21,9 @@ incompatible variants, e.g. Strider Sport vs Pro vs Classic).
    - `list = round( P75(cleaned) × conditionFactor )` — the robust "upper cluster."
    - `drop = round( median(cleaned) × conditionFactor )` — the quick-sell midpoint (use
      if no bites in 7–10 days).
-4. **Confidence tier.** With `dispersion = IQR / median`:
+   For **web prices** use the median as the list price and the 25th percentile as the drop
+   price. They are mostly asking prices, which run above sale prices.
+4. **Confidence tier.** Web prices are always **low**. With `dispersion = IQR / median`:
    - **high** — ≥ 8 cleaned comps and dispersion ≤ 0.35
    - **medium** — ≥ 4 comps and dispersion ≤ 0.60
    - **low** — otherwise

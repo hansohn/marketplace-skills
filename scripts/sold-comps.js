@@ -23,6 +23,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { createHash } = require('crypto');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 const { parseCsv } = require('./csv');
@@ -35,7 +36,13 @@ const PRICE = /^\$([\d,]+(?:\.\d{2})?)/;
 const RANGE = /^\$[\d,.]+\s+to\s+\$[\d,.]+/;
 const HIDDEN = /\s*Opens in a new window or tab\s*/g;
 
-const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+/** File name for an item. "S21+" and "S21" must differ, and so must names in other scripts. */
+function slugify(s) {
+  const name = s.trim().toLowerCase();
+  const slug = name.replace(/\+/g, ' plus ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (slug && !/[^\x00-\x7f]/.test(name)) return slug;
+  return [slug, createHash('sha256').update(name).digest('hex').slice(0, 6)].filter(Boolean).join('-');
+}
 
 const soldUrl = (query) =>
   `https://www.ebay.com/sch/i.html?${new URLSearchParams({ _nkw: query, LH_Complete: 1, LH_Sold: 1, _sop: 13 })}`;
@@ -43,7 +50,7 @@ const soldUrl = (query) =>
 function conditionGroup(condition) {
   const c = condition.toLowerCase();
   if (/parts/.test(c)) return 'parts';
-  if (/pre-owned|used|refurbished/.test(c)) return 'used';
+  if (/pre-owned|used|refurbished|like new|very good|^good|acceptable/.test(c)) return 'used';
   if (/new|open box/.test(c)) return 'new';
   return 'unknown';
 }
@@ -98,7 +105,7 @@ function readPage(text) {
 function formatRows({ query, capturedAt, comps }) {
   const rows = comps.map((c) =>
     `${c.id} | ${c.date} | ${c.condition} | $${c.price.toFixed(2)}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title}`);
-  return [`${query} — copied ${capturedAt.slice(0, 10)} — ${comps.length} rows`, 'id | sold | condition | price | title', ...rows].join('\n');
+  return [`${query} — saved ${capturedAt.slice(0, 10)} — ${comps.length} rows`, 'id | sold | condition | price | title', ...rows].join('\n');
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────────
@@ -137,28 +144,39 @@ function save(query, text, page, outDir) {
   return `Saved ${page.comps.length} sold listings to ${base}.json`;
 }
 
-function isFresh(file) {
-  try {
-    return Date.now() - Date.parse(JSON.parse(fs.readFileSync(file, 'utf8')).capturedAt) < MAX_AGE_DAYS * 864e5;
-  } catch { return false; }
+const hasUsedPrice = (comps) => comps.some((c) => c.group === 'used' && !c.priceUnknown);
+
+/** The newest saved file that can price this item, or null. @returns {{file: string, old: boolean}|null} */
+function findSaved(query, dirs) {
+  const found = [...new Set(dirs.map((d) => path.normalize(d)))].flatMap((d) => ['json', 'txt'].flatMap((ext) => {
+    const file = path.join(d, `${slugify(query)}.${ext}`);
+    try {
+      if (ext === 'txt') return [{ file, at: fs.statSync(file).mtimeMs }];
+      const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      return hasUsedPrice(data.comps) ? [{ file, at: Date.parse(data.capturedAt) || 0 }] : [];
+    } catch { return []; } // missing or damaged
+  })).sort((a, b) => b.at - a.at)[0];
+  return found ? { file: found.file, old: Date.now() - found.at > MAX_AGE_DAYS * 864e5 } : null;
 }
 
 /** Fetch and save every item. @returns {Promise<string[]>} the items that have no prices */
-async function fetchAll(queries, { out, refresh, key, fetchFn, wait, log = console.log }) {
+async function fetchAll(queries, { out, dirs = [out], refresh, key, fetchFn, wait, log = console.log }) {
   const failed = [];
-  for (const [i, query] of queries.entries()) {
-    const file = path.join(out, `${slugify(query)}.json`);
-    if (!refresh && isFresh(file)) { log(`${query}: using ${file}`); continue; }
+  let stopped = false;
+  for (const query of queries) {
+    const saved = refresh ? null : findSaved(query, dirs);
+    if (saved && !saved.old) { log(`${query}: using ${saved.file}`); continue; }
+    if (stopped) { failed.push(query); continue; }
     try {
       const { items, remaining } = await searchSold(query, key, { fetchFn, wait });
       const comps = toComps(items, conditionGroup);
-      if (!comps.length) { failed.push(query); log(`${query}: no used sales found. Try a shorter name.`); continue; }
+      if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used sales with a known price found. Try a shorter name.`); continue; }
       const left = remaining === null ? '' : ` (${remaining} searches left this month)`;
       log(`${query}: ${save(query, '', { kind: 'sold', comps, source: 'eBay sold listings, by CompSniper' }, out)}${left}`);
     } catch (err) {
       log(`${query}: ${err.message}`);
       failed.push(query);
-      if (err.fatal) { failed.push(...queries.slice(i + 1)); break; }
+      stopped = Boolean(err.fatal); // later searches would fail too
     }
   }
   return failed;
@@ -216,17 +234,20 @@ async function main() {
   }
 
   const isCsv = /\.csv$/i.test(opts.target);
-  const queries = isCsv
+  const names = isCsv
     ? parseCsv(fs.readFileSync(opts.target, 'utf8')).map((r) => `${r.Make || ''} ${r.Model || ''}`.trim()).filter(Boolean)
     : [opts.target];
+  const queries = [...new Map(names.map((n) => [slugify(n), n])).values()];
   if (!queries.length) throw new Error('no items found. The CSV needs Make and Model columns.');
   const key = process.env.COMPSNIPER_API_KEY;
   if (key && !opts.copy) {
-    const failed = await fetchAll([...new Set(queries)], { ...opts, key });
+    const failed = await fetchAll(queries, { ...opts, key, dirs: [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')] });
     if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);
     return;
   }
-  if (!process.stdin.isTTY) throw new Error('COMPSNIPER_API_KEY is not set. Set it, or run this in your own terminal to copy the page yourself.');
+  if (!process.stdin.isTTY) {
+    throw new Error(`${opts.copy ? '--copy needs a terminal.' : 'COMPSNIPER_API_KEY is not set.'} Run this in your own terminal to copy the page yourself.`);
+  }
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   let closed = false;
@@ -237,11 +258,11 @@ async function main() {
     rl.once('close', onClose);
     rl.question(q, (a) => { rl.off('close', onClose); resolve(a); });
   });
-  for (const q of [...new Set(queries)]) await capture(q, opts.out, ask);
+  for (const q of queries) await capture(q, opts.out, ask);
   rl.close();
 }
 
-module.exports = { fetchAll, parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
+module.exports = { fetchAll, findSaved, parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
 
 if (require.main === module) {
   main().catch((err) => {

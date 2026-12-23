@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { searchSold, toComps } = require('./compsniper');
-const { conditionGroup, fetchAll, parseArgs } = require('./sold-comps');
+const { conditionGroup, fetchAll, findSaved, parseArgs, slugify } = require('./sold-comps');
 const { selectComps } = require('./price');
 const fs = require('fs');
 const os = require('os');
@@ -70,4 +70,42 @@ test('a batch saves each item, reuses fresh files, and stops when the quota runs
 
 test('parseArgs reads the flags', () => {
   assert.deepStrictEqual(parseArgs(['x', '--copy', '--refresh']), { out: 'comps', target: 'x', copy: true, refresh: true });
+});
+
+test('different items do not share a file', () => {
+  const names = ['Samsung Galaxy S21', 'Samsung Galaxy S21+', 'ソニー', '任天堂'];
+  assert.strictEqual(new Set(names.map(slugify)).size, 4);
+  assert.strictEqual(slugify('Strider 12 Sport'), 'strider-12-sport');
+});
+
+test('a malformed key is refused without printing it', async () => {
+  await assert.rejects(searchSold('a', 'cs_live_se\ncret', { fetchFn: async () => assert.fail('no request') }),
+    (e) => e.fatal && !/cs_live|cret/.test(e.message));
+});
+
+test('used grades count as used', () => {
+  assert.deepStrictEqual(['Like New', 'Very Good', 'Good', 'Acceptable', 'Brand New', 'New (Other)', 'For parts or not working'].map(conditionGroup),
+    ['used', 'used', 'used', 'used', 'new', 'new', 'parts']);
+});
+
+test('reuses only saved files that can price the item', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  const other = path.join(dir, 'other');
+  fs.mkdirSync(other);
+  const put = (d, slug, days, comp) => fs.writeFileSync(path.join(d, `${slug}.json`),
+    JSON.stringify({ capturedAt: new Date(Date.now() - days * 864e5).toISOString(), comps: [{ group: 'used', price: 5, ...comp }] }));
+  try {
+    put(dir, 'old', 200);
+    put(dir, 'new-only', 1, { group: 'new' });
+    put(dir, 'pending', 1, { priceUnknown: 'best offer accepted' });
+    put(other, 'elsewhere', 1);
+    fs.writeFileSync(path.join(dir, 'research.txt'), 'x');
+    const state = (q) => { const s = findSaved(q, [dir, other]); return s && s.old; };
+    assert.deepStrictEqual(['old', 'new only', 'pending', 'elsewhere', 'research'].map(state), [true, null, null, false, false]);
+
+    // The quota runs out on the first item. Items with fresh prices still succeed.
+    let n = 0;
+    const failed = await fetchAll(['old', 'elsewhere', 'new only', 'research'], { out: dir, dirs: [dir, other], key: 'k', log: () => {}, fetchFn: async () => { n++; return reply(429, { code: 'quota_exceeded' }); } });
+    assert.deepStrictEqual([failed, n], [['old', 'new only'], 1]);
+  } finally { fs.rmSync(dir, { recursive: true }); }
 });

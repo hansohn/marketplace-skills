@@ -40,6 +40,10 @@ function toComps(items, conditionGroup) {
 
 /** @returns {Promise<{items: object[], remaining: string|null}>} err.fatal means later searches fail too */
 async function searchSold(query, key, { fetchFn = fetch, wait = (s) => new Promise((r) => setTimeout(r, s * 1000)) } = {}) {
+  // A malformed key makes fetch throw an error that contains the key.
+  if (!/^[\x21-\x7e]+$/.test(key)) {
+    throw Object.assign(new Error('CompSniper: COMPSNIPER_API_KEY has a space or line break in it. Set it again.'), { fatal: true });
+  }
   const url = `${ENDPOINT}?${new URLSearchParams({ keyword: query, itemCondition: 'used', count: 240, bestOfferPrice: true })}`;
   for (let attempt = 1; ; attempt++) {
     // redirect: never send the key to another host.

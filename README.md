@@ -90,7 +90,7 @@ See [`examples/garage/`](examples/garage/) for a sample CSV and generated output
 | Skill | Invocation | What it does |
 |---|---|---|
 | **listing** | `/marketplace:listing` | Orchestrator. Reads item details, runs comps + photos, generates one listing-copy section per enabled platform, writes the final `.md`. Optionally chains into `ebay-draft`. |
-| **comps** | `/marketplace:comps` | Pricing only. Uses sold listings you copied, with a web-search fallback. |
+| **comps** | `/marketplace:comps` | Pricing only. Uses eBay sold prices from CompSniper or a page you copied, with a web-search fallback. |
 | **photos** | `/marketplace:photos` | Photo review only. Ranks a folder of product photos (hero first, honest condition shots, detail last) and calls out skips. |
 | **ebay-draft** | `/marketplace:ebay-draft` | Writes a draft upload file for Seller Hub from a listing. Never publishes. |
 

@@ -75,8 +75,8 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **No surviving placeholders** in a generated listing (`{...}` / `[YOUR_CITY]`).
   `check-listing.js` enforces this.
 - **No invented seller facts.** Home facts and payment terms come from plugin settings.
-- **Sourced pricing only** — every price traces to a page the user copied or a linked
-  search result. `comps` never fabricates prices.
+- **Sourced pricing only** — every price traces to a CompSniper sale, a page the user
+  copied or a linked search result. `comps` never fabricates prices.
 - **No automated access to eBay or Facebook pages.** Sold prices come from the CompSniper
   API or a page the user copied. See ADR 0012.
 - **API keys stay in environment variables.** Never print, save or commit one.
@@ -113,7 +113,7 @@ are not in CI. Granted shell commands run in
 a sandbox. Run the cases before and after a change to a skill or an agent:
 
 ```bash
-claude plugin eval . --model sonnet --scaffold --trust-plugin --no-publish \
+env -u COMPSNIPER_API_KEY claude plugin eval . --model sonnet --scaffold --trust-plugin --no-publish \
   --allow-tools Bash Write Edit
 ```
 

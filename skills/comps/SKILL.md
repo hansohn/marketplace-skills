@@ -28,7 +28,7 @@ Look for a saved file whose name matches the item in `./comps/` or `comps/` besi
 - **`.json`**: sold listings. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
 - **`.txt`**: a copied eBay Product Research page. Read the sold prices, dates and titles from it.
 
-If there is no file, or it is over 90 days old, fetch the prices:
+If there is no file, or it is over 90 days old, fetch the prices. Skip this if you were given "none" as the file: the fetch already failed, so use web search.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
@@ -36,7 +36,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
 
 It gets used sales from the CompSniper API and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it finds nothing, try one shorter name.
 
-If it fails, use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. Give the reason in the report. When `COMPSNIPER_API_KEY` is not set, say that setting it gives real sold prices (free key at compsniper.com), or that the user can run the same command in their own terminal and copy the page. Never ask for the key or print it.
+If it fails, use the old file if there is one, and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. Give the reason in the report. When `COMPSNIPER_API_KEY` is not set, say that setting it gives real sold prices (free key at compsniper.com), or that the user can run the same command in their own terminal and copy the page. Never ask for the key or print it.
 
 For rare or valuable items, a copied Product Research page (Seller Hub > Research) shows three years of sales. Never open eBay or Facebook pages yourself.
 
@@ -64,7 +64,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" 74.99 50 5
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --web 60 75      # prices from web search
 ```
 
-Use its numbers as printed. It leaves out new items, and "best offer accepted" rows, where eBay shows the asking price. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
+Use its numbers as printed. It leaves out new items, and "best offer accepted" rows whose real price is unknown. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
 
 Take a small, stated markdown for a defect the condition grade doesn't cover: "$72 baseline, −$7 for the seat puncture → **$65**".
 

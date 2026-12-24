@@ -13,7 +13,9 @@ incompatible variants, e.g. Strider Sport vs Pro vs Classic).
 0. **Take out shipping.** Every price must be for the item alone. With three or more paid
    shipping charges, take their median as the typical charge and subtract it from each
    free-shipping price. Leave out a free-shipping sale at or below that charge. With fewer
-   charges, change nothing and say that the result can be too high.
+   charges, or a typical charge above half the median free-shipping price, change nothing.
+   If over a quarter of the prices are not corrected or their shipping is unknown, say that
+   the result can be too high and cap confidence at **medium**.
 1. **Remove outliers — Tukey fences.** Sort the prices. Compute Q1 (25th pct) and Q3
    (75th pct) by linear interpolation. `IQR = Q3 − Q1`. Drop any price below
    `Q1 − 1.5·IQR` or above `Q3 + 1.5·IQR`. Report what you removed. Everything below uses

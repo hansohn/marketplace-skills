@@ -7,6 +7,7 @@ EOF
 mkdir -p comps
 cat > comps/strider-12-sport.json <<'EOF'
 {
+ "format": 2,
  "query": "Strider 12 Sport",
  "source": "eBay sold listings, copied by the seller",
  "capturedAt": "CAPTURED",
@@ -17,7 +18,8 @@ cat > comps/strider-12-sport.json <<'EOF'
    "title": "12\" Strider Sport Balance Bike REPLACEMENT Seat or Handlebar Clamp 1 CLAMP ONLY",
    "condition": "Pre-Owned",
    "group": "used",
-   "price": 15.99
+   "price": 15.99,
+   "shipping": 0
   },
   {
    "id": 3,
@@ -25,7 +27,8 @@ cat > comps/strider-12-sport.json <<'EOF'
    "title": "Strider Bikes 12\" Classic Bike - Classic Design, Lightweight Construction, Id...",
    "condition": "Brand New",
    "group": "new",
-   "price": 109.99
+   "price": 109.99,
+   "shipping": 0
   },
   {
    "id": 5,
@@ -52,7 +55,8 @@ cat > comps/strider-12-sport.json <<'EOF'
    "title": "Strider 12 inch Classic Balance Bike - Blue",
    "condition": "Pre-Owned",
    "group": "used",
-   "price": 89
+   "price": 89,
+   "shipping": 0
   },
   {
    "id": 17,
@@ -60,7 +64,8 @@ cat > comps/strider-12-sport.json <<'EOF'
    "title": "Strider 12 Sport Balance Bike for Kids 1-4 Years, Red",
    "condition": "Brand New",
    "group": "new",
-   "price": 149.99
+   "price": 149.99,
+   "shipping": 0
   },
   {
    "id": 19,

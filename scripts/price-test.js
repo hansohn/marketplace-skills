@@ -124,11 +124,34 @@ test('CLI prices a saved comps file, and --web caps confidence at low', () => {
 
 test('removeShipping puts free-shipping and paid-shipping sales on one basis', () => {
   const { removeShipping } = require('./price.js');
-  const paid = [[70, 17], [80, 24], [50, 40]].map(([price, shipping]) => ({ price, shipping }));
-  const r = removeShipping([...paid, { price: 99.99, shipping: 0 }, { price: 15, shipping: 0 }, { price: 60 }]);
-  assert.deepEqual(r, { prices: [70, 80, 50, 75.99, 60], typical: 24, free: 2, tooLow: 1, unknown: 1 });
-  // Too few charges to know what is typical: leave the prices alone.
-  assert.deepEqual(removeShipping([paid[0], { price: 99, shipping: 0 }]).prices, [70, 99]);
+  const sales = (...rows) => rows.map(([price, shipping]) => ({ price, ...(shipping === undefined ? {} : { shipping }) }));
+  const paid = [[70, 17], [80, 24], [50, 40]];
+  assert.deepEqual(removeShipping(sales(...paid, [99.99, 0], [90, 0], [15, 0], [60])),
+    { prices: [70, 80, 50, 75.99, 66, 60], typical: 24, corrected: 2, tooLow: 1, uncorrected: 1, mixed: false });
+  // Too few charges to know what is typical.
+  const few = removeShipping(sales([70, 17], [99, 0]));
+  assert.deepEqual([few.prices, few.mixed], [[70, 99], true]);
+  // Cheap items: a $12 charge must not turn a $12.50 sale into $0.50.
+  const cheap = removeShipping(sales([10, 9], [12, 12], [15, 15], [12.5, 0], [14, 0], [16, 0]));
+  assert.deepEqual([cheap.prices, cheap.mixed], [[10, 12, 15, 12.5, 14, 16], true]);
+});
+
+test('CLI reports what it did about shipping, and lowers confidence when prices can include it', () => {
+  const { spawnSync } = require('child_process');
+  const run = (...args) => {
+    const { stdout } = spawnSync(process.execPath, [require.resolve('./price.js'), ...args], { encoding: 'utf8' });
+    return { stdout, json: JSON.parse(stdout.match(/^JSON: (.*)$/m)[1]) };
+  };
+  const good = run('70+20', '72+24', '74+30', '71+25', '73+22', '70+24', '98+0', '$97.00+0');
+  assert.match(good.stdout, /2 free-shipping price\(s\) lowered by \$24/);
+  assert.match(good.stdout, /add about \$24 to the final price/);
+  assert.deepEqual([good.json.typicalShipping, good.json.mayIncludeShipping, good.json.confidence], [24, false, 'high']);
+  for (const suffix of ['+0', '']) {
+    const r = run(...[95, 97, 99, 100, 101, 102, 103, 105, 107].map((p) => p + suffix));
+    assert.match(r.stdout, /TOO HIGH/);
+    assert.doesNotMatch(r.stdout, /add about/);
+    assert.deepEqual([r.json.mayIncludeShipping, r.json.confidence], [true, 'medium']);
+  }
 });
 
 test('selectComps and the CLI refuse input that would price the wrong rows', () => {

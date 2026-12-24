@@ -12,7 +12,7 @@ const SCRIPT = path.join(__dirname, 'sold-comps.js');
 const page = fs.readFileSync(FIXTURE, 'utf8');
 const comps = parseSoldPage(page);
 // Without a key: the tests must never call the real API.
-const { COMPSNIPER_API_KEY, ...env } = process.env;
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/API_KEY$|^SOLD_PRICE_PROVIDER$/.test(k)));
 const run = (args, input, extra) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', input, env: { ...env, XDG_CONFIG_HOME: path.join(os.tmpdir(), 'no-such-config'), ...extra } });
 
 test('reads every sold row and stops at "Results matching fewer words"', () => {
@@ -102,4 +102,15 @@ test('a CSV without Make and Model columns is an error', () => {
     assert.strictEqual(r.status, 1);
     assert.match(r.stderr, /Make and Model/);
   } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('records free shipping, and --show prints it', () => {
+  const { formatRows } = require('./sold-comps');
+  assert.strictEqual(comps.filter((c) => c.shipping === 0).length, 4);
+  const text = formatRows({ query: 'Bike', capturedAt: new Date(2026, 11, 23, 20).toISOString(), comps: [
+    { id: 1, date: 'Dec 1, 2026', title: 'A', condition: 'Used', price: 50, shipping: 0 },
+    { id: 2, date: 'Dec 2, 2026', title: 'B', condition: 'Used', price: 40, shipping: 9.5 }] });
+  assert.match(text, /saved Dec 23, 2026/);
+  assert.match(text, /\$50\.00 free shipping \| A/);
+  assert.match(text, /\$40\.00 \+ \$9\.50 shipping \| B/);
 });

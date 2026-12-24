@@ -183,24 +183,34 @@ const MIN_PAID_SHIPPING = 3; // fewer charges than this do not show what is typi
 /**
  * Put every sale on one basis: the item without shipping. A "free shipping" price includes
  * the seller's shipping cost, so the typical charge from the other sales is taken off it.
+ * When shipping is a large part of the price, that estimate is too rough, so nothing changes.
+ * `mixed` means that too many prices can still include shipping.
  */
 function removeShipping(comps) {
   const paid = toSortedNums(comps.map((c) => c.shipping));
-  const typical = paid.length >= MIN_PAID_SHIPPING ? round2(quantile(paid, 0.5)) : null;
   const free = comps.filter((c) => c.shipping === 0);
-  const tooLow = typical === null ? [] : free.filter((c) => c.price <= typical);
+  const unknown = comps.filter((c) => c.shipping === undefined).length;
+  const typical = paid.length >= MIN_PAID_SHIPPING ? round2(quantile(paid, 0.5)) : null;
+  const correct = typical !== null && (!free.length || typical <= quantile(toSortedNums(free.map((c) => c.price)), 0.5) / 2);
+  const tooLow = correct ? free.filter((c) => c.price <= typical) : [];
   const prices = comps.filter((c) => !tooLow.includes(c))
-    .map((c) => (c.shipping === 0 && typical !== null ? round2(c.price - typical) : c.price));
-  return { prices, typical, free: free.length, tooLow: tooLow.length, unknown: comps.filter((c) => c.shipping === undefined).length };
+    .map((c) => (correct && c.shipping === 0 ? round2(c.price - typical) : c.price));
+  const uncorrected = unknown + (correct ? 0 : free.length);
+  return { prices, typical, corrected: correct ? free.length - tooLow.length : 0, tooLow: tooLow.length, uncorrected, mixed: uncorrected > comps.length / 4 };
 }
 
-function shippingNotes({ typical, free, tooLow, unknown }) {
+function shippingNotes({ typical, corrected, tooLow, uncorrected, mixed }) {
   const notes = [];
-  if (free && typical === null) notes.push(`${free} price(s) include free shipping, and there are too few charges to correct them. The result can be too high.`);
-  if (free > tooLow && typical !== null) notes.push(`${free - tooLow} free-shipping price(s) lowered by $${typical}, the typical charge.`);
-  if (tooLow) notes.push(`${tooLow} free-shipping sale(s) left out: the price is below the typical charge of $${typical}.`);
-  if (unknown) notes.push(`${unknown} price(s) used as they are: shipping not known.`);
+  if (corrected) notes.push(`${corrected} free-shipping price(s) lowered by $${typical}, the typical charge.`);
+  if (tooLow) notes.push(`${tooLow} free-shipping sale(s) left out: the price is not above the typical charge of $${typical}.`);
+  if (uncorrected) notes.push(`${uncorrected} price(s) not corrected, because the shipping is free or not known.${mixed ? ' THE RESULT CAN INCLUDE SHIPPING AND BE TOO HIGH.' : ''}`);
   return notes.map((n) => `Shipping: ${n}`);
+}
+
+/** "74.99+0" is a sale with free shipping, "50+23" one with $23 shipping. */
+function parseSale(text) {
+  const [price, shipping] = String(text).replace(/[$,]/g, '').split('+');
+  return shipping === undefined || shipping === '' ? { price: Number(price) } : { price: Number(price), shipping: Number(shipping) };
 }
 
 function parseIds(list) {
@@ -237,28 +247,30 @@ function readStdin() {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  let shipping = { typical: null };
+  let sales;
   if (opts.comps) {
     const { comps } = JSON.parse(require('fs').readFileSync(opts.comps, 'utf8'));
     const { kept, skipped } = selectComps(comps, opts.exclude);
-    shipping = removeShipping(kept);
-    opts.prices = shipping.prices;
+    sales = kept;
     const why = Object.entries(skipped).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(', ');
     console.log(`Using ${kept.length} of ${comps.length} rows${why ? ` (left out: ${why})` : ''}`);
-    shippingNotes(shipping).forEach((n) => console.log(n));
-    if (opts.prices.length === 0) throw new Error('no used comps with a known sale price are left');
+    if (kept.length === 0) throw new Error('no used comps with a known sale price are left');
   } else if (opts.prices.length === 0) {
     // accept prices piped on stdin (whitespace/comma/$ separated)
     opts.prices = readStdin().split(/[\s,]+/).map((s) => s.replace(/[$,]/g, '')).filter(Boolean);
   }
-  if (opts.prices.length === 0) {
-    console.error('usage: price.js [--condition "Used (Good)"] [--heterogeneous] [--web] [--list-pct 0.75] [--drop-pct 0.50] (--comps <file.json> [--exclude 3,7] | <price> <price> ...)');
+  sales ??= opts.prices.map(parseSale).filter((s) => s.price > 0);
+  if (sales.length === 0) {
+    console.error('usage: price.js [--condition "Used (Good)"] [--heterogeneous] [--web] [--list-pct 0.75] [--drop-pct 0.50] (--comps <file.json> [--exclude 3,7] | <price>[+<shipping>] ...)');
     process.exit(2);
   }
 
   // Web results are mostly asking prices, which run above sale prices, so aim lower.
   if (opts.web) { opts.listPct ??= 0.5; opts.dropPct ??= 0.25; }
-  const r = analyze(opts.prices, opts);
+  const shipping = removeShipping(sales);
+  shippingNotes(shipping).forEach((n) => console.log(n));
+  const r = analyze(shipping.prices, opts);
+  if (shipping.mixed && r.confidence === 'high') r.confidence = 'medium';
   // Search-result prices have no reliable date, condition or sold status.
   if (opts.web && !r.error) r.confidence = 'low';
   if (r.error) {
@@ -273,13 +285,13 @@ function main() {
   console.log('');
   console.log(`  List price:  $${r.list}   (condition-adjusted P${Math.round(r.listPct * 100)}; sits at ~P${r.listPercentile} of comps)`);
   console.log(`  Drop price:  $${r.drop}   (condition-adjusted P${Math.round(r.dropPct * 100)} — no bites in 7–10 days)`);
-  if (shipping.typical !== null) console.log(`  The buyer pays shipping or picks up. With free shipping on eBay, list at $${round(r.list + shipping.typical)}.`);
+  if (shipping.typical !== null && !shipping.mixed) console.log(`  The buyer pays shipping or picks up. For free shipping on eBay, add about $${round(shipping.typical)} to the final price.`);
   console.log('');
   console.log(`Confidence: ${r.confidence.toUpperCase()}  (${r.cleanedN} comps, dispersion ${r.dispersion})`);
-  console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical })}`);
+  console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
 }
 
-module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, confidenceTier, analyze, selectComps, removeShipping, CONDITION_FACTORS };
+module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, confidenceTier, analyze, selectComps, removeShipping, parseSale, CONDITION_FACTORS };
 
 if (require.main === module) {
   try {

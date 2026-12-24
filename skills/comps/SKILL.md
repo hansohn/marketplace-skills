@@ -26,7 +26,7 @@ Ask for a missing item or condition. Offer options, per `${CLAUDE_PLUGIN_ROOT}/r
 Look for a saved file whose name matches the item in `./comps/` or `comps/` beside the CSV:
 
 - **`.json`**: sold listings. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
-- **`.txt`**: a copied eBay Product Research page. Read the sold prices, dates and titles from it.
+- **`.txt`**: a copied eBay Product Research page. Read the sold prices, shipping, dates and titles from it.
 
 If there is no file, or it is over 90 days old, fetch the prices. Skip this if you were given "none" as the file: the fetch already failed, so use web search.
 
@@ -60,11 +60,11 @@ Skip if it was given. Otherwise search for the manufacturer's price, or an autho
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --comps <file.json> --exclude 3,7
-node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" 74.99 50 59      # prices from a .txt page
+node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" 74.99+0 50+23 59  # .txt page: price+shipping, 0 = free
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --web 60 75      # prices from web search
 ```
 
-Use its numbers as printed. It leaves out new items, and "best offer accepted" rows whose real price is unknown. The price is without shipping, so it fits local pickup and eBay with the buyer paying shipping. Repeat its shipping lines in the report. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
+Use its numbers as printed. It leaves out new items, and "best offer accepted" rows whose real price is unknown. The price is without shipping, so it fits local pickup and eBay with the buyer paying shipping. If the script says the result can include shipping, say so and leave "without shipping" out of the range label. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
 
 Take a small, stated markdown for a defect the condition grade doesn't cover: "$72 baseline, −$7 for the seat puncture → **$65**".
 
@@ -109,7 +109,7 @@ Show up to 12 rows that set the range. For web prices, title the section "Web se
 
 **Final listing price: ${list}** · *{N} comps · confidence {tier}*
 
-> {why this price, the price with free shipping on eBay if the script gives one, the condition or defect adjustment, and how far to trust it}
+> {why this price, the eBay price with free shipping (final price plus the amount the script gives, if any), the condition or defect adjustment, and how far to trust it}
 ```
 
 ## Verification

@@ -5,12 +5,17 @@ model in the number**. `scripts/price.js` is the source of truth; run it and use
 output verbatim. This file documents the identical method for when the script can't run
 (no Bash/Node) so you can compute it by hand — never eyeball or fabricate the stats.
 
-Inputs: the **Pre-Owned** sold-item prices only (exclude New/parts and the shipping
-amounts). Condition grade and an optional "heterogeneous" flag (comp set mixes
+Inputs: the **Pre-Owned** sold-item prices only (exclude New/parts, "best offer accepted" rows whose real price is unknown). Condition grade and an optional "heterogeneous" flag (comp set mixes
 incompatible variants, e.g. Strider Sport vs Pro vs Classic).
 
 ## Steps
 
+0. **Take out shipping.** Every price must be for the item alone. With three or more paid
+   shipping charges, take their median as the typical charge and subtract it from each
+   free-shipping price. Leave out a free-shipping sale at or below that charge. With fewer
+   charges, or a typical charge above half the median free-shipping price, change nothing.
+   If over a quarter of the prices are not corrected or their shipping is unknown, say that
+   the result can be too high and cap confidence at **medium**.
 1. **Remove outliers — Tukey fences.** Sort the prices. Compute Q1 (25th pct) and Q3
    (75th pct) by linear interpolation. `IQR = Q3 − Q1`. Drop any price below
    `Q1 − 1.5·IQR` or above `Q3 + 1.5·IQR`. Report what you removed. Everything below uses
@@ -21,7 +26,9 @@ incompatible variants, e.g. Strider Sport vs Pro vs Classic).
    - `list = round( P75(cleaned) × conditionFactor )` — the robust "upper cluster."
    - `drop = round( median(cleaned) × conditionFactor )` — the quick-sell midpoint (use
      if no bites in 7–10 days).
-4. **Confidence tier.** With `dispersion = IQR / median`:
+   For **web prices** use the median as the list price and the 25th percentile as the drop
+   price. They are mostly asking prices, which run above sale prices.
+4. **Confidence tier.** Web prices are always **low**. With `dispersion = IQR / median`:
    - **high** — ≥ 8 cleaned comps and dispersion ≤ 0.35
    - **medium** — ≥ 4 comps and dispersion ≤ 0.60
    - **low** — otherwise
@@ -42,9 +49,9 @@ incompatible variants, e.g. Strider Sport vs Pro vs Classic).
 
 ## Two rules the number can't capture
 
-- **No synthetic pickup premium.** The figures are anchored to real sold prices; any
-  "local pickup saves shipping" framing is qualitative prose in the recommendation, not
-  baked into the number.
+- **One price for both platforms.** The price is without shipping: a Facebook buyer picks
+  up, and an eBay buyer pays shipping on top. For free shipping on eBay, add the typical
+  charge. Add no other pickup premium.
 - **Item-specific defects** not reflected by the grade (a seat puncture, a missing part,
   a dead pixel) warrant a small **manual markdown below** the calculator's list price —
   state it explicitly (e.g. "$72 baseline, −$7 for the seat puncture → **$65**").

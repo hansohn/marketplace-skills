@@ -1,0 +1,299 @@
+#!/usr/bin/env node
+/**
+ * sold-comps.js — save eBay sold prices for one item or a CSV of items.
+ *
+ *   node sold-comps.js "Strider 12 Sport"          one item
+ *   node sold-comps.js inventory.csv               every row
+ *   node sold-comps.js --show comps/strider-12-sport.json   print the saved rows
+ *
+ * It fetches the prices from the provider in scripts/providers, which needs an API key.
+ * With --copy, it opens the search in your browser and reads the page you copy. eBay shows sold items
+ * only when you are signed in. The script never requests an eBay page.
+ *
+ * Options: --out <dir>       default ./comps
+ *          --refresh         fetch again even if the saved prices are under 90 days old
+ *          --copy            copy the page yourself
+ *          --file <page.txt> read saved page text ("-" = stdin)
+ *
+ * Output: <out>/<slug>.json. An eBay Product Research page is saved as <slug>.txt instead,
+ * for the comps skill to read, because its table layout is not parsed here.
+ */
+
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { createHash } = require('crypto');
+const readline = require('readline');
+const { spawn, spawnSync } = require('child_process');
+const { parseCsv } = require('./csv');
+const { getProvider } = require('./providers');
+const { loadSettings, settingsFile } = require('./settings');
+
+const DATE = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}, \\d{4}';
+const SOLD_LINE = new RegExp(`^Sold\\s+(${DATE})$`);
+const CONDITION = /^(pre-owned|used|brand new|new|new \(other\)|new with(?:out)? (?:tags|box).*|open box|parts only|for parts.*|.*refurbished.*)(?:\s*·.*)?$/i;
+const PRICE = /^\$([\d,]+(?:\.\d{2})?)/;
+const RANGE = /^\$[\d,.]+\s+to\s+\$[\d,.]+/;
+const HIDDEN = /\s*Opens in a new window or tab\s*/g;
+
+/** File name for an item. "S21+" and "S21" must differ, and so must names in other scripts. */
+function slugify(s) {
+  const name = s.trim().toLowerCase();
+  const slug = name.replace(/\+/g, ' plus ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (slug && !/[^\x00-\x7f]/.test(name)) return slug;
+  return [slug, createHash('sha256').update(name).digest('hex').slice(0, 6)].filter(Boolean).join('-');
+}
+
+const soldUrl = (query) =>
+  `https://www.ebay.com/sch/i.html?${new URLSearchParams({ _nkw: query, LH_Complete: 1, LH_Sold: 1, _sop: 13 })}`;
+
+function conditionGroup(condition) {
+  const c = condition.toLowerCase();
+  if (/parts/.test(c)) return 'parts';
+  if (/pre-owned|used|refurbished|like new|very good|^good|acceptable/.test(c)) return 'used';
+  if (/new|open box/.test(c)) return 'new';
+  return 'unknown';
+}
+
+/**
+ * Read sold rows out of copied sold-listings page text.
+ * Each row starts at a "Sold Jul 20, 2026" line. Rows below "Results matching fewer
+ * words" are a different search, so reading stops there.
+ */
+function parseSoldPage(text) {
+  const lines = text.replace(/\u00a0/g, ' ').split(/\r?\n/).map((l) => l.replace(HIDDEN, '').trim()).filter(Boolean);
+  const stop = lines.findIndex((l) => /^results matching fewer words/i.test(l));
+  const body = stop === -1 ? lines : lines.slice(0, stop);
+  const starts = body.flatMap((l, i) => (SOLD_LINE.test(l) ? [i] : []));
+
+  return starts.flatMap((start, n) => {
+    const row = body.slice(start + 1, starts[n + 1] ?? start + 25);
+    const at = row.findIndex((l, i) => i > 0 && PRICE.test(l)); // row 0 is the title
+    if (at < 1) return [];
+    const before = row.slice(0, at);
+    const condition = before.slice(1).find((l) => CONDITION.test(l)) || '';
+    const comp = {
+      id: 0,
+      date: body[start].match(SOLD_LINE)[1],
+      title: before[0].replace(/^new listing\s*/i, ''),
+      condition: condition.split('·')[0].trim() || 'Unknown',
+      group: conditionGroup(condition.split('·')[0]), // the rest is the brand
+      price: Number(row[at].match(PRICE)[1].replace(/,/g, '')),
+    };
+    const rest = row.slice(at + 1, at + 6);
+    const ship = rest.map((l) => l.match(/^\+?\s*\$([\d,.]+) (?:delivery|shipping)/)).find(Boolean);
+    if (ship) comp.shipping = Number(ship[1].replace(/,/g, ''));
+    else if (rest.some((l) => /^free (?:delivery|shipping)/i.test(l))) comp.shipping = 0;
+    // eBay shows the asking price, not the sale price, on these two kinds of row.
+    if (rest.some((l) => /best offer accepted/i.test(l))) comp.priceUnknown = 'best offer accepted';
+    if (RANGE.test(row[at]) || rest.some((l) => /^to$/i.test(l))) comp.priceUnknown = 'price range';
+    return [comp];
+  }).map((c, i) => ({ ...c, id: i + 1 }));
+}
+
+const isBlocked = (text) => /pardon our interruption|checking your browser/i.test(text);
+const isProductResearch = (text) =>
+  /avg\.? sold price/i.test(text) && /(total sold|sell-through|date last sold)/i.test(text);
+
+/** Classify page text and build what gets saved. */
+function readPage(text) {
+  if (isBlocked(text)) return { kind: 'blocked' };
+  if (isProductResearch(text)) return { kind: 'research' };
+  const comps = parseSoldPage(text);
+  return comps.length ? { kind: 'sold', comps } : { kind: 'empty' };
+}
+
+const shippingText = ({ shipping }) => (shipping === undefined ? '' : shipping === 0 ? ' free shipping' : ` + $${shipping.toFixed(2)} shipping`);
+
+function formatRows({ format, query, capturedAt, comps }) {
+  const rows = comps.map((c) =>
+    `${c.id} | ${c.date} | ${c.condition} | $${c.price.toFixed(2)}${shippingText(c)}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title}`);
+  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows${format === FORMAT ? '' : ' — OLD FORMAT without free shipping, fetch it again'}`, 'id | sold | condition | price | title', ...rows].join('\n');
+}
+
+// ─── CLI ─────────────────────────────────────────────────────────────────────────
+
+function readClipboard() {
+  const commands = {
+    darwin: [['pbpaste', []]],
+    win32: [['powershell', ['-NoProfile', '-Command', 'Get-Clipboard -Raw']]],
+  }[process.platform] || [['wl-paste', []], ['xclip', ['-selection', 'clipboard', '-o']]];
+  for (const [cmd, args] of commands) {
+    const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, env: { LC_CTYPE: 'en_US.UTF-8', ...process.env } });
+    if (r.status === 0) return r.stdout;
+  }
+  throw new Error('could not read the clipboard. Save the page text to a file and use --file.');
+}
+
+function openBrowser(url) {
+  const [cmd, args] = {
+    darwin: ['open', [url]],
+    win32: ['rundll32', ['url.dll,FileProtocolHandler', url]],
+  }[process.platform] || ['xdg-open', [url]];
+  spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}
+
+const MAX_AGE_DAYS = 90;
+const FORMAT = 2; // 2 records free shipping. Older files cannot be corrected for it, so they count as old.
+
+function displayDate(iso) {
+  const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '') || [];
+  const month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1];
+  return month ? `${month} ${Number(d)}, ${y}` : 'Unknown';
+}
+
+function save(query, text, page, outDir) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const base = path.join(outDir, slugify(query));
+  if (page.kind === 'research') {
+    fs.writeFileSync(`${base}.txt`, text);
+    return `Saved the Product Research page to ${base}.txt`;
+  }
+  const data = { format: FORMAT, query, source: page.source || 'eBay sold listings', capturedAt: new Date().toISOString(), comps: page.comps };
+  fs.writeFileSync(`${base}.json`, JSON.stringify(data, null, 2) + '\n');
+  return `Saved ${page.comps.length} sold listings to ${base}.json`;
+}
+
+const hasUsedPrice = (comps) => comps.some((c) => c.group === 'used' && !c.priceUnknown);
+
+/** The newest saved file that can price this item, or null. @returns {{file: string, old: boolean}|null} */
+function findSaved(query, dirs) {
+  const found = [...new Set(dirs.map((d) => path.normalize(d)))].flatMap((d) => ['json', 'txt'].flatMap((ext) => {
+    const file = path.join(d, `${slugify(query)}.${ext}`);
+    try {
+      if (ext === 'txt') return [{ file, at: fs.statSync(file).mtimeMs }];
+      const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      return hasUsedPrice(data.comps) ? [{ file, at: data.format === FORMAT ? Date.parse(data.capturedAt) || 0 : 0 }] : [];
+    } catch { return []; } // missing or damaged
+  })).sort((a, b) => b.at - a.at)[0];
+  return found ? { file: found.file, old: Date.now() - found.at > MAX_AGE_DAYS * 864e5 } : null;
+}
+
+/** A provider's sales → the saved rows. Rows without a title or price are dropped. */
+function toComps(sales) {
+  return sales.filter((s) => s.title && s.price > 0).map(({ date, ...sale }, i) => ({
+    id: i + 1, date: displayDate(date), ...sale, group: conditionGroup(sale.condition),
+  }));
+}
+
+/** Fetch and save every item. @returns {Promise<string[]>} the items that have no prices */
+async function fetchAll(queries, { out, dirs = [out], refresh, provider, key, fetchFn, wait, log = console.log }) {
+  const failed = [];
+  let stopped = false;
+  for (const query of queries) {
+    const saved = refresh ? null : findSaved(query, dirs);
+    if (saved && !saved.old) { log(`${query}: using ${saved.file}`); continue; }
+    if (stopped) { failed.push(query); continue; }
+    try {
+      const { sales, remaining } = await provider.fetchSold(query, key, { fetchFn, wait });
+      const comps = toComps(sales);
+      if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used sales with a known price found. Try a shorter name.`); continue; }
+      const left = remaining === null || remaining === undefined ? '' : ` (${remaining} searches left this month)`;
+      log(`${query}: ${save(query, '', { kind: 'sold', comps, source: `eBay sold listings, by ${provider.name}` }, out)}${left}`);
+    } catch (err) {
+      log(`${query}: ${err.message}`);
+      failed.push(query);
+      stopped = Boolean(err.fatal); // later searches would fail too
+    }
+  }
+  return failed;
+}
+
+const PROBLEM = {
+  blocked: 'That is an eBay security check, not results. Finish it in the browser, then copy the results page.',
+  empty: 'No sold listings found in that text. Select the whole page before you copy it.',
+};
+
+async function capture(query, outDir, ask) {
+  const url = soldUrl(query);
+  let previous = readClipboard();
+  console.log(`\n${query}\n  ${url}`);
+  openBrowser(url);
+  for (;;) {
+    const answer = await ask('  Select all and copy the page, then press Enter (s = skip): ');
+    if (answer === null || /^s/i.test(answer.trim())) return console.log('  Skipped.');
+    const text = readClipboard();
+    if (text === previous) { console.log('  The clipboard has not changed.'); continue; }
+    previous = text;
+    const page = readPage(text);
+    if (PROBLEM[page.kind]) { console.log(`  ${PROBLEM[page.kind]}`); continue; }
+    return console.log(`  ${save(query, text, page, outDir)}`);
+  }
+}
+
+function parseArgs(argv) {
+  const opts = { out: 'comps' };
+  const switches = { '--copy': 'copy', '--refresh': 'refresh' };
+  const flags = { '--file': 'file', '--out': 'out', '--show': 'show' };
+  for (let i = 0; i < argv.length; i++) {
+    const key = flags[argv[i]];
+    if (key) {
+      if (argv[i + 1] === undefined) throw new Error(`${argv[i]} needs a value`);
+      opts[key] = argv[++i];
+    } else if (switches[argv[i]]) opts[switches[argv[i]]] = true;
+    else if (argv[i].startsWith('--')) throw new Error(`unknown option ${argv[i]}`);
+    else if (opts.target) throw new Error('give one item name (in quotes) or one CSV file');
+    else opts.target = argv[i];
+  }
+  return opts;
+}
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  if (opts.show) return console.log(formatRows(JSON.parse(fs.readFileSync(opts.show, 'utf8'))));
+  if (!opts.target) throw new Error('usage: sold-comps.js "<item name>" | <items.csv> [--copy | --file <page.txt>] [--refresh] [--out <dir>]');
+
+  if (opts.file) {
+    const text = fs.readFileSync(opts.file === '-' ? 0 : opts.file, 'utf8');
+    const page = readPage(text);
+    if (PROBLEM[page.kind]) throw new Error(PROBLEM[page.kind]);
+    return console.log(save(opts.target, text, page, opts.out));
+  }
+
+  const isCsv = /\.csv$/i.test(opts.target);
+  const names = isCsv
+    ? parseCsv(fs.readFileSync(opts.target, 'utf8')).map((r) => `${r.Make || ''} ${r.Model || ''}`.trim()).filter(Boolean)
+    : [opts.target];
+  const queries = [...new Map(names.map((n) => [slugify(n), n])).values()];
+  if (!queries.length) throw new Error('no items found. The CSV needs Make and Model columns.');
+  if (!opts.copy) {
+    const settings = loadSettings();
+    const provider = getProvider(settings.SOLD_PRICE_PROVIDER);
+    const key = settings[provider.keyName];
+    if (!key) {
+      const file = settingsFile();
+      throw new Error(`${provider.keyName} is not set, so no prices were fetched.\n`
+        + `  1. Create a free account and an API key at ${provider.signupUrl}\n`
+        + `  2. Create the private settings file:\n`
+        + `       mkdir -p "${path.dirname(file)}" && touch "${file}" && chmod 600 "${file}"\n`
+        + `  3. Open the file and add this line: ${provider.keyName}=your-key\n`
+        + 'Or add --copy to copy the eBay page yourself.');
+    }
+    const failed = await fetchAll(queries, { ...opts, provider, key, dirs: [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')] });
+    if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);
+    return;
+  }
+  if (!process.stdin.isTTY) throw new Error('--copy needs a terminal. Run this in your own terminal.');
+
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  let closed = false;
+  rl.on('close', () => { closed = true; });
+  const ask = (q) => new Promise((resolve) => {
+    if (closed) return resolve(null);
+    const onClose = () => resolve(null);
+    rl.once('close', onClose);
+    rl.question(q, (a) => { rl.off('close', onClose); resolve(a); });
+  });
+  for (const q of queries) await capture(q, opts.out, ask);
+  rl.close();
+}
+
+module.exports = { fetchAll, findSaved, toComps, parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error(`ERROR: ${err.message}`);
+    process.exit(1);
+  });
+}

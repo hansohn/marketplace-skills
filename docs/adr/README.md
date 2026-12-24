@@ -10,10 +10,17 @@ Format is lightweight — Status / Context / Decision / Consequences.
 
 | # | Decision | Status |
 |---|---|---|
-| [0001](0001-scrape-ebay-sold-comps.md) | Scrape live eBay sold comps instead of using the eBay API | Accepted |
+| [0001](0001-scrape-ebay-sold-comps.md) | Scrape live eBay sold comps instead of using the eBay API | Superseded by 0008, restored in part by 0011 |
 | [0002](0002-deterministic-locked-placeholders.md) | Compute includes / retail / price as locked, deterministic fields | Accepted |
 | [0003](0003-least-privilege-subagents.md) | Run the heavy phases as least-privilege subagents | Accepted |
 | [0004](0004-zero-dependency-tooling.md) | Keep the scripts/ tooling zero-dependency Node | Accepted |
 | [0005](0005-invocation-control-and-tool-grants.md) | Don't disable model-invocation on ebay-draft; don't auto-grant tools | Accepted |
 | [0006](0006-location-placeholder-and-leak-guard.md) | One placeholder location, enforced by a pre-publish leak guard | Accepted |
-| [0007](0007-deterministic-pricing-math.md) | Deterministic pricing math (Tukey + median + percentile), not eyeballed | Accepted |
+| [0007](0007-deterministic-pricing-math.md) | Deterministic pricing math (Tukey + median + percentile), not eyeballed | Accepted; price basis changed by 0014 |
+| [0008](0008-user-run-sold-comps.md) | The user opens eBay pages; a script reads what they copy | Superseded by 0011 |
+| [0009](0009-ebay-drafts-by-csv-upload.md) | Create eBay drafts with a Seller Hub upload, not the API | Accepted |
+| [0010](0010-fixed-fields-and-checks-in-scripts.md) | Compute and check listing fields in scripts; seller facts come from settings | Accepted |
+| [0011](0011-agent-collects-sold-comps.md) | Claude collects eBay sold listings again | Superseded by 0012 |
+| [0012](0012-sold-prices-from-compsniper.md) | Get sold prices from the CompSniper API | Accepted |
+| [0013](0013-price-providers-and-key-file.md) | One file for each price provider, and a private file for its key | Accepted |
+| [0014](0014-price-without-shipping.md) | Compare sold prices without shipping | Accepted |

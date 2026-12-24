@@ -87,3 +87,81 @@ test('empty / unusable input returns an error, never a fabricated price', () => 
   assert.equal(analyze([]).error, 'no usable prices');
   assert.equal(analyze(['abc', '-5', '0']).error, 'no usable prices');
 });
+
+test('selectComps keeps used rows with a known price and honors exclusions', () => {
+  const { selectComps } = require('./price.js');
+  const { kept, skipped } = selectComps([
+    { id: 1, group: 'used', price: 50 },
+    { id: 2, group: 'used', price: 15 },
+    { id: 3, group: 'new', price: 120 },
+    { id: 4, group: 'used', price: 75, priceUnknown: 'best offer accepted' },
+  ], [2]);
+  assert.deepEqual(kept.map((c) => c.id), [1]);
+  assert.deepEqual(skipped, { excluded: 1, 'not used': 1, 'sale price hidden': 1 });
+});
+
+test('CLI prices a saved comps file, and --web caps confidence at low', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { spawnSync } = require('child_process');
+  const { readPage } = require('./sold-comps.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'price-'));
+  const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, 'price.js'), ...args], { encoding: 'utf8' });
+  try {
+    const file = path.join(dir, 'c.json');
+    fs.writeFileSync(file, JSON.stringify(readPage(fs.readFileSync(path.join(__dirname, 'fixtures/sold-page.txt'), 'utf8'))));
+    const r = run('--comps', file, '--exclude', '1,4');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Using 4 of 9 rows/);
+    assert.equal(run('--comps', file, '--exclude', 'x').status, 1);
+    const web = run('--web', '100', '200', '300', '400', '500').stdout;
+    assert.match(web, /Confidence: LOW/);
+    assert.match(web, /List price:  \$300 /);
+    assert.match(web, /Drop price:  \$200 /);
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('removeShipping puts free-shipping and paid-shipping sales on one basis', () => {
+  const { removeShipping } = require('./price.js');
+  const sales = (...rows) => rows.map(([price, shipping]) => ({ price, ...(shipping === undefined ? {} : { shipping }) }));
+  const paid = [[70, 17], [80, 24], [50, 40]];
+  assert.deepEqual(removeShipping(sales(...paid, [99.99, 0], [90, 0], [15, 0], [60])),
+    { prices: [70, 80, 50, 75.99, 66, 60], typical: 24, corrected: 2, tooLow: 1, uncorrected: 1, mixed: false });
+  // Too few charges to know what is typical.
+  const few = removeShipping(sales([70, 17], [99, 0]));
+  assert.deepEqual([few.prices, few.mixed], [[70, 99], true]);
+  // Cheap items: a $12 charge must not turn a $12.50 sale into $0.50.
+  const cheap = removeShipping(sales([10, 9], [12, 12], [15, 15], [12.5, 0], [14, 0], [16, 0]));
+  assert.deepEqual([cheap.prices, cheap.mixed], [[10, 12, 15, 12.5, 14, 16], true]);
+});
+
+test('CLI reports what it did about shipping, and lowers confidence when prices can include it', () => {
+  const { spawnSync } = require('child_process');
+  const run = (...args) => {
+    const { stdout } = spawnSync(process.execPath, [require.resolve('./price.js'), ...args], { encoding: 'utf8' });
+    return { stdout, json: JSON.parse(stdout.match(/^JSON: (.*)$/m)[1]) };
+  };
+  const good = run('70+20', '72+24', '74+30', '71+25', '73+22', '70+24', '98+0', '$97.00+0');
+  assert.match(good.stdout, /2 free-shipping price\(s\) lowered by \$24/);
+  assert.match(good.stdout, /add about \$24 to the final price/);
+  assert.deepEqual([good.json.typicalShipping, good.json.mayIncludeShipping, good.json.confidence], [24, false, 'high']);
+  for (const suffix of ['+0', '']) {
+    const r = run(...[95, 97, 99, 100, 101, 102, 103, 105, 107].map((p) => p + suffix));
+    assert.match(r.stdout, /TOO HIGH/);
+    assert.doesNotMatch(r.stdout, /add about/);
+    assert.deepEqual([r.json.mayIncludeShipping, r.json.confidence], [true, 'medium']);
+  }
+});
+
+test('selectComps and the CLI refuse input that would price the wrong rows', () => {
+  const { selectComps } = require('./price.js');
+  assert.throws(() => selectComps([{ id: 1, group: 'used', price: 5 }], [99]), /no row 99/);
+  const { spawnSync } = require('child_process');
+  const r = spawnSync(process.execPath, [require.resolve('./price.js'), '--exlude', '1,4', '50', '60'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /unknown option --exlude/);
+  const { parseSale } = require('./price.js');
+  assert.deepEqual(['$1,074.99+0', '50+23.5', '59'].map(parseSale), [{ price: 1074.99, shipping: 0 }, { price: 50, shipping: 23.5 }, { price: 59 }]);
+  for (const bad of ['98+free', '98+?', '70+-5', '70+', '+', '+20', 'USD', '1+2+3']) assert.throws(() => parseSale(bad), /is not a price/, bad);
+});

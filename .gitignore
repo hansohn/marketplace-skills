@@ -27,7 +27,7 @@ secrets.json
 credentials.json
 
 # === Playwright / browser MCP artifacts ===
-# Created when comps skill runs browser automation in a working dir
+# Left by browser tools in a working dir
 .playwright-mcp/
 playwright-report/
 test-results/
@@ -48,6 +48,8 @@ examples/local/
 # === Generated listings (in case the plugin is tested from inside its own dir) ===
 # Real listings live in the user's working directory, not the plugin —
 # but defend against accidents
+comps/*.json
+comps/*.txt
 *-Listing.md
 *-Listing.old.md
 Garage.csv
@@ -71,3 +73,8 @@ pnpm-lock.yaml
 
 # === Skill-creator eval run outputs (regenerable; keep out of the repo) ===
 evals/workspace/
+evals/results/
+
+# Filled-in trial results describe personal items
+docs/trials/*.csv
+!docs/trials/native-tools-results.csv

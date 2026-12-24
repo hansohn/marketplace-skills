@@ -1,6 +1,6 @@
 # 0001 — Scrape live eBay sold comps instead of using the eBay API
 
-**Status:** Accepted
+**Status:** Superseded by [0008](0008-user-run-sold-comps.md), then restored in part by [0011](0011-agent-collects-sold-comps.md)
 
 ## Context
 

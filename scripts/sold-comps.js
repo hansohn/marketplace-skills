@@ -106,10 +106,10 @@ function readPage(text) {
 
 const shippingText = ({ shipping }) => (shipping === undefined ? '' : shipping === 0 ? ' free shipping' : ` + $${shipping.toFixed(2)} shipping`);
 
-function formatRows({ query, capturedAt, comps }) {
+function formatRows({ format, query, capturedAt, comps }) {
   const rows = comps.map((c) =>
     `${c.id} | ${c.date} | ${c.condition} | $${c.price.toFixed(2)}${shippingText(c)}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title}`);
-  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows`, 'id | sold | condition | price | title', ...rows].join('\n');
+  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows${format === FORMAT ? '' : ' — OLD FORMAT without free shipping, fetch it again'}`, 'id | sold | condition | price | title', ...rows].join('\n');
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────────

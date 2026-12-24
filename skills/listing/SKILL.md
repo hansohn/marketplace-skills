@@ -28,7 +28,7 @@ Run each script as its own command, so saved permissions match. Open files with 
 
 ### 1. Check the items and their sold prices
 
-For a CSV, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js <items.csv>`. It lists each row and any saved comps. For one item, look in `./comps/`.
+For a CSV, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js <items.csv>`. It lists each row and any saved comps. For one item, run the next command: it reuses a saved file that is still good.
 
 If any item has none or is marked `(old)` (over 90 days), fetch them all with one command. It skips items that have fresh prices. Don't ask the user first.
 

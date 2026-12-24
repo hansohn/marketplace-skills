@@ -36,7 +36,8 @@ examples/garage/
 | `Specifics` | eBay item specifics, as `key: value; key: value` |
 | `Photos` | Photo folder, relative to the CSV. `./Photos/` when empty |
 | `Quantity` | 1 when empty |
-| `MSRP`, `Asking`, `Platforms`, `Expiration` | Optional. They replace the calculated or default value for the row |
+| `MSRP`, `Asking`, `Platforms` | Optional. They replace the calculated or default value for the row |
+| `Expiration` | Optional. The expiration date of the product, shown in the listing |
 
 ## Photos are not committed
 

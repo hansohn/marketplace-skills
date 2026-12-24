@@ -14,16 +14,18 @@ shows how to set the key.
 
 ## Fetch prices without a listing
 
-Run this from a clone of the repo:
+Clone the repo, then run the script from the folder that holds your listings. It saves to
+`./comps/` there, where the skills look for prices.
 
 ```bash
-node scripts/sold-comps.js "Strider 12 Sport"             # one item
-node scripts/sold-comps.js examples/garage/inventory.csv  # every row
+cd ~/my-listings
+node /path/to/marketplace-skills/scripts/sold-comps.js "Strider 12 Sport"  # one item
+node /path/to/marketplace-skills/scripts/sold-comps.js inventory.csv       # every row
 ```
 
 ## Copy the eBay page yourself
 
-Add `--copy` to work without a key. The script opens the search in your browser. Sign in,
+Add `--copy` to the same command to work without a key. The script opens the search in your browser. Sign in,
 copy the page and press Enter.
 
 For rare or valuable items, copy a Product Research page from Seller Hub instead. It covers

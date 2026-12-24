@@ -32,7 +32,7 @@ const { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 
 // The single documented placeholder location. Everything else is a leak.
-// Keep in sync with README "Configuration" and references/placeholders.md.
+// Keep in sync with CLAUDE.md "Boundaries" and .claude-plugin/plugin.json.
 const ALLOWED = new Set(['Phoenix, AZ 85016']);
 
 // Text files worth scanning (skip images/binaries/lockfiles by extension).

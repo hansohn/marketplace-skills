@@ -81,6 +81,7 @@ See [`examples/garage/`](examples/garage/) for a sample CSV and its output.
 
 > [!NOTE]
 > Prices are estimates in USD from eBay.com. Check them against the sales table in the listing file.
+> Retail prices come from web search, which works only in the US.
 
 ## Configuration
 

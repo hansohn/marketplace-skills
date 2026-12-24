@@ -18,7 +18,7 @@ examples/garage/
   integral parts like *canopy / basket*).
 - **`Strider-12-Sport-generated.md`** is actual `/marketplace:listing` output, sanitized for
   the repo: an example location (`Phoenix, AZ 85016`) and no personal data. Prices are a
-  snapshot. Your run uses the sold prices you save with `scripts/sold-comps.js`.
+  snapshot from before saved sales recorded shipping, so it has no `Shipping` column. Your run uses the sold prices you save with `scripts/sold-comps.js`.
 
 > **Note on filenames.** These fixtures are deliberately *not* named `garage.csv` or
 > `{ItemPrefix}-Listing.md` — the repo's `.gitignore` defensively blocks those patterns so a

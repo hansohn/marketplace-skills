@@ -84,6 +84,7 @@ function parseSoldPage(text) {
     const rest = row.slice(at + 1, at + 6);
     const ship = rest.map((l) => l.match(/^\+?\s*\$([\d,.]+) (?:delivery|shipping)/)).find(Boolean);
     if (ship) comp.shipping = Number(ship[1].replace(/,/g, ''));
+    else if (rest.some((l) => /^free (?:delivery|shipping)/i.test(l))) comp.shipping = 0;
     // eBay shows the asking price, not the sale price, on these two kinds of row.
     if (rest.some((l) => /best offer accepted/i.test(l))) comp.priceUnknown = 'best offer accepted';
     if (RANGE.test(row[at]) || rest.some((l) => /^to$/i.test(l))) comp.priceUnknown = 'price range';
@@ -103,10 +104,12 @@ function readPage(text) {
   return comps.length ? { kind: 'sold', comps } : { kind: 'empty' };
 }
 
-function formatRows({ query, capturedAt, comps }) {
+const shippingText = ({ shipping }) => (shipping === undefined ? '' : shipping === 0 ? ' free shipping' : ` + $${shipping.toFixed(2)} shipping`);
+
+function formatRows({ format, query, capturedAt, comps }) {
   const rows = comps.map((c) =>
-    `${c.id} | ${c.date} | ${c.condition} | $${c.price.toFixed(2)}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title}`);
-  return [`${query} — saved ${capturedAt.slice(0, 10)} — ${comps.length} rows`, 'id | sold | condition | price | title', ...rows].join('\n');
+    `${c.id} | ${c.date} | ${c.condition} | $${c.price.toFixed(2)}${shippingText(c)}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title}`);
+  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows${format === FORMAT ? '' : ' — OLD FORMAT without free shipping, fetch it again'}`, 'id | sold | condition | price | title', ...rows].join('\n');
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────────
@@ -132,6 +135,7 @@ function openBrowser(url) {
 }
 
 const MAX_AGE_DAYS = 90;
+const FORMAT = 2; // 2 records free shipping. Older files cannot be corrected for it, so they count as old.
 
 function displayDate(iso) {
   const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '') || [];
@@ -146,7 +150,7 @@ function save(query, text, page, outDir) {
     fs.writeFileSync(`${base}.txt`, text);
     return `Saved the Product Research page to ${base}.txt`;
   }
-  const data = { query, source: page.source || 'eBay sold listings', capturedAt: new Date().toISOString(), comps: page.comps };
+  const data = { format: FORMAT, query, source: page.source || 'eBay sold listings', capturedAt: new Date().toISOString(), comps: page.comps };
   fs.writeFileSync(`${base}.json`, JSON.stringify(data, null, 2) + '\n');
   return `Saved ${page.comps.length} sold listings to ${base}.json`;
 }
@@ -160,7 +164,7 @@ function findSaved(query, dirs) {
     try {
       if (ext === 'txt') return [{ file, at: fs.statSync(file).mtimeMs }];
       const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-      return hasUsedPrice(data.comps) ? [{ file, at: Date.parse(data.capturedAt) || 0 }] : [];
+      return hasUsedPrice(data.comps) ? [{ file, at: data.format === FORMAT ? Date.parse(data.capturedAt) || 0 : 0 }] : [];
     } catch { return []; } // missing or damaged
   })).sort((a, b) => b.at - a.at)[0];
   return found ? { file: found.file, old: Date.now() - found.at > MAX_AGE_DAYS * 864e5 } : null;

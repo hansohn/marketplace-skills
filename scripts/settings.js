@@ -28,7 +28,7 @@ function loadSettings(env = process.env, warn = console.error) {
     warn(`WARNING: other users can read ${file}. Run: chmod 600 "${file}"`);
   }
   const set = Object.fromEntries(Object.entries(env).filter(([, v]) => v)); // an empty variable does not hide the file
-  return { ...parseEnv(text), ...set };
+  return { ...parseEnv(text.replace(/^\uFEFF/, '')), ...set };
 }
 
 module.exports = { loadSettings, settingsFile };

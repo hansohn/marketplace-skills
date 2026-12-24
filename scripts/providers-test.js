@@ -9,7 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const item = (o) => ({ title: 'Strider 12 Sport', condition: 'Pre-Owned', soldPrice: '99.99', soldCurrency: 'USD', shippingPrice: '0.00', endedAt: '2026-12-17', bestOfferAccepted: false, ...o });
+const item = (o) => ({ title: 'Strider 12 Sport', condition: 'Pre-Owned', soldPrice: '99.99', soldCurrency: 'USD', shippingPrice: '0.00', shippingType: 'free', endedAt: '2026-12-17', bestOfferAccepted: false, ...o });
 const reply = (status, body, headers = {}) => ({ ok: status === 200, status, json: async () => body, headers: new Headers(headers) });
 const wait = async () => {};
 const provider = getProvider();
@@ -17,16 +17,19 @@ const { fetchSold } = provider;
 
 test('converts sales, and uses the accepted price of a best offer only when it is known', async () => {
   const items = [
-    item({ shippingPrice: '4.99' }),
+    item({ shippingPrice: '4.99', shippingType: 'paid' }),
     item({ bestOfferAccepted: true, acceptedOfferPriceStatus: 'found', acceptedOfferPrice: '60.00', acceptedOfferPriceCurrency: 'USD' }),
     item({ bestOfferAccepted: true, acceptedOfferPriceStatus: 'pending' }),
     item({ soldCurrency: 'CAD' }),
     item({ soldPrice: null }),
+    item({ shippingType: 'pickup' }),
+    item({ shippingType: undefined, shippingPrice: '7.00' }),
   ];
   const comps = toComps((await fetchSold('a', 'k', { fetchFn: async () => reply(200, { items }) })).sales);
   assert.deepStrictEqual([comps[0].date, comps[0].price, comps[0].group], ['Dec 17, 2026', 99.99, 'used']);
-  assert.strictEqual(comps.length, 4);
-  assert.deepStrictEqual(selectComps(comps).kept.map((c) => c.price), [99.99, 60]);
+  assert.strictEqual(comps.length, 6);
+  assert.deepStrictEqual([comps[0].shipping, comps[1].shipping, comps[4].shipping, comps[5].shipping], [4.99, 0, undefined, 7]);
+  assert.deepStrictEqual(selectComps(comps).kept.map((c) => c.price), [99.99, 60, 99.99, 99.99]);
 });
 
 test('sends the key only as a header, and refuses redirects', async () => {
@@ -97,13 +100,16 @@ test('reuses only saved files that can price the item', async () => {
   const other = path.join(dir, 'other');
   fs.mkdirSync(other);
   const put = (d, slug, days, comp) => fs.writeFileSync(path.join(d, `${slug}.json`),
-    JSON.stringify({ capturedAt: new Date(Date.now() - days * 864e5).toISOString(), comps: [{ group: 'used', price: 5, ...comp }] }));
+    JSON.stringify({ format: 2, capturedAt: new Date(Date.now() - days * 864e5).toISOString(), comps: [{ group: 'used', price: 5, ...comp }] }));
   try {
     put(dir, 'old', 200);
     put(dir, 'new-only', 1, { group: 'new' });
     put(dir, 'pending', 1, { priceUnknown: 'best offer accepted' });
     put(other, 'elsewhere', 1);
     fs.writeFileSync(path.join(dir, 'research.txt'), 'x');
+    // Saved before free shipping was recorded: usable, but fetched again.
+    fs.writeFileSync(path.join(dir, 'format-1.json'), JSON.stringify({ capturedAt: new Date().toISOString(), comps: [{ group: 'used', price: 5 }] }));
+    assert.deepStrictEqual(findSaved('format 1', [dir]), { file: path.join(dir, 'format-1.json'), old: true });
     const state = (q) => { const s = findSaved(q, [dir, other]); return s && s.old; };
     assert.deepStrictEqual(['old', 'new only', 'pending', 'elsewhere', 'research'].map(state), [true, null, null, false, false]);
 
@@ -133,6 +139,8 @@ test('settings come from the private file, and an environment variable wins', ()
     fs.mkdirSync(path.dirname(file));
     fs.writeFileSync(file, '# note\nSOME_KEY="from file"\n', { mode: 0o600 });
     assert.deepStrictEqual([load(), load({ SOME_KEY: '' }), load({ SOME_KEY: 'env' })], ['from file', 'from file', 'env']);
+    fs.writeFileSync(file, '\uFEFFSOME_KEY=bom\n');
+    assert.strictEqual(load(), 'bom');
     assert.strictEqual(warnings.length, 0);
     if (process.platform !== 'win32') {
       fs.chmodSync(file, 0o644);
@@ -141,4 +149,9 @@ test('settings come from the private file, and an environment variable wins', ()
       assert.ok(!warnings[0].includes('from file'));
     }
   } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('an error from the service never shows the key', async () => {
+  await assert.rejects(fetchSold('a', 'cs_live_secret', { fetchFn: async () => reply(400, { code: 'bad_request', error: 'bad cs_live_secret' }) }),
+    (e) => /bad_request/.test(e.message) && !e.message.includes('cs_live_secret'));
 });

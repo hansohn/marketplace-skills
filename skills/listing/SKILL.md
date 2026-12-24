@@ -28,7 +28,7 @@ Run each script as its own command, so saved permissions match. Open files with 
 
 ### 1. Check the items and their sold prices
 
-For a CSV, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js <items.csv>`. It lists each row and any saved comps. For one item, look in `./comps/`.
+For a CSV, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js <items.csv>`. It lists each row and any saved comps. For one item, run the next command: it reuses a saved file that is still good.
 
 If any item has none or is marked `(old)` (over 90 days), fetch them all with one command. It skips items that have fresh prices. Don't ask the user first.
 
@@ -94,7 +94,7 @@ Done when it prints OK. Fix what it reports, and ask the user for values only th
 For each item: file, list and drop price with confidence, photos used and skipped, and any judgment call (for example, `Asking` replaced the comps price). Say if there are no photos yet.
 
 - Facebook: if there are no offers in about a week, use Renew when Facebook shows it, then move to the drop price.
-- eBay: offer `/marketplace:ebay-draft`.
+- eBay: the price assumes that the buyer pays shipping. If comps gives an amount for free shipping, add it to the final price and report that too. Offer `/marketplace:ebay-draft`.
 
 ## Verification
 

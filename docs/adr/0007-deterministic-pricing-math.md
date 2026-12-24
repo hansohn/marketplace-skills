@@ -1,6 +1,6 @@
 # 0007 — Deterministic pricing math (Tukey + median + percentile), not eyeballed
 
-**Status:** Accepted
+**Status:** Accepted. Price basis changed by [0014](0014-price-without-shipping.md).
 
 ## Context
 
@@ -38,7 +38,7 @@ documents the identical method for by-hand fallback when Bash/Node isn't availab
 - **Honest uncertainty** — a thin or dispersed comp set now surfaces as low confidence
   rather than a falsely precise figure.
 - **Two things stay out of the math on purpose:** no synthetic local-pickup premium
-  (the number stays anchored to real sales; premium framing is qualitative), and
+  (the number stays anchored to real sales, without shipping since 0014), and
   **item-specific defects** not captured by the grade (a puncture, a missing part) remain
   a small **manual markdown** the skill states explicitly below the calculator's number.
 - Percentile targets and condition factors are tunable constants in `price.js`; changing

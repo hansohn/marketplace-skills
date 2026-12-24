@@ -36,7 +36,7 @@ If any item has none or is marked `(old)` (over 90 days), fetch them all with on
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js <items.csv or "make model"> --out <listing folder>/comps
 ```
 
-If it fails for an item, use its old file if it has one, else web search. Give the reason in the report. If `COMPSNIPER_API_KEY` is not set, say that setting it gives real sold prices.
+If it fails for an item, use its old file if it has one, else web search. Give the reason in the report. When it says that no API key is set, pass on its setup steps.
 
 Done when every item has a comps file, or is marked for web search.
 

@@ -22,3 +22,4 @@ Format is lightweight — Status / Context / Decision / Consequences.
 | [0010](0010-fixed-fields-and-checks-in-scripts.md) | Compute and check listing fields in scripts; seller facts come from settings | Accepted |
 | [0011](0011-agent-collects-sold-comps.md) | Claude collects eBay sold listings again | Superseded by 0012 |
 | [0012](0012-sold-prices-from-compsniper.md) | Get sold prices from the CompSniper API | Accepted |
+| [0013](0013-price-providers-and-key-file.md) | One file for each price provider, and a private file for its key | Accepted |

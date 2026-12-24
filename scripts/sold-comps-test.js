@@ -13,7 +13,7 @@ const page = fs.readFileSync(FIXTURE, 'utf8');
 const comps = parseSoldPage(page);
 // Without a key: the tests must never call the real API.
 const { COMPSNIPER_API_KEY, ...env } = process.env;
-const run = (args, input, extra) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', input, env: { ...env, ...extra } });
+const run = (args, input, extra) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', input, env: { ...env, XDG_CONFIG_HOME: path.join(os.tmpdir(), 'no-such-config'), ...extra } });
 
 test('reads every sold row and stops at "Results matching fewer words"', () => {
   assert.strictEqual(comps.length, 9);

@@ -109,16 +109,28 @@ See [`examples/garage/`](examples/garage/) for a sample CSV and generated output
 Expected CSV columns: `Make, Model, Model Number, Color, Year, Condition, Notes, Specifics, Photos, Quantity, MSRP, Asking, Platforms, Expiration`. The identity fields plus `Notes` are normally filled; `Specifics` holds `key: value; key: value` pairs (eBay item specifics); `Quantity` defaults to 1; and `MSRP / Asking / Platforms / Expiration` are optional per-row overrides.
 
 **Sold prices** are fetched for you from [CompSniper](https://compsniper.com/pricing), a
-third-party service. Create a free account and an API key, then add the key to your
-shell profile:
+third-party service. Create a free account and an API key, then create a private
+settings file:
 
 ```bash
-export COMPSNIPER_API_KEY="your-key"
+mkdir -p ~/.config/marketplace-skills
+touch ~/.config/marketplace-skills/.env
+chmod 600 ~/.config/marketplace-skills/.env
 ```
+
+Open the file in an editor and add your key:
+
+```bash
+COMPSNIPER_API_KEY=your-key
+```
+
+The file works from any folder. An environment variable with the same name wins over it.
+Do not keep the key in a listing folder or in this repo.
 
 Each item uses one search (100 a month are free). Results are saved to `./comps/` and
 reused for 90 days. Only the item name is sent. CompSniper is not affiliated with eBay.
-See [ADR 0012](docs/adr/0012-sold-prices-from-compsniper.md) for the trade-offs.
+See [ADR 0012](docs/adr/0012-sold-prices-from-compsniper.md) for the trade-offs. To use
+another service, add a file to [`scripts/providers`](scripts/providers/index.js).
 
 You can also fetch prices without making a listing. To copy the
 page yourself instead, add `--copy`. The script opens the search in your browser: sign in,

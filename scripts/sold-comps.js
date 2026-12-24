@@ -6,8 +6,8 @@
  *   node sold-comps.js inventory.csv               every row
  *   node sold-comps.js --show comps/strider-12-sport.json   print the saved rows
  *
- * It fetches the prices from the CompSniper API and needs COMPSNIPER_API_KEY. With --copy,
- * it opens the search in your browser and reads the page you copy. eBay shows sold items
+ * It fetches the prices from the provider in scripts/providers, which needs an API key.
+ * With --copy, it opens the search in your browser and reads the page you copy. eBay shows sold items
  * only when you are signed in. The script never requests an eBay page.
  *
  * Options: --out <dir>       default ./comps
@@ -27,7 +27,8 @@ const { createHash } = require('crypto');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 const { parseCsv } = require('./csv');
-const { searchSold, toComps } = require('./compsniper');
+const { getProvider } = require('./providers');
+const { loadSettings, settingsFile } = require('./settings');
 
 const DATE = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}, \\d{4}';
 const SOLD_LINE = new RegExp(`^Sold\\s+(${DATE})$`);
@@ -132,6 +133,12 @@ function openBrowser(url) {
 
 const MAX_AGE_DAYS = 90;
 
+function displayDate(iso) {
+  const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '') || [];
+  const month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1];
+  return month ? `${month} ${Number(d)}, ${y}` : 'Unknown';
+}
+
 function save(query, text, page, outDir) {
   fs.mkdirSync(outDir, { recursive: true });
   const base = path.join(outDir, slugify(query));
@@ -159,8 +166,15 @@ function findSaved(query, dirs) {
   return found ? { file: found.file, old: Date.now() - found.at > MAX_AGE_DAYS * 864e5 } : null;
 }
 
+/** A provider's sales → the saved rows. Rows without a title or price are dropped. */
+function toComps(sales) {
+  return sales.filter((s) => s.title && s.price > 0).map(({ date, ...sale }, i) => ({
+    id: i + 1, date: displayDate(date), ...sale, group: conditionGroup(sale.condition),
+  }));
+}
+
 /** Fetch and save every item. @returns {Promise<string[]>} the items that have no prices */
-async function fetchAll(queries, { out, dirs = [out], refresh, key, fetchFn, wait, log = console.log }) {
+async function fetchAll(queries, { out, dirs = [out], refresh, provider, key, fetchFn, wait, log = console.log }) {
   const failed = [];
   let stopped = false;
   for (const query of queries) {
@@ -168,11 +182,11 @@ async function fetchAll(queries, { out, dirs = [out], refresh, key, fetchFn, wai
     if (saved && !saved.old) { log(`${query}: using ${saved.file}`); continue; }
     if (stopped) { failed.push(query); continue; }
     try {
-      const { items, remaining } = await searchSold(query, key, { fetchFn, wait });
-      const comps = toComps(items, conditionGroup);
+      const { sales, remaining } = await provider.fetchSold(query, key, { fetchFn, wait });
+      const comps = toComps(sales);
       if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used sales with a known price found. Try a shorter name.`); continue; }
-      const left = remaining === null ? '' : ` (${remaining} searches left this month)`;
-      log(`${query}: ${save(query, '', { kind: 'sold', comps, source: 'eBay sold listings, by CompSniper' }, out)}${left}`);
+      const left = remaining === null || remaining === undefined ? '' : ` (${remaining} searches left this month)`;
+      log(`${query}: ${save(query, '', { kind: 'sold', comps, source: `eBay sold listings, by ${provider.name}` }, out)}${left}`);
     } catch (err) {
       log(`${query}: ${err.message}`);
       failed.push(query);
@@ -239,18 +253,22 @@ async function main() {
     : [opts.target];
   const queries = [...new Map(names.map((n) => [slugify(n), n])).values()];
   if (!queries.length) throw new Error('no items found. The CSV needs Make and Model columns.');
-  const key = process.env.COMPSNIPER_API_KEY;
-  if (key && !opts.copy) {
-    const failed = await fetchAll(queries, { ...opts, key, dirs: [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')] });
+  if (!opts.copy) {
+    const settings = loadSettings();
+    const provider = getProvider(settings.SOLD_PRICE_PROVIDER);
+    const key = settings[provider.keyName];
+    if (!key) {
+      const file = settingsFile();
+      throw new Error(`${provider.keyName} is not set, so no prices were fetched.\n`
+        + `  1. Create a free account and an API key at ${provider.signupUrl}\n`
+        + `  2. Create the private settings file:\n`
+        + `       mkdir -p "${path.dirname(file)}" && touch "${file}" && chmod 600 "${file}"\n`
+        + `  3. Open the file and add this line: ${provider.keyName}=your-key\n`
+        + 'Or add --copy to copy the eBay page yourself.');
+    }
+    const failed = await fetchAll(queries, { ...opts, provider, key, dirs: [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')] });
     if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);
     return;
-  }
-  if (!opts.copy) {
-    throw new Error('COMPSNIPER_API_KEY is not set, so no prices were fetched.\n'
-      + '  1. Create a free account and an API key at https://compsniper.com\n'
-      + '  2. Add this line to your shell profile (such as ~/.zshrc): export COMPSNIPER_API_KEY="your-key"\n'
-      + '  3. Open a new terminal and run this again.\n'
-      + 'Or add --copy to copy the eBay page yourself.');
   }
   if (!process.stdin.isTTY) throw new Error('--copy needs a terminal. Run this in your own terminal.');
 
@@ -267,7 +285,7 @@ async function main() {
   rl.close();
 }
 
-module.exports = { fetchAll, findSaved, parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
+module.exports = { fetchAll, findSaved, toComps, parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
 
 if (require.main === module) {
   main().catch((err) => {

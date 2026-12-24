@@ -22,7 +22,7 @@ them is closed to most developers.
   is left out, because the price shown is the asking price.
 - CompSniper's own median is not used. It mixes new and used items. `price.js` calculates
   from the used sales that `comps-researcher` accepts.
-- The key is read from the environment and sent only to `api.compsniper.com`.
+- The key is sent only to `api.compsniper.com`.
 
 ## Evidence
 
@@ -34,4 +34,4 @@ matched eBay's signed-in results in title, condition, price, shipping and date.
 - **CompSniper appears to scrape eBay**, and does not say that eBay permits it. The user's
   eBay account is not involved, but the service can stop or change without notice.
 - Five sales is a small check. Compare again if prices look wrong.
-- `compsniper.js` is the only file that knows the service, so it can be replaced.
+- The service can be replaced. See [0013](0013-price-providers-and-key-file.md).

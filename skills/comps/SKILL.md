@@ -34,9 +34,9 @@ If there is no file, or it is over 90 days old, fetch the prices. Skip this if y
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
 ```
 
-It gets used sales from the CompSniper API and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it finds nothing, try one shorter name.
+It gets used sales from the price service and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it finds nothing, try one shorter name.
 
-If it fails, use the old file if there is one, and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. Give the reason in the report. When `COMPSNIPER_API_KEY` is not set, say that setting it gives real sold prices (free key at compsniper.com), or that the user can run the same command with `--copy` in their own terminal and copy the page. Never ask for the key or print it.
+If it fails, use the old file if there is one, and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. Give the reason in the report. When it says that no API key is set, pass on its setup steps. Never ask for the key or print it.
 
 For rare or valuable items, a copied Product Research page (Seller Hub > Research) shows three years of sales. Never open eBay or Facebook pages yourself.
 

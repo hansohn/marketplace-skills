@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * sold-comps.js — save eBay sold prices from a page YOU copied.
+ * sold-comps.js — turn the text of an eBay sold-listings page into sold prices.
  *
- * eBay's User Agreement prohibits automated access, including LLM-driven bots, without
- * permission. This script therefore never requests an eBay page. It opens the search in
- * your normal browser, you copy the page, and it reads your clipboard.
+ * The comps skill saves the page text and passes it with --file (docs/adr/0011). You can
+ * also run it yourself: it opens the search in your normal browser, you copy the page, and
+ * it reads your clipboard. The script never requests an eBay page.
  *
  *   node sold-comps.js "Strider 12 Sport"          one item
  *   node sold-comps.js inventory.csv               every row, one at a time
@@ -127,7 +127,7 @@ function save(query, text, page, outDir) {
     fs.writeFileSync(`${base}.txt`, text);
     return `Saved the Product Research page to ${base}.txt`;
   }
-  const data = { query, source: 'eBay sold listings, copied by the seller', capturedAt: new Date().toISOString(), comps: page.comps };
+  const data = { query, source: 'eBay sold listings', capturedAt: new Date().toISOString(), comps: page.comps };
   fs.writeFileSync(`${base}.json`, JSON.stringify(data, null, 2) + '\n');
   return `Saved ${page.comps.length} sold listings to ${base}.json`;
 }

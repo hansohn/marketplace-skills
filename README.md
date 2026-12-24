@@ -58,7 +58,7 @@ Other tools are optional:
 | Feature | Requires | Behavior without it |
 |---|---|---|
 | **Listing copy generation** (core) | Claude Code + Node.js + this plugin | ✅ Always works — item name or CSV in, listing `.md` out |
-| **Sold-price comps** | An eBay page you copy with `sold-comps.js` | ⚠️ Falls back to web search with low confidence. With no data at all, says so — **never invents prices** |
+| **Sold-price comps** | [Playwright MCP](https://github.com/microsoft/playwright-mcp), or a page you copy | ⚠️ Falls back to web search with low confidence. With no data at all, says so — **never invents prices** |
 | **Photo review & ordering** | JPG, PNG, HEIC or WebP files | ✅ With no photos, gives a shot list instead |
 | **Small photo copies** (saves tokens) | macOS `sips`, or ImageMagick | ✅ Reads the originals: slower, same result, but HEIC needs one of these |
 | **eBay draft upload** | Seller Hub. The [eBay MCP server](https://github.com/YosefHayim/ebay-mcp) is optional | ✅ Works without the MCP — you add the photos and confirm the category yourself |
@@ -108,17 +108,22 @@ See [`examples/garage/`](examples/garage/) for a sample CSV and generated output
 
 Expected CSV columns: `Make, Model, Model Number, Color, Year, Condition, Notes, Specifics, Photos, Quantity, MSRP, Asking, Platforms, Expiration`. The identity fields plus `Notes` are normally filled; `Specifics` holds `key: value; key: value` pairs (eBay item specifics); `Quantity` defaults to 1; and `MSRP / Asking / Platforms / Expiration` are optional per-row overrides.
 
-**Sold prices** — run this in your own terminal first
+**Sold prices** are collected for you. Claude opens eBay's sold search once for each
+item and saves the results to `./comps/`. Saved prices are reused for 90 days.
+
+> [!WARNING]
+> eBay's User Agreement prohibits automated access, including "LLM-driven bots",
+> without permission. eBay can block you or act on your account. The plugin stops at
+> any security check. Stay signed out of eBay in the Playwright browser. See
+> [ADR 0011](docs/adr/0011-agent-collects-sold-comps.md).
+
+To collect prices yourself instead, run this in your terminal before the listing. It
+opens the search in your browser. Copy the page and press Enter.
+
 ```bash
-node scripts/sold-comps.js "Strider 12 Sport"           # one item
+node scripts/sold-comps.js "Strider 12 Sport"             # one item
 node scripts/sold-comps.js examples/garage/inventory.csv  # every row
 ```
-
-The script opens the eBay sold search in your browser. Copy the page and press
-Enter. It saves the sold prices to `./comps/`, where the skills find them. If you
-installed the plugin, `/marketplace:comps` prints the full path to the script. eBay
-[prohibits](docs/adr/0008-user-run-sold-comps.md) automated access without
-permission, so the plugin never opens eBay itself.
 
 > [!TIP]
 > For rare or valuable items, copy a Product Research page from Seller Hub

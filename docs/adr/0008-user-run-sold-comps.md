@@ -1,6 +1,6 @@
 # 0008 — The user opens eBay pages; a script reads what they copy
 
-**Status:** Accepted. Supersedes [0001](0001-scrape-ebay-sold-comps.md).
+**Status:** Superseded by [0011](0011-agent-collects-sold-comps.md). Superseded [0001](0001-scrape-ebay-sold-comps.md).
 
 ## Context
 

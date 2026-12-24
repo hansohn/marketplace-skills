@@ -8,5 +8,31 @@
   "agents": [
     "./agents/comps-researcher.md",
     "./agents/photo-reviewer.md"
-  ]
+  ],
+  "userConfig": {
+    "location": {
+      "type": "string",
+      "title": "Pickup location",
+      "description": "City, ST ZIP shown in listings, for example Phoenix, AZ 85016. Leave empty to be asked.",
+      "default": ""
+    },
+    "platforms": {
+      "type": "string",
+      "title": "Platforms",
+      "description": "Platforms to write for when none are named: fb, ebay or fb,ebay. Leave empty for Facebook only.",
+      "default": ""
+    },
+    "home_facts": {
+      "type": "string",
+      "title": "Home facts",
+      "description": "Sentence added to every listing, for example: Smoke-free, pet-free home. Leave empty to add nothing.",
+      "default": ""
+    },
+    "pickup_terms": {
+      "type": "string",
+      "title": "Pickup terms",
+      "description": "Sentence added to Facebook listings, for example: Cash or Venmo. No holds. Leave empty to add nothing.",
+      "default": ""
+    }
+  }
 }

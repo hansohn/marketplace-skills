@@ -49,7 +49,7 @@ photo order. You review the file and post it yourself.
 ## Prerequisites
 
 - [Claude Code](https://code.claude.com/docs)
-- [Node.js](https://nodejs.org/) 24 or later, for the pricing script
+- [Node.js](https://nodejs.org/) 24 or later, for the scripts
 
 Other tools are optional:
 
@@ -57,10 +57,10 @@ Other tools are optional:
 
 | Feature | Requires | Behavior without it |
 |---|---|---|
-| **Listing copy generation** (core) | Claude Code + this plugin | ✅ Always works — item name or CSV in, listing `.md` out |
+| **Listing copy generation** (core) | Claude Code + Node.js + this plugin | ✅ Always works — item name or CSV in, listing `.md` out |
 | **Sold-price comps** | An eBay page you copy with `sold-comps.js` | ⚠️ Falls back to web search with low confidence. With no data at all, says so — **never invents prices** |
-| **Photo review & ordering** | Image files + Read tool | ✅ Cross-platform. With no photos, emits a shot-list stand-in instead of inventing filenames |
-| **Photo downscaling** (speed / token saver) | macOS `sips` (or `magick` / `convert`) | ✅ Falls back to reading full-res originals — slower and more tokens, identical result |
+| **Photo review & ordering** | JPG, PNG, HEIC or WebP files | ✅ With no photos, gives a shot list instead |
+| **Small photo copies** (saves tokens) | macOS `sips`, or ImageMagick | ✅ Reads the originals: slower, same result, but HEIC needs one of these |
 | **eBay draft upload** | Seller Hub. The [eBay MCP server](https://github.com/YosefHayim/ebay-mcp) is optional | ✅ Works without the MCP — you add the photos and confirm the category yourself |
 | **FB Marketplace posting** | — (no public API exists) | ❌ Never automated. The plugin generates copy; you paste it into Facebook manually |
 | **Retail / MSRP lookup** | `WebSearch` (US-only) | ⚠️ Non-US users get weaker retail anchors; comps are `eBay.com` / USD by default |
@@ -138,30 +138,18 @@ permission, so the plugin never opens eBay itself.
 
 ## Configuration
 
-### Setting your location
+Claude Code asks for these settings when you enable the plugin. Change them later
+with `/config`. Each one is optional.
 
-Your city/state/zip appears in every listing (local-pickup footer, comps framing). **No default location ships with the plugin.** Resolution order — most specific wins:
-
-| # | Layer | Example |
+| Setting | Used for | When empty |
 |---|---|---|
-| 1 | `--location` CLI flag | `--location="Phoenix, AZ 85016"` |
-| 2 | User memory | *"Remember my default resale location is Phoenix, AZ 85016"* |
-| 3 | Sibling listings | parsed from the footer of other `*-Listing.md` files in the dir |
-| 4 | Interactive prompt | asked once per run, offers to save to memory |
+| Pickup location | `City, ST ZIP` in every listing | You are asked once per run |
+| Platforms | Which copy to write: `fb`, `ebay` or `fb,ebay` | Facebook only |
+| Home facts | A sentence such as "Smoke-free, pet-free home." | Nothing is added |
+| Pickup terms | A Facebook sentence such as "Cash or Venmo. No holds." | Nothing is added |
 
-> [!IMPORTANT]
-> The plugin never substitutes a placeholder city like `[YOUR_CITY]` or `Anytown, USA`. If it can't resolve a real location, it stops with a clear error rather than guessing.
-
-### Platform preference
-
-One listing-copy block is generated per **enabled** platform; disabled platforms produce zero output and zero tokens. Resolution order — most specific wins:
-
-| # | Layer | Use case |
-|---|---|---|
-| 1 | CSV `Platforms` column | per-row override in a batch |
-| 2 | `--platforms=<csv>` flag | per-run override, e.g. `--platforms=fb,ebay` |
-| 3 | User memory | stable personal preference |
-| 4 | Default `["fb-marketplace"]` | FB is the most universal |
+`--location` and `--platforms` replace the settings for one run. The CSV `Platforms`
+column replaces them for one row. The plugin never invents a location.
 
 Accepted names/aliases come from each file's `## Aliases` section in `platforms/`:
 - `fb`, `fb-marketplace`, `facebook`, `facebook-marketplace` → Facebook Marketplace
@@ -239,7 +227,7 @@ skills/<name>/SKILL.md        one skill per directory
 agents/<name>.md              least-privilege subagent personas
 platforms/<name>.md           one file per marketplace format (drives generation)
 templates/listing.md          output-file skeleton with {PLACEHOLDER} slots
-references/*.md                progressive-disclosure reference (placeholders, locked fields, ambiguity)
+references/*.md                progressive-disclosure reference (placeholders, pricing method, ambiguity)
 scripts/                      zero-dependency validation + eval tooling (CI gates)
 examples/garage/              sample CSV + real generated output
 docs/adr/                     architecture decision records

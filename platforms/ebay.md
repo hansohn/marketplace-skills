@@ -4,11 +4,11 @@
 `ebay`
 
 ## Format rules
-- **Title**: **80 character HARD limit** (eBay rejects longer). Keyword-dense for search (front-load Brand + Model + key terms). Avoid special chars like `–`, `|`, `&` — they don't help search. No emojis, no all-caps except brand abbreviations (e.g., `UPPAbaby`).
-- **Description**: up to 500,000 characters. First ~200 chars show above the mobile "Read More" fold — make them count.
-- **Item Specifics**: required. Brand, Model, Condition required for most categories; MPN strongly recommended. Add category-specific fields (e.g., Wheel Size for bikes, Storage Capacity for electronics, Size for clothing). Use eBay's standardized dropdown values where possible.
-- **Photos**: up to 24, minimum 500px on longest side, recommend 1600px+ to enable zoom.
-- **Posting**: paste by hand, or upload as a draft with `/marketplace:ebay-draft`.
+- **Title**: 80 characters at most. Start with brand, model and MPN, then search terms. No `–`, `|`, `&`, emojis or filler words.
+- **Description**: phones show about the first 200 characters, so lead with what matters.
+- **Item specifics**: buyers filter on them, so fill every one you can confirm.
+- **Payment**: eBay handles it. Leave out cash and payment apps.
+- **Posting**: paste by hand, or use `/marketplace:ebay-draft`.
 
 ## Block template
 
@@ -46,18 +46,10 @@
 >
 > **Returns:** {EBAY_RETURNS}.
 >
-> Smoke-free, pet-free home.
+> {HOME_FACTS}
 ```
 
 ## Generation rules
-
-Derive the placeholder *values* (`{EBAY_CONDITION}`, `{EBAY_CONDITION_DESCRIPTION}`, `{EBAY_TYPE}`, `{EBAY_CATEGORY_PATH}`, `{EBAY_SHIPPING}`, `{EBAY_RETURNS}`, etc.) from `references/placeholders.md` — that's the single source of truth, don't restate it here. The notes below are only eBay-template formatting specifics:
-
-- **Title**: front-load Brand + Model + MPN; avoid prepositions (`with`, `for`, `the`). Hard 80-char ceiling.
-- **`{EBAY_EXTRA_SPECIFICS}`** placement: when non-empty, expand to `"\n| Field | Value |\n| Field | Value |"` (leading newline, no trailing newline); when empty, `""`. The placeholder sits immediately after the previous row's closing `|`, so this preserves one blank line before the next section either way.
-- **`{KNOWN_ISSUES_SECTION}`** header for eBay is `> **Known issues:**` (full section + bullets + trailing `>` separator, or empty string if none).
-- **`{INCLUDES_SECTION}`, `{RETAIL_CALLOUT_BLOCK}`, and `{AVAILABILITY_NOTE}`** are orchestrator-computed and locked (Step 3a) — substitute as-is, never re-derive. Empty string ⇒ the section is omitted entirely (never emit `"Retails new for ."` with a blank price). `{AVAILABILITY_NOTE}` is a `> **N available**` blockquote line when CSV `Quantity` > 1, else empty.
-- **Description**: lead with what matters most in the first ~200 chars.
-
-## Cross-platform consistency
-The eBay block describes the **same item** as any other platform block in the same listing — pricing, condition, inclusions, features, and known issues must match. Only the format differs.
+- Known issues header: `> **Known issues:**`
+- Leave out a specifics row that has no value.
+- Facts match the other platforms: condition, extras, features, defects and prices.

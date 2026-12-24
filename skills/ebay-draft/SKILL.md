@@ -18,6 +18,8 @@ After `/marketplace:listing` has written an eBay block, or when the user has `*-
 
 ## Process
 
+Run each script as its own command, so saved permissions match. Open files with Read.
+
 ### 1. Get the category ID
 
 - **eBay MCP available** (any `ebay_` tool): call `ebay_get_category_suggestions` with the title.

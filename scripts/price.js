@@ -229,6 +229,8 @@ function main() {
     process.exit(2);
   }
 
+  // Web results are mostly asking prices, which run above sale prices, so aim lower.
+  if (opts.web) { opts.listPct ??= 0.5; opts.dropPct ??= 0.25; }
   const r = analyze(opts.prices, opts);
   // Search-result prices have no reliable date, condition or sold status.
   if (opts.web && !r.error) r.confidence = 'low';
@@ -238,12 +240,12 @@ function main() {
   }
 
   const outliers = r.removed.length ? `, ${r.removed.length} outlier(s) removed [${r.removed.join(', ')}]` : '';
-  console.log(`Sold comps: ${r.n} in${outliers ? '' : ' set'} → ${r.cleanedN} after Tukey filter${outliers}`);
+  console.log(`${opts.web ? 'Web prices' : 'Sold comps'}: ${r.n} in${outliers ? '' : ' set'} → ${r.cleanedN} after Tukey filter${outliers}`);
   console.log(`Cleaned range: $${r.min} – $${r.max}   Q1 $${r.q1} · Median $${r.median} · Q3 $${r.q3}  (IQR $${r.iqr})`);
   console.log(`Condition factor: ×${r.conditionFactor}`);
   console.log('');
-  console.log(`  List price:  $${r.list}   (condition-adjusted P${Math.round(r.listPct * 100)}; sits at ~P${r.listPercentile} of sold comps)`);
-  console.log(`  Drop price:  $${r.drop}   (condition-adjusted median — no bites in 7–10 days)`);
+  console.log(`  List price:  $${r.list}   (condition-adjusted P${Math.round(r.listPct * 100)}; sits at ~P${r.listPercentile} of comps)`);
+  console.log(`  Drop price:  $${r.drop}   (condition-adjusted P${Math.round(r.dropPct * 100)} — no bites in 7–10 days)`);
   console.log('');
   console.log(`Confidence: ${r.confidence.toUpperCase()}  (${r.cleanedN} comps, dispersion ${r.dispersion})`);
   console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed })}`);

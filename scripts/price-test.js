@@ -161,4 +161,7 @@ test('selectComps and the CLI refuse input that would price the wrong rows', () 
   const r = spawnSync(process.execPath, [require.resolve('./price.js'), '--exlude', '1,4', '50', '60'], { encoding: 'utf8' });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /unknown option --exlude/);
+  const { parseSale } = require('./price.js');
+  assert.deepEqual(['$1,074.99+0', '50+23.5', '59'].map(parseSale), [{ price: 1074.99, shipping: 0 }, { price: 50, shipping: 23.5 }, { price: 59 }]);
+  for (const bad of ['98+free', '98+?', '70+-5', '70+', '+', '+20', 'USD', '1+2+3']) assert.throws(() => parseSale(bad), /is not a price/, bad);
 });

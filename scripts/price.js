@@ -209,8 +209,9 @@ function shippingNotes({ typical, corrected, tooLow, uncorrected, mixed }) {
 
 /** "74.99+0" is a sale with free shipping, "50+23" one with $23 shipping. */
 function parseSale(text) {
-  const [price, shipping] = String(text).replace(/[$,]/g, '').split('+');
-  return shipping === undefined || shipping === '' ? { price: Number(price) } : { price: Number(price), shipping: Number(shipping) };
+  const [, price, shipping] = /^(\d+\.?\d*|\.\d+)(?:\+(\d+\.?\d*|\.\d+))?$/.exec(String(text).replace(/[$,]/g, '')) || [];
+  if (price === undefined) throw new Error(`"${text}" is not a price. Write 50, 50+23 (price+shipping) or 74.99+0 (free shipping), without spaces.`);
+  return shipping === undefined ? { price: Number(price) } : { price: Number(price), shipping: Number(shipping) };
 }
 
 function parseIds(list) {

@@ -34,7 +34,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **listing** — orchestrator. Gathers item details, delegates to `comps` and
   `photos`, renders one copy block per enabled platform, writes
   `{ItemPrefix}-Listing.md`, and optionally chains into `ebay-draft`.
-- **comps** — pricing research only (live eBay sold data via Playwright, optional FB).
+- **comps** — pricing research only (sold listings the user copied, else web search).
 - **photos** — reviews a photo folder, returns a ranked order + condition notes.
 - **ebay-draft** — pushes a prepared listing to eBay as a **draft** via the eBay MCP.
 
@@ -67,7 +67,9 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **Never auto-publish or auto-post** anywhere. `ebay-draft` creates a draft and
   stops; the user publishes from Seller Hub. `listing` writes a file; the user posts.
 - **No surviving placeholders** in a generated listing (`{...}` / `[YOUR_CITY]`).
-- **Live pricing only** — `comps` pulls live data and never fabricates prices.
+- **Sourced pricing only** — every price traces to a page the user copied or a linked
+  search result. `comps` never fabricates prices.
+- **No automated access to eBay or Facebook pages.** The user opens them. See ADR 0008.
 - **Location resolves to a real user-supplied value**, never a placeholder city.
 - **Surface ambiguity with options, never guess.** On missing, conflicting, or
   ambiguous input (location, platform, condition, price, includes, which item),
@@ -80,6 +82,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 make lint                          # yamllint, actionlint, zizmor, skill checks, plugin manifests
 make test                          # unit tests (scripts/*-test.js)
 node scripts/price.js <prices...>  # resale pricing calculator (used by the comps skill)
+node scripts/sold-comps.js "<item>" # run by the user: save sold prices from a copied eBay page
 ```
 
 `make lint` runs `validate-skills.js` (structure), `check-location-leaks.js` (fails on

@@ -1,0 +1,102 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { parseSoldPage, readPage, conditionGroup, slugify, soldUrl, parseArgs } = require('./sold-comps');
+
+const FIXTURE = path.join(__dirname, 'fixtures', 'sold-page.txt');
+const SCRIPT = path.join(__dirname, 'sold-comps.js');
+const page = fs.readFileSync(FIXTURE, 'utf8');
+const comps = parseSoldPage(page);
+const run = (args, input) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', input });
+
+test('reads every sold row and stops at "Results matching fewer words"', () => {
+  assert.strictEqual(comps.length, 9);
+  assert.ok(!comps.some((c) => /Unrelated/.test(c.title)));
+});
+
+test('reads date, title, condition, price and shipping', () => {
+  assert.deepStrictEqual(comps[5], {
+    id: 6, date: 'Jul 17, 2026', title: 'Strider 12 Sport Balance Bike - Pink - Excellent Condition',
+    condition: 'Pre-Owned', group: 'used', price: 50, shipping: 23.22,
+  });
+});
+
+test('uses the sale price when a struck-through price follows it', () => {
+  assert.strictEqual(comps[7].price, 73.94);
+});
+
+test('flags prices eBay does not reveal', () => {
+  assert.strictEqual(comps[4].priceUnknown, 'best offer accepted');
+  assert.strictEqual(comps[8].priceUnknown, 'price range');
+});
+
+test('strips hidden and "New Listing" text from titles', () => {
+  assert.strictEqual(comps[8].title, 'Strider bike bundle, choose color');
+});
+
+test('recognizes security checks, Product Research and unrelated text', () => {
+  assert.strictEqual(readPage('Pardon Our Interruption...').kind, 'blocked');
+  assert.strictEqual(readPage('Product research\nAvg sold price\n$50.00\nTotal sold\n12').kind, 'research');
+  assert.strictEqual(readPage('hello').kind, 'empty');
+});
+
+test('groups conditions', () => {
+  assert.deepStrictEqual(['Pre-Owned', 'Brand New', 'New (Other)', 'Parts Only', ''].map(conditionGroup),
+    ['used', 'new', 'new', 'parts', 'unknown']);
+});
+
+test('builds a sold-listings URL and a stable slug', () => {
+  assert.strictEqual(slugify('Strider 12 Sport!'), 'strider-12-sport');
+  assert.match(soldUrl('a & b'), /_nkw=a\+%26\+b&LH_Complete=1&LH_Sold=1/);
+});
+
+test('parseArgs rejects unknown options and missing values', () => {
+  assert.throws(() => parseArgs(['x', '--nope']), /unknown option/);
+  assert.throws(() => parseArgs(['x', '--file']), /needs a value/);
+});
+
+test('CLI saves JSON from a file or stdin, and research pages as text', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  try {
+    assert.strictEqual(run(['Strider 12 Sport', '--file', FIXTURE, '--out', out]).status, 0);
+    const saved = JSON.parse(fs.readFileSync(path.join(out, 'strider-12-sport.json'), 'utf8'));
+    assert.strictEqual(saved.comps.length, 9);
+    assert.strictEqual(run(['Bike', '--file', '-', '--out', out], 'Avg sold price Total sold').status, 0);
+    assert.ok(fs.existsSync(path.join(out, 'bike.txt')));
+    const bad = run(['Bike2', '--file', '-', '--out', out], 'nothing here');
+    assert.strictEqual(bad.status, 1);
+    assert.match(bad.stderr, /No sold listings/);
+  } finally { fs.rmSync(out, { recursive: true }); }
+});
+
+test('CLI refuses to open a browser without a terminal', () => {
+  const r = run(['Strider'], '');
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /your own terminal/);
+});
+
+test('the script never requests a page itself', () => {
+  assert.doesNotMatch(fs.readFileSync(SCRIPT, 'utf8'), /fetch\(|require\('(?:node:)?https?'\)|curl|wget/);
+});
+
+test('a dollar amount in the title is not the price, and a brand is not the condition', () => {
+  const rows = parseSoldPage('Sold Jul 20, 2026\n$20 1950 Federal Reserve Note\nPre-Owned · Parts Unlimited\n$45.00\n');
+  assert.strictEqual(rows.length, 1);
+  assert.strictEqual(rows[0].price, 45);
+  assert.strictEqual(rows[0].group, 'used');
+});
+
+test('a CSV without Make and Model columns is an error', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sold-'));
+  try {
+    const file = path.join(dir, 'items.csv');
+    fs.writeFileSync(file, 'make,model\na,b\n');
+    const r = run([file]);
+    assert.strictEqual(r.status, 1);
+    assert.match(r.stderr, /Make and Model/);
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});

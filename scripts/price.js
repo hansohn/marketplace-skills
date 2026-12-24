@@ -160,16 +160,46 @@ function analyze(rawPrices, opts = {}) {
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────────
 
+/**
+ * Choose usable prices from a sold-comps.js file.
+ * Only used items count. Rows whose real sale price eBay hides are left out, because
+ * the price shown there is the asking price.
+ */
+function selectComps(comps, excluded = []) {
+  const missing = excluded.filter((id) => !comps.some((c) => c.id === id));
+  if (missing.length) throw new Error(`--exclude: no row ${missing.join(', ')}`);
+  const skipped = { excluded: 0, 'not used': 0, 'sale price hidden': 0 };
+  const kept = comps.filter((c) => {
+    const why = excluded.includes(c.id) ? 'excluded'
+      : c.group !== 'used' ? 'not used'
+        : c.priceUnknown ? 'sale price hidden' : null;
+    if (why) skipped[why]++;
+    return !why;
+  });
+  return { kept, skipped };
+}
+
+function parseIds(list) {
+  const ids = String(list).split(',').map((s) => s.trim()).filter(Boolean).map(Number);
+  if (ids.some((n) => !Number.isInteger(n))) throw new Error('--exclude takes row ids, for example 3,7,12');
+  return ids;
+}
+
 function parseArgs(argv) {
   const opts = { prices: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--condition') opts.condition = argv[++i];
     else if (a === '--heterogeneous') opts.heterogeneous = true;
+    else if (a === '--web') opts.web = true;
+    else if (a === '--comps') opts.comps = argv[++i];
+    else if (a === '--exclude') opts.exclude = parseIds(argv[++i]);
     else if (a === '--list-pct') opts.listPct = Number(argv[++i]);
     else if (a === '--drop-pct') opts.dropPct = Number(argv[++i]);
+    else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
     else opts.prices.push(a);
   }
+  if (opts.comps && opts.prices.length) throw new Error('give --comps or prices, not both');
   return opts;
 }
 
@@ -183,16 +213,25 @@ function readStdin() {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  if (opts.prices.length === 0) {
+  if (opts.comps) {
+    const { comps } = JSON.parse(require('fs').readFileSync(opts.comps, 'utf8'));
+    const { kept, skipped } = selectComps(comps, opts.exclude);
+    opts.prices = kept.map((c) => c.price);
+    const why = Object.entries(skipped).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(', ');
+    console.log(`Using ${kept.length} of ${comps.length} rows${why ? ` (left out: ${why})` : ''}`);
+    if (kept.length === 0) throw new Error('no used comps with a known sale price are left');
+  } else if (opts.prices.length === 0) {
     // accept prices piped on stdin (whitespace/comma/$ separated)
     opts.prices = readStdin().split(/[\s,]+/).map((s) => s.replace(/[$,]/g, '')).filter(Boolean);
   }
   if (opts.prices.length === 0) {
-    console.error('usage: price.js [--condition "Used (Good)"] [--heterogeneous] [--list-pct 0.75] [--drop-pct 0.50] <price> <price> ...');
+    console.error('usage: price.js [--condition "Used (Good)"] [--heterogeneous] [--web] [--list-pct 0.75] [--drop-pct 0.50] (--comps <file.json> [--exclude 3,7] | <price> <price> ...)');
     process.exit(2);
   }
 
   const r = analyze(opts.prices, opts);
+  // Search-result prices have no reliable date, condition or sold status.
+  if (opts.web && !r.error) r.confidence = 'low';
   if (r.error) {
     console.error(`ERROR: ${r.error}`);
     process.exit(1);
@@ -210,7 +249,7 @@ function main() {
   console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed })}`);
 }
 
-module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, confidenceTier, analyze, CONDITION_FACTORS };
+module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, confidenceTier, analyze, selectComps, CONDITION_FACTORS };
 
 if (require.main === module) {
   try {

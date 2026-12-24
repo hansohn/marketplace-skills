@@ -85,22 +85,24 @@ Sources in priority order:
 
 When this skill says "delegate to" or "invoke" `/marketplace:comps`, `/marketplace:photos`, or `/marketplace:ebay-draft`:
 - **Inline** (default): load the sub-skill's `SKILL.md` and follow its instructions in the current context. Existing context is already available — no formal "argument passing" needed.
-- **Subagent** (for browser-heavy work): launch a subagent with the sub-skill loaded. Use for `/marketplace:comps` because eBay pages produce large amounts of text that would eat the main context.
+- **Subagent** (for context-heavy work): launch a subagent with the sub-skill loaded.
 
 ## Process
 
-Steps 1 (pricing) and 2 (photos) are independent, and they're the two slowest, most context-heavy phases — pricing waits on live eBay (large page text), photos waits on image reads (token-heavy). **Run them concurrently as two background subagents:** launch the `comps-researcher` and `photo-reviewer` agents in the *background*, then collect both results before assembling. This roughly halves wall-clock time versus running them in sequence, and keeps both the raw eBay HTML and the image data out of the orchestrator's context. (If your harness can't run work in the background, launch them sequentially or run the skills inline — correctness is identical, only slower and with a heavier context.)
+Steps 1 (pricing) and 2 (photos) are independent, and they're the two slowest, most context-heavy phases — pricing waits on row-by-row judgment and web searches, photos waits on image reads (token-heavy). **Run them concurrently as two background subagents:** launch the `comps-researcher` and `photo-reviewer` agents in the *background*, then collect both results before assembling. This roughly halves wall-clock time versus running them in sequence, and keeps both the comps rows and the image data out of the orchestrator's context. (If your harness can't run work in the background, launch them sequentially or run the skills inline — correctness is identical, only slower and with a heavier context.)
 
 ### 1. Research pricing — `comps-researcher` agent (background subagent)
 
-Launch the **comps-researcher** agent (a least-privilege pricing-scraper persona shipped with the plugin — browser + web + read only, no file-write tools) as a **background** subagent, then immediately move to Step 2 while it runs — don't block waiting on it. Send a prompt structured like:
+**First, look for saved sold prices** in `./comps/` for every item. If any are missing, give the user one command that covers them all (`node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<item>"` or the CSV path) to run in their own terminal, and wait. If they decline, continue with web search and low confidence.
+
+Then launch the **comps-researcher** agent (a pricing-analyst persona shipped with the plugin — web + read only, no file-write tools) as a **background** subagent, then immediately move to Step 2 while it runs — don't block waiting on it. Send a prompt structured like:
 
 ```
 Follow the comps skill at ${CLAUDE_PLUGIN_ROOT}/skills/comps/SKILL.md for this item:
 
 - Item name: {Make} {Model} {Model Number}
 - Condition: {CSV Condition column}
-- Location: {city, state, zip}
+- Comps file: {path under ./comps/, or "none"}
 - Known MSRP (optional): {CSV MSRP column, if non-empty — comps can skip MSRP research and focus on sold/street comps}
 
 Return exactly two labeled Markdown blocks per the skill's "Output format" section:
@@ -110,9 +112,9 @@ Return exactly two labeled Markdown blocks per the skill's "Output format" secti
 Do not include any preamble or commentary outside the two labeled blocks.
 ```
 
-Subagent runs in isolation (browser-heavy eBay HTML stays out of main context). **Collect its result after launching Step 2's agent** — once it returns, extract Block 1 → `{PRICING_ANALYSIS_BLOCK}` and Block 2 → `{PRICING_RECOMMENDATION_BLOCK}`.
+**Collect its result after launching Step 2's agent** — once it returns, extract Block 1 → `{PRICING_ANALYSIS_BLOCK}` and Block 2 → `{PRICING_RECOMMENDATION_BLOCK}`.
 
-**If your harness can't spawn the named agent (or any subagent)**, run `/marketplace:comps` inline in the current context instead. You lose the context-hygiene benefit (the raw eBay text lands in your context), but the result is identical — and a live comp pull beats a clean context. The comps-researcher agent is an optimization, not a hard requirement; never skip the pricing research just because a subagent isn't available.
+**If your harness can't spawn the named agent (or any subagent)**, run `/marketplace:comps` inline in the current context instead. The result is identical, with a heavier context. The comps-researcher agent is an optimization, not a hard requirement; never skip the pricing research just because a subagent isn't available.
 
 If the comps output is malformed (missing labels, wrong heading levels, no usable data), surface the issue to the user with concrete options (re-run comps, proceed with the partial data, or provide pricing manually) and ask before continuing — don't paper over it with invented numbers. See `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
 
@@ -201,10 +203,10 @@ Where `{condition_notes}` = CSV `Notes` column **+** `/marketplace:photos` Block
 **`{ITEM_TITLE}`**: `{Make} {Model}` (used in the file H1)
 **`{RESEARCH_DATE}`**: today's date in `Month D, YYYY` format
 **`{RESEARCH_NOTES}`**: short sentence describing what was actually researched. Build from the comps-skill output:
-- If eBay sold listings returned data: include `"eBay sold data pulled live via browser automation."`
-- If FB Marketplace search returned data: include `"FB Marketplace data from live browser search."`
+- If eBay sold listings returned data: include `"Sold prices from eBay pages copied by the seller on {date}."`
+- If prices came from web search: include `"Prices from web search; low confidence."`
 - If retail data was found: include `"Retail price from {retailer}."`
-- If a source returned no usable data (per comps step 4 / the no-comps fallback): include `"No FB Marketplace comps found."` etc.
+- If a source returned no usable data (per comps step 4 / the no-comps fallback): include `"No sold prices found."` etc.
 - Omit clauses for sources that weren't researched (e.g., if eBay-only invocation, don't mention FB)
 - Always end the string with a period.
 
@@ -257,7 +259,7 @@ Before telling the user the listing is done, confirm every item:
 
 ## Notes
 
-- For CSV batch runs: process items sequentially to avoid browser-session contention during comps research
+- For CSV batch runs: process items one at a time
 - Honor user memory entries about location, listing voice, or pricing strategy over the defaults here
 - Same item details, pricing, and photos apply across all platforms; only the listing-copy format differs
 

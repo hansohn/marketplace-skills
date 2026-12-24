@@ -5,8 +5,8 @@ model in the number**. `scripts/price.js` is the source of truth; run it and use
 output verbatim. This file documents the identical method for when the script can't run
 (no Bash/Node) so you can compute it by hand — never eyeball or fabricate the stats.
 
-Inputs: the **Pre-Owned** sold-item prices only (exclude New/parts and the shipping
-amounts). Condition grade and an optional "heterogeneous" flag (comp set mixes
+Inputs: the **Pre-Owned** sold-item prices only (exclude New/parts, "best offer accepted" rows, where eBay shows
+the asking price, and the shipping amounts). Condition grade and an optional "heterogeneous" flag (comp set mixes
 incompatible variants, e.g. Strider Sport vs Pro vs Classic).
 
 ## Steps

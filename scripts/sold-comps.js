@@ -6,9 +6,9 @@
  *   node sold-comps.js inventory.csv               every row
  *   node sold-comps.js --show comps/strider-12-sport.json   print the saved rows
  *
- * With COMPSNIPER_API_KEY set, it fetches the prices from the CompSniper API. Without it,
- * or with --copy, it opens the search in your browser and reads the page you copy. eBay
- * shows sold items only when you are signed in. The script never requests an eBay page.
+ * It fetches the prices from the CompSniper API and needs COMPSNIPER_API_KEY. With --copy,
+ * it opens the search in your browser and reads the page you copy. eBay shows sold items
+ * only when you are signed in. The script never requests an eBay page.
  *
  * Options: --out <dir>       default ./comps
  *          --refresh         fetch again even if the saved prices are under 90 days old
@@ -245,9 +245,14 @@ async function main() {
     if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);
     return;
   }
-  if (!process.stdin.isTTY) {
-    throw new Error(`${opts.copy ? '--copy needs a terminal.' : 'COMPSNIPER_API_KEY is not set.'} Run this in your own terminal to copy the page yourself.`);
+  if (!opts.copy) {
+    throw new Error('COMPSNIPER_API_KEY is not set, so no prices were fetched.\n'
+      + '  1. Create a free account and an API key at https://compsniper.com\n'
+      + '  2. Add this line to your shell profile (such as ~/.zshrc): export COMPSNIPER_API_KEY="your-key"\n'
+      + '  3. Open a new terminal and run this again.\n'
+      + 'Or add --copy to copy the eBay page yourself.');
   }
+  if (!process.stdin.isTTY) throw new Error('--copy needs a terminal. Run this in your own terminal.');
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   let closed = false;

@@ -75,10 +75,10 @@ test('CLI saves JSON from a file or stdin, and research pages as text', () => {
   } finally { fs.rmSync(out, { recursive: true }); }
 });
 
-test('CLI refuses to open a browser without a terminal', () => {
+test('CLI never opens a browser unless asked with --copy in a terminal', () => {
   const r = run(['Strider'], '');
   assert.strictEqual(r.status, 1);
-  assert.match(r.stderr, /your own terminal/);
+  assert.match(r.stderr, /COMPSNIPER_API_KEY is not set[\s\S]*compsniper\.com[\s\S]*--copy/);
   assert.match(run(['Strider', '--copy'], '', { COMPSNIPER_API_KEY: 'k' }).stderr, /--copy needs a terminal/);
 });
 

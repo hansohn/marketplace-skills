@@ -15,7 +15,8 @@ them is closed to most developers.
 ## Decision
 
 - `sold-comps.js` gets used sales from the CompSniper API when `COMPSNIPER_API_KEY` is set.
-  The clipboard mode of ADR 0008 stays as the fallback, then web search.
+  The clipboard mode of ADR 0008 runs only with `--copy`. The skills fall back to web
+  search.
 - One search for each item, saved for 90 days, because the free plan has 100 a month.
 - The accepted price of a best offer is used when the service knows it. Otherwise the sale
   is left out, because the price shown is the asking price.

@@ -120,8 +120,9 @@ Each item uses one search (100 a month are free). Results are saved to `./comps/
 reused for 90 days. Only the item name is sent. CompSniper is not affiliated with eBay.
 See [ADR 0012](docs/adr/0012-sold-prices-from-compsniper.md) for the trade-offs.
 
-You can also fetch prices without making a listing. Without a key, or with `--copy`, the
-script opens the search in your browser instead. Sign in, copy the page and press Enter.
+You can also fetch prices without making a listing. To copy the
+page yourself instead, add `--copy`. The script opens the search in your browser: sign in,
+copy the page and press Enter.
 
 ```bash
 node scripts/sold-comps.js "Strider 12 Sport"             # one item

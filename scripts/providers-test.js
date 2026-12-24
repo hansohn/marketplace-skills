@@ -150,3 +150,8 @@ test('settings come from the private file, and an environment variable wins', ()
     }
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
+
+test('an error from the service never shows the key', async () => {
+  await assert.rejects(fetchSold('a', 'cs_live_secret', { fetchFn: async () => reply(400, { code: 'bad_request', error: 'bad cs_live_secret' }) }),
+    (e) => /bad_request/.test(e.message) && !e.message.includes('cs_live_secret'));
+});

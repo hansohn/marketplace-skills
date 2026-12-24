@@ -51,7 +51,8 @@ async function fetchSold(query, key, { fetchFn = fetch, wait = (s) => new Promis
       quota_exceeded: `the monthly quota is used up${body.reset_at ? ` until ${body.reset_at}` : ''}.`,
       payment_required: 'the subscription payment failed.',
     }[body.code];
-    const err = new Error(`CompSniper: ${why || `${body.code || `HTTP ${res.status}`}${body.error ? ` (${body.error})` : ''}`}`);
+    const detail = `${body.code || `HTTP ${res.status}`}${body.error ? ` (${body.error})` : ''}`;
+    const err = new Error(`CompSniper: ${why || detail.replaceAll(key, '[key]')}`); // the service can echo the key
     err.fatal = Boolean(why);
     throw err;
   }

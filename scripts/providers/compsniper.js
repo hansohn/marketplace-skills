@@ -15,6 +15,8 @@ function toSale(it) {
     date: it.endedAt, title: it.title, condition: it.condition || 'Used', // the search asks for used items only
     price: amount(it.soldPrice), url: it.url,
   };
+  if (it.shippingType === 'free') sale.shipping = 0;
+  else if (it.shippingType === 'paid' && amount(it.shippingPrice)) sale.shipping = amount(it.shippingPrice);
   if (it.bestOfferAccepted) {
     // soldPrice is the asking price here. Use the accepted price when it is known.
     const accepted = it.acceptedOfferPriceStatus === 'found' && (it.acceptedOfferPriceCurrency || 'USD') === 'USD'

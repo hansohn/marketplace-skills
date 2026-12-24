@@ -64,7 +64,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" 74.99 50 5
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --web 60 75      # prices from web search
 ```
 
-Use its numbers as printed. It leaves out new items, and "best offer accepted" rows whose real price is unknown. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
+Use its numbers as printed. It leaves out new items, and "best offer accepted" rows whose real price is unknown. The price is without shipping, so it fits local pickup and eBay with the buyer paying shipping. Repeat its shipping lines in the report. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
 
 Take a small, stated markdown for a defect the condition grade doesn't cover: "$72 baseline, −$7 for the seat puncture → **$65**".
 
@@ -88,10 +88,10 @@ Return exactly these two blocks, each under its label.
 ### eBay — Sold Listings ({item})
 *Source: {eBay sold listings | eBay Product Research}, {Month D, YYYY}*
 
-| Date Sold | Description | Condition | Price |
-|---|---|---|---|
+| Date Sold | Description | Condition | Price | Shipping |
+|---|---|---|---|---|
 
-**Used range:** ${min} – ${max} · **Median:** ${median} · **Q1–Q3:** ${q1} – ${q3}
+**Used range, without shipping:** ${min} – ${max} · **Median:** ${median} · **Q1–Q3:** ${q1} – ${q3}
 **Confidence:** {tier} — {N} used comps, {what was left out and why}
 ```
 
@@ -109,7 +109,7 @@ Show up to 12 rows that set the range. For web prices, title the section "Web se
 
 **Final listing price: ${list}** · *{N} comps · confidence {tier}*
 
-> {why this price, the condition or defect adjustment, and how far to trust it}
+> {why this price, the price with free shipping on eBay if the script gives one, the condition or defect adjustment, and how far to trust it}
 ```
 
 ## Verification

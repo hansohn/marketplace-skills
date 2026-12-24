@@ -122,6 +122,15 @@ test('CLI prices a saved comps file, and --web caps confidence at low', () => {
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
 
+test('removeShipping puts free-shipping and paid-shipping sales on one basis', () => {
+  const { removeShipping } = require('./price.js');
+  const paid = [[70, 17], [80, 24], [50, 40]].map(([price, shipping]) => ({ price, shipping }));
+  const r = removeShipping([...paid, { price: 99.99, shipping: 0 }, { price: 15, shipping: 0 }, { price: 60 }]);
+  assert.deepEqual(r, { prices: [70, 80, 50, 75.99, 60], typical: 24, free: 2, tooLow: 1, unknown: 1 });
+  // Too few charges to know what is typical: leave the prices alone.
+  assert.deepEqual(removeShipping([paid[0], { price: 99, shipping: 0 }]).prices, [70, 99]);
+});
+
 test('selectComps and the CLI refuse input that would price the wrong rows', () => {
   const { selectComps } = require('./price.js');
   assert.throws(() => selectComps([{ id: 1, group: 'used', price: 5 }], [99]), /no row 99/);

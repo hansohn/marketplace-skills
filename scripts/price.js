@@ -16,9 +16,8 @@
  *   4. confidence = tier from comp count + dispersion (IQR/median), capped when the
  *      comp set is heterogeneous (mixed variants).
  *
- * Prices are the eBay *sold item* prices (Pre-Owned only). No synthetic local-pickup
- * premium is baked in — the number stays anchored to real sales; premium framing, if
- * any, is qualitative in the recommendation prose.
+ * Prices are the eBay *sold item* prices (Pre-Owned only), without shipping: a price that
+ * included free shipping is lowered by the typical shipping charge (docs/adr/0014).
  *
  * Zero dependencies. Pure functions are exported for unit testing; run directly to
  * price a comp set from CLI args or stdin.
@@ -179,6 +178,31 @@ function selectComps(comps, excluded = []) {
   return { kept, skipped };
 }
 
+const MIN_PAID_SHIPPING = 3; // fewer charges than this do not show what is typical
+
+/**
+ * Put every sale on one basis: the item without shipping. A "free shipping" price includes
+ * the seller's shipping cost, so the typical charge from the other sales is taken off it.
+ */
+function removeShipping(comps) {
+  const paid = toSortedNums(comps.map((c) => c.shipping));
+  const typical = paid.length >= MIN_PAID_SHIPPING ? round2(quantile(paid, 0.5)) : null;
+  const free = comps.filter((c) => c.shipping === 0);
+  const tooLow = typical === null ? [] : free.filter((c) => c.price <= typical);
+  const prices = comps.filter((c) => !tooLow.includes(c))
+    .map((c) => (c.shipping === 0 && typical !== null ? round2(c.price - typical) : c.price));
+  return { prices, typical, free: free.length, tooLow: tooLow.length, unknown: comps.filter((c) => c.shipping === undefined).length };
+}
+
+function shippingNotes({ typical, free, tooLow, unknown }) {
+  const notes = [];
+  if (free && typical === null) notes.push(`${free} price(s) include free shipping, and there are too few charges to correct them. The result can be too high.`);
+  if (free > tooLow && typical !== null) notes.push(`${free - tooLow} free-shipping price(s) lowered by $${typical}, the typical charge.`);
+  if (tooLow) notes.push(`${tooLow} free-shipping sale(s) left out: the price is below the typical charge of $${typical}.`);
+  if (unknown) notes.push(`${unknown} price(s) used as they are: shipping not known.`);
+  return notes.map((n) => `Shipping: ${n}`);
+}
+
 function parseIds(list) {
   const ids = String(list).split(',').map((s) => s.trim()).filter(Boolean).map(Number);
   if (ids.some((n) => !Number.isInteger(n))) throw new Error('--exclude takes row ids, for example 3,7,12');
@@ -213,13 +237,16 @@ function readStdin() {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
+  let shipping = { typical: null };
   if (opts.comps) {
     const { comps } = JSON.parse(require('fs').readFileSync(opts.comps, 'utf8'));
     const { kept, skipped } = selectComps(comps, opts.exclude);
-    opts.prices = kept.map((c) => c.price);
+    shipping = removeShipping(kept);
+    opts.prices = shipping.prices;
     const why = Object.entries(skipped).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(', ');
     console.log(`Using ${kept.length} of ${comps.length} rows${why ? ` (left out: ${why})` : ''}`);
-    if (kept.length === 0) throw new Error('no used comps with a known sale price are left');
+    shippingNotes(shipping).forEach((n) => console.log(n));
+    if (opts.prices.length === 0) throw new Error('no used comps with a known sale price are left');
   } else if (opts.prices.length === 0) {
     // accept prices piped on stdin (whitespace/comma/$ separated)
     opts.prices = readStdin().split(/[\s,]+/).map((s) => s.replace(/[$,]/g, '')).filter(Boolean);
@@ -246,12 +273,13 @@ function main() {
   console.log('');
   console.log(`  List price:  $${r.list}   (condition-adjusted P${Math.round(r.listPct * 100)}; sits at ~P${r.listPercentile} of comps)`);
   console.log(`  Drop price:  $${r.drop}   (condition-adjusted P${Math.round(r.dropPct * 100)} — no bites in 7–10 days)`);
+  if (shipping.typical !== null) console.log(`  The buyer pays shipping or picks up. With free shipping on eBay, list at $${round(r.list + shipping.typical)}.`);
   console.log('');
   console.log(`Confidence: ${r.confidence.toUpperCase()}  (${r.cleanedN} comps, dispersion ${r.dispersion})`);
-  console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed })}`);
+  console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical })}`);
 }
 
-module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, confidenceTier, analyze, selectComps, CONDITION_FACTORS };
+module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, confidenceTier, analyze, selectComps, removeShipping, CONDITION_FACTORS };
 
 if (require.main === module) {
   try {

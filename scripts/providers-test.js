@@ -9,7 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const item = (o) => ({ title: 'Strider 12 Sport', condition: 'Pre-Owned', soldPrice: '99.99', soldCurrency: 'USD', shippingPrice: '0.00', endedAt: '2026-12-17', bestOfferAccepted: false, ...o });
+const item = (o) => ({ title: 'Strider 12 Sport', condition: 'Pre-Owned', soldPrice: '99.99', soldCurrency: 'USD', shippingPrice: '0.00', shippingType: 'free', endedAt: '2026-12-17', bestOfferAccepted: false, ...o });
 const reply = (status, body, headers = {}) => ({ ok: status === 200, status, json: async () => body, headers: new Headers(headers) });
 const wait = async () => {};
 const provider = getProvider();
@@ -17,16 +17,18 @@ const { fetchSold } = provider;
 
 test('converts sales, and uses the accepted price of a best offer only when it is known', async () => {
   const items = [
-    item({ shippingPrice: '4.99' }),
+    item({ shippingPrice: '4.99', shippingType: 'paid' }),
     item({ bestOfferAccepted: true, acceptedOfferPriceStatus: 'found', acceptedOfferPrice: '60.00', acceptedOfferPriceCurrency: 'USD' }),
     item({ bestOfferAccepted: true, acceptedOfferPriceStatus: 'pending' }),
     item({ soldCurrency: 'CAD' }),
     item({ soldPrice: null }),
+    item({ shippingType: 'pickup' }),
   ];
   const comps = toComps((await fetchSold('a', 'k', { fetchFn: async () => reply(200, { items }) })).sales);
   assert.deepStrictEqual([comps[0].date, comps[0].price, comps[0].group], ['Dec 17, 2026', 99.99, 'used']);
-  assert.strictEqual(comps.length, 4);
-  assert.deepStrictEqual(selectComps(comps).kept.map((c) => c.price), [99.99, 60]);
+  assert.strictEqual(comps.length, 5);
+  assert.deepStrictEqual([comps[0].shipping, comps[1].shipping, comps[4].shipping], [4.99, 0, undefined]);
+  assert.deepStrictEqual(selectComps(comps).kept.map((c) => c.price), [99.99, 60, 99.99]);
 });
 
 test('sends the key only as a header, and refuses redirects', async () => {

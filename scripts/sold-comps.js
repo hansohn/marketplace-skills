@@ -84,6 +84,7 @@ function parseSoldPage(text) {
     const rest = row.slice(at + 1, at + 6);
     const ship = rest.map((l) => l.match(/^\+?\s*\$([\d,.]+) (?:delivery|shipping)/)).find(Boolean);
     if (ship) comp.shipping = Number(ship[1].replace(/,/g, ''));
+    else if (rest.some((l) => /^free (?:delivery|shipping)/i.test(l))) comp.shipping = 0;
     // eBay shows the asking price, not the sale price, on these two kinds of row.
     if (rest.some((l) => /best offer accepted/i.test(l))) comp.priceUnknown = 'best offer accepted';
     if (RANGE.test(row[at]) || rest.some((l) => /^to$/i.test(l))) comp.priceUnknown = 'price range';
@@ -103,10 +104,12 @@ function readPage(text) {
   return comps.length ? { kind: 'sold', comps } : { kind: 'empty' };
 }
 
+const shippingText = ({ shipping }) => (shipping === undefined ? '' : shipping === 0 ? ' free shipping' : ` + $${shipping.toFixed(2)} shipping`);
+
 function formatRows({ query, capturedAt, comps }) {
   const rows = comps.map((c) =>
-    `${c.id} | ${c.date} | ${c.condition} | $${c.price.toFixed(2)}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title}`);
-  return [`${query} — saved ${capturedAt.slice(0, 10)} — ${comps.length} rows`, 'id | sold | condition | price | title', ...rows].join('\n');
+    `${c.id} | ${c.date} | ${c.condition} | $${c.price.toFixed(2)}${shippingText(c)}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title}`);
+  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows`, 'id | sold | condition | price | title', ...rows].join('\n');
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────────

@@ -94,7 +94,7 @@ Done when it prints OK. Fix what it reports, and ask the user for values only th
 For each item: file, list and drop price with confidence, photos used and skipped, and any judgment call (for example, `Asking` replaced the comps price). Say if there are no photos yet.
 
 - Facebook: if there are no offers in about a week, use Renew when Facebook shows it, then move to the drop price.
-- eBay: offer `/marketplace:ebay-draft`.
+- eBay: the price assumes that the buyer pays shipping. Give the free-shipping price if comps has one. Offer `/marketplace:ebay-draft`.
 
 ## Verification
 

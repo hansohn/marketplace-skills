@@ -24,6 +24,7 @@ references/handling-ambiguity.md → how to ask when input is missing or conflic
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
 docs/trials/                  → native listing tool trial and its decision rule
+scripts/providers/            → sold-price services, one file each (ADR 0013)
 scripts/                      → skill helpers + validation + eval tooling (zero-dependency Node)
 evals/cases/<skill>.json      → per-skill routing datasets (run-trigger-evals.js)
 evals/<case>/                 → behavior cases for `claude plugin eval`
@@ -75,10 +76,12 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **No surviving placeholders** in a generated listing (`{...}` / `[YOUR_CITY]`).
   `check-listing.js` enforces this.
 - **No invented seller facts.** Home facts and payment terms come from plugin settings.
-- **Sourced pricing only** — every price traces to a page the user copied or a linked
-  search result. `comps` never fabricates prices.
-- **Browser use is limited to eBay's sold search**, one page per item, signed out. Stop at
-  any security check and never work around it. Never open Facebook pages. See ADR 0011.
+- **Sourced pricing only** — every price traces to a sale from the price provider, a page the user
+  copied or a linked search result. `comps` never fabricates prices.
+- **No automated access to eBay or Facebook pages.** Sold prices come from the price
+  provider or a page the user copied. See ADR 0012.
+- **API keys stay in `~/.config/marketplace-skills/.env`** or the environment. Never print,
+  copy or commit one. See ADR 0013.
 - **Location resolves to a real user-supplied value**, never a placeholder city.
 - **Surface ambiguity with options, never guess.** On missing, conflicting, or
   ambiguous input (location, platform, condition, price, includes, which item),
@@ -95,7 +98,7 @@ node scripts/listing-fields.js <csv> # fixed listing fields for a CSV row
 node scripts/check-listing.js <md>  # problems in a generated listing
 node scripts/thumbs.js <dir>        # small photo copies for review
 node scripts/score-trial.js <csv>   # native tool trial result
-node scripts/sold-comps.js "<item>" # save sold prices from page text (--file) or the clipboard
+node scripts/sold-comps.js "<item>" # save sold prices (price provider, or a page the user copies)
 ```
 
 `make lint` runs `validate-skills.js` (structure), `check-location-leaks.js` (fails on
@@ -112,7 +115,7 @@ are not in CI. Granted shell commands run in
 a sandbox. Run the cases before and after a change to a skill or an agent:
 
 ```bash
-claude plugin eval . --model sonnet --scaffold --trust-plugin --no-publish \
+env -u COMPSNIPER_API_KEY XDG_CONFIG_HOME=/nonexistent claude plugin eval . --model sonnet --scaffold --trust-plugin --no-publish \
   --allow-tools Bash Write Edit
 ```
 

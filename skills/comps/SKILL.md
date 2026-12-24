@@ -28,17 +28,17 @@ Look for a saved file whose name matches the item in `./comps/` or `comps/` besi
 - **`.json`**: sold listings. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
 - **`.txt`**: a copied eBay Product Research page. Read the sold prices, dates and titles from it.
 
-If there is no file, or it is over 90 days old, collect one. One page per item, one item at a time:
+If there is no file, or it is over 90 days old, fetch the prices. Skip this if you were given "none" as the file: the fetch already failed, so use web search.
 
-1. Open `https://www.ebay.com/sch/i.html?_nkw=<make+model>&LH_Complete=1&LH_Sold=1&_sop=13` with Playwright `browser_navigate`.
-2. Save the text with `browser_evaluate`: function `() => document.body.innerText`, format `string`, filename `comps/page.txt`. Don't print it.
-3. Parse it: `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" --file comps/page.txt`
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
+```
 
-If it reports no listings, wait 5 seconds and repeat steps 2 and 3 once, in case the page was still loading. **If it reports a security check, stop.** Open no more eBay pages in this run, and say so in the report. Never retry, reload or work around the check.
+It gets used sales from the price service and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it finds nothing, try one shorter name.
 
-After a security check, with no Playwright tools, or as a subagent, use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. Mention that the user can get sold prices by running `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"` and copying the page. For rare or valuable items, a copied Product Research page (Seller Hub > Research) is better still.
+If it fails, use the old file if there is one, and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. Give the reason in the report. When it says that no API key is set, pass on its setup steps. Never ask for the key or print it.
 
-Stay signed out of eBay, and never open Facebook pages.
+For rare or valuable items, a copied Product Research page (Seller Hub > Research) shows three years of sales. Never open eBay or Facebook pages yourself.
 
 Done when you have rows to judge, or know that none exist.
 
@@ -64,7 +64,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" 74.99 50 5
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --web 60 75      # prices from web search
 ```
 
-Use its numbers as printed. It leaves out new items, and "best offer accepted" rows, where eBay shows the asking price. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
+Use its numbers as printed. It leaves out new items, and "best offer accepted" rows whose real price is unknown. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
 
 Take a small, stated markdown for a defect the condition grade doesn't cover: "$72 baseline, −$7 for the seat puncture → **$65**".
 
@@ -117,4 +117,4 @@ Show up to 12 rows that set the range. For web prices, title the section "Web se
 - Every price traces to a saved file or a linked search result. None comes from memory.
 - The range, median, list and drop prices match the `price.js` output, apart from a stated defect markdown.
 - The date shown is when the comps were collected.
-- You opened only eBay's sold search, and stopped at any security check.
+- You opened no eBay or Facebook page.

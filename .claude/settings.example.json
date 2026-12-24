@@ -6,8 +6,7 @@
       "Write",
       "Read",
       "WebFetch",
-      "WebSearch",
-      "mcp__plugin_playwright_playwright"
+      "WebSearch"
     ],
     "additionalDirectories": [
       "/absolute/path/to/your/sales/folder"

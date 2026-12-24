@@ -30,7 +30,13 @@ Run each script as its own command, so saved permissions match. Open files with 
 
 For a CSV, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js <items.csv>`. It lists each row and any saved comps. For one item, look in `./comps/`.
 
-For each item without one, collect it now as step 1 of `${CLAUDE_PLUGIN_ROOT}/skills/comps/SKILL.md` says. Do this yourself, one item at a time, before you start any agent: the items share one browser. Don't ask the user first.
+If any item has none or is marked `(old)` (over 90 days), fetch them all with one command. It skips items that have fresh prices. Don't ask the user first.
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js <items.csv or "make model"> --out <listing folder>/comps
+```
+
+If it fails for an item, use its old file if it has one, else web search. Give the reason in the report. When it says that no API key is set, pass on its setup steps.
 
 Done when every item has a comps file, or is marked for web search.
 

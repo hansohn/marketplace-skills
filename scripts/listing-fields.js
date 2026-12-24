@@ -17,7 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parseCsv } = require('./csv');
-const { slugify } = require('./sold-comps');
+const { findSaved } = require('./sold-comps');
 
 const COLUMNS = ['Make', 'Model', 'Model Number', 'Color', 'Year', 'Condition', 'Notes', 'Specifics',
   'Photos', 'Quantity', 'MSRP', 'Asking', 'Platforms', 'Expiration'];
@@ -98,12 +98,9 @@ function formatFields(f) {
 
 function listRows(items, dir) {
   return items.map((item, i) => {
-    const slug = slugify(`${item.Make || ''} ${item.Model || ''}`);
-    const saved = ['json', 'txt'].map((e) => path.join('comps', `${slug}.${e}`))
-      .flatMap((f) => [f, path.join(dir, f)]).filter((f) => fs.existsSync(f))
-      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0]; // newest copy
+    const saved = findSaved(`${item.Make || ''} ${item.Model || ''}`, ['comps', path.join(dir, 'comps')]);
     const photos = item.Photos ? path.resolve(dir, item.Photos) : 'default';
-    return `${i + 1} | ${`${item.Make || ''} ${item.Model || ''}`.trim()} | ${item.Platforms || 'default'} | photos: ${photos} | comps: ${saved || 'none'}`;
+    return `${i + 1} | ${`${item.Make || ''} ${item.Model || ''}`.trim()} | ${item.Platforms || 'default'} | photos: ${photos} | comps: ${saved ? `${saved.file}${saved.old ? ' (old)' : ''}` : 'none'}`;
   }).join('\n');
 }
 

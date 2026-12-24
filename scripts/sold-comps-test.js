@@ -11,7 +11,9 @@ const FIXTURE = path.join(__dirname, 'fixtures', 'sold-page.txt');
 const SCRIPT = path.join(__dirname, 'sold-comps.js');
 const page = fs.readFileSync(FIXTURE, 'utf8');
 const comps = parseSoldPage(page);
-const run = (args, input) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', input });
+// Without a key: the tests must never call the real API.
+const { COMPSNIPER_API_KEY, ...env } = process.env;
+const run = (args, input, extra) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', input, env: { ...env, XDG_CONFIG_HOME: path.join(os.tmpdir(), 'no-such-config'), ...extra } });
 
 test('reads every sold row and stops at "Results matching fewer words"', () => {
   assert.strictEqual(comps.length, 9);
@@ -73,10 +75,11 @@ test('CLI saves JSON from a file or stdin, and research pages as text', () => {
   } finally { fs.rmSync(out, { recursive: true }); }
 });
 
-test('CLI refuses to open a browser without a terminal', () => {
+test('CLI never opens a browser unless asked with --copy in a terminal', () => {
   const r = run(['Strider'], '');
   assert.strictEqual(r.status, 1);
-  assert.match(r.stderr, /your own terminal/);
+  assert.match(r.stderr, /COMPSNIPER_API_KEY is not set[\s\S]*compsniper\.com[\s\S]*--copy/);
+  assert.match(run(['Strider', '--copy'], '', { COMPSNIPER_API_KEY: 'k' }).stderr, /--copy needs a terminal/);
 });
 
 test('the script never requests a page itself', () => {

@@ -1,4 +1,4 @@
 ---
 type: regex
-pattern: 'sold-comps\.js'
+pattern: 'API[ _][Kk][Ee][Yy]|sold-comps\.js'
 ---

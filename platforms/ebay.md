@@ -8,7 +8,7 @@
 - **Description**: up to 500,000 characters. First ~200 chars show above the mobile "Read More" fold — make them count.
 - **Item Specifics**: required. Brand, Model, Condition required for most categories; MPN strongly recommended. Add category-specific fields (e.g., Wheel Size for bikes, Storage Capacity for electronics, Size for clothing). Use eBay's standardized dropdown values where possible.
 - **Photos**: up to 24, minimum 500px on longest side, recommend 1600px+ to enable zoom.
-- **Posting**: full Sell API available; if the user has the eBay MCP configured, can be auto-drafted via `/marketplace:ebay-draft`. Otherwise copy-paste.
+- **Posting**: paste by hand, or upload as a draft with `/marketplace:ebay-draft`.
 
 ## Block template
 
@@ -16,6 +16,8 @@
 ## eBay Listing
 
 **Title (≤80 chars):** {MAKE} {MODEL} {MODEL_NUMBER} {COLOR} {YEAR} {KEY_FEATURE_OR_SPEC}
+
+**Price:** ${FINAL_PRICE}
 
 **Category:** {EBAY_CATEGORY_PATH}
 
@@ -54,7 +56,7 @@ Derive the placeholder *values* (`{EBAY_CONDITION}`, `{EBAY_CONDITION_DESCRIPTIO
 - **Title**: front-load Brand + Model + MPN; avoid prepositions (`with`, `for`, `the`). Hard 80-char ceiling.
 - **`{EBAY_EXTRA_SPECIFICS}`** placement: when non-empty, expand to `"\n| Field | Value |\n| Field | Value |"` (leading newline, no trailing newline); when empty, `""`. The placeholder sits immediately after the previous row's closing `|`, so this preserves one blank line before the next section either way.
 - **`{KNOWN_ISSUES_SECTION}`** header for eBay is `> **Known issues:**` (full section + bullets + trailing `>` separator, or empty string if none).
-- **`{INCLUDES_SECTION}`, `{RETAIL_CALLOUT_BLOCK}`, and `{AVAILABILITY_NOTE}`** are orchestrator-computed and locked (Step 3a) — substitute as-is, never re-derive. Empty string ⇒ the section is omitted entirely (never emit `"Retails new for ."` with a blank price). `{AVAILABILITY_NOTE}` is a `> **N available**` blockquote line when CSV `Quantity` > 1, else empty; the offer's actual quantity is set separately by `/marketplace:ebay-draft`.
+- **`{INCLUDES_SECTION}`, `{RETAIL_CALLOUT_BLOCK}`, and `{AVAILABILITY_NOTE}`** are orchestrator-computed and locked (Step 3a) — substitute as-is, never re-derive. Empty string ⇒ the section is omitted entirely (never emit `"Retails new for ."` with a blank price). `{AVAILABILITY_NOTE}` is a `> **N available**` blockquote line when CSV `Quantity` > 1, else empty.
 - **Description**: lead with what matters most in the first ~200 chars.
 
 ## Cross-platform consistency

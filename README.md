@@ -36,7 +36,7 @@ photo order. You review the file and post it yourself.
 
 <div align="center"><sub><i>comps and photos run in parallel · listing writes one file per enabled platform</i></sub></div>
 
-<div align="center"><sub>↳ &nbsp;optionally, <code>/marketplace:ebay-draft</code> pushes the eBay portion to your account <b>as a draft</b> — you publish</sub></div>
+<div align="center"><sub>↳ &nbsp;optionally, <code>/marketplace:ebay-draft</code> writes a draft file to upload in Seller Hub — you publish</sub></div>
 
 ## Highlights
 
@@ -61,7 +61,7 @@ Other tools are optional:
 | **Sold-price comps** | An eBay page you copy with `sold-comps.js` | ⚠️ Falls back to web search with low confidence. With no data at all, says so — **never invents prices** |
 | **Photo review & ordering** | Image files + Read tool | ✅ Cross-platform. With no photos, emits a shot-list stand-in instead of inventing filenames |
 | **Photo downscaling** (speed / token saver) | macOS `sips` (or `magick` / `convert`) | ✅ Falls back to reading full-res originals — slower and more tokens, identical result |
-| **eBay auto-draft** | [eBay MCP server](https://github.com/YosefHayim/ebay-mcp) + free eBay dev credentials | ⚠️ Skipped — you paste the generated eBay block into Seller Hub yourself |
+| **eBay draft upload** | Seller Hub. The [eBay MCP server](https://github.com/YosefHayim/ebay-mcp) is optional | ✅ Works without the MCP — you add the photos and confirm the category yourself |
 | **FB Marketplace posting** | — (no public API exists) | ❌ Never automated. The plugin generates copy; you paste it into Facebook manually |
 | **Retail / MSRP lookup** | `WebSearch` (US-only) | ⚠️ Non-US users get weaker retail anchors; comps are `eBay.com` / USD by default |
 
@@ -92,7 +92,7 @@ See [`examples/garage/`](examples/garage/) for a sample CSV and generated output
 | **listing** | `/marketplace:listing` | Orchestrator. Reads item details, runs comps + photos, generates one listing-copy section per enabled platform, writes the final `.md`. Optionally chains into `ebay-draft`. |
 | **comps** | `/marketplace:comps` | Pricing only. Uses sold listings you copied, with a web-search fallback. |
 | **photos** | `/marketplace:photos` | Photo review only. Ranks a folder of product photos (hero first, honest condition shots, detail last) and calls out skips. |
-| **ebay-draft** | `/marketplace:ebay-draft` | Creates an eBay inventory item + offer **as a draft** via the eBay MCP. Never publishes — you review and publish in Seller Hub. |
+| **ebay-draft** | `/marketplace:ebay-draft` | Writes a draft upload file for Seller Hub from a listing. Never publishes. |
 
 `listing` calls the other skills. Each one also runs on its own.
 
@@ -199,31 +199,25 @@ The orchestrator iterates `platforms/*.md` automatically — it picks the new fi
 
 ### eBay drafts (optional)
 
-If you install the [eBay MCP server](https://github.com/YosefHayim/ebay-mcp), `/marketplace:listing` offers to create the eBay listing as a **draft** via eBay's Sell API — no copy-paste. The orchestrator creates the inventory item + offer; you review and publish from Seller Hub. **Facebook Marketplace has no equivalent — no public API exists for personal Marketplace listings.**
+`/marketplace:ebay-draft` writes `ebay-drafts.csv` from your listing files. Upload it
+in Seller Hub under Reports > Uploads, then finish each draft and publish it.
 
-<details>
-<summary><b>eBay MCP setup &amp; prerequisites</b></summary>
-
-<br>
+The community [eBay MCP server](https://github.com/YosefHayim/ebay-mcp) adds category
+lookup, required item specifics and photo upload. It needs Node.js 24 and free
+[eBay developer keys](https://developer.ebay.com/my/keys):
 
 ```bash
-# 1. Get free eBay developer credentials at https://developer.ebay.com/my/keys
-# 2. Install the MCP server
-npm install -g ebay-mcp
-# 3. Run the interactive setup (handles OAuth, writes MCP config to ~/.claude.json)
-npm run setup
+npx -y ebay-mcp login
+claude mcp add ebay \
+  --env EBAY_ENVIRONMENT=production \
+  --env EBAY_MCP_TOOLS=commerce-taxonomy,commerce-media \
+  --env EBAY_MCP_MEDIA_DIRS=/absolute/path/to/your/photos \
+  -- npx -y ebay-mcp
 ```
 
-Restart Claude Code after setup.
-
-**eBay-side prerequisites (one-time)** — before any draft can be published in Seller Hub, eBay requires:
-- An **inventory location** (your shipping address)
-- A **payment policy**, **fulfillment policy**, and **return policy** at [bizpolicy.ebay.com](https://www.bizpolicy.ebay.com/)
-
-If any are missing, `/marketplace:ebay-draft` surfaces a clear error with a link to Seller Hub.
-
-**Photo caveat** — eBay needs publicly accessible image URLs. Since photos are local files in `./Photos/`, the auto-created draft has no images; upload them in Seller Hub before publishing.
-</details>
+> [!TIP]
+> Keep `EBAY_MCP_TOOLS` set. The server loads about 390 tools without it, and the
+> two families above hold every tool this plugin uses.
 
 ## Development
 

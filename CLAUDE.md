@@ -36,7 +36,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
   `{ItemPrefix}-Listing.md`, and optionally chains into `ebay-draft`.
 - **comps** — pricing research only (sold listings the user copied, else web search).
 - **photos** — reviews a photo folder, returns a ranked order + condition notes.
-- **ebay-draft** — pushes a prepared listing to eBay as a **draft** via the eBay MCP.
+- **ebay-draft** — writes a Seller Hub draft upload (CSV) from a listing. The eBay MCP is an optional helper.
 
 ## Conventions
 
@@ -64,8 +64,8 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 
 ## Key invariants (enforced in each skill's Verification section)
 
-- **Never auto-publish or auto-post** anywhere. `ebay-draft` creates a draft and
-  stops; the user publishes from Seller Hub. `listing` writes a file; the user posts.
+- **Never auto-publish or auto-post** anywhere. `ebay-draft` writes a
+  draft file; the user uploads and publishes it. `listing` writes a file; the user posts.
 - **No surviving placeholders** in a generated listing (`{...}` / `[YOUR_CITY]`).
 - **Sourced pricing only** — every price traces to a page the user copied or a linked
   search result. `comps` never fabricates prices.

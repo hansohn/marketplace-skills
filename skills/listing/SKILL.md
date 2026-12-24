@@ -1,6 +1,6 @@
 ---
 name: listing
-description: Generate a complete marketplace listing file (pricing analysis + listing copy for each enabled platform + photo order) for a secondhand item, and optionally create an eBay draft. Use whenever the user wants to sell, list, post, cross-list, or flip a used item on Facebook Marketplace or eBay. Trigger on phrases like "list this for sale", "make a marketplace listing", "sell this item", "post this on FB or eBay", "cross-list this", "create a listing for X", or when the user references a CSV of items to sell. Orchestrates /marketplace:comps (pricing) and /marketplace:photos (photos), iterates enabled platforms from the plugin's platforms/ directory, writes a single .md file with one listing-copy section per enabled platform, and (if /marketplace:ebay-draft is available and the user opts in) creates an eBay draft via the eBay MCP.
+description: Generate a complete marketplace listing file (pricing analysis + listing copy for each enabled platform + photo order) for a secondhand item, and optionally create an eBay draft. Use whenever the user wants to sell, list, post, cross-list, or flip a used item on Facebook Marketplace or eBay. Trigger on phrases like "list this for sale", "make a marketplace listing", "sell this item", "post this on FB or eBay", "cross-list this", "create a listing for X", or when the user references a CSV of items to sell. Orchestrates /marketplace:comps (pricing) and /marketplace:photos (photos), iterates enabled platforms from the plugin's platforms/ directory, writes a single .md file with one listing-copy section per enabled platform, and (if the user opts in) writes an eBay draft upload file.
 ---
 
 # Listing
@@ -71,7 +71,7 @@ Gather before research begins:
 - **Location**: zip + city
 - **Notes**: known issues, accessories, expiration dates
 - **Specifics** (optional): category-specific item specifics as `key: value; key: value` pairs (e.g., `Wheel Size: 26 in; Bike Type: Mountain; Frame Material: Steel`) — these are eBay's searchable filter fields; feeds eBay item specifics and the shared Item Details table (see Step 3b and Step 4)
-- **Quantity**: units available in one listing (CSV `Quantity`, default 1) — drives eBay offer quantity and an availability note in copy (see Step 3a/C)
+- **Quantity**: units available in one listing (CSV `Quantity`, default 1) — drives an availability note in copy (see Step 3a/C)
 - **Price overrides** (optional): `MSRP` (feeds the retail callout deterministically — see Step 3a/B), `Asking` (overrides the comps-recommended list price — see Step 3a/C)
 - **Expiration** (optional): for items that legally expire (car seats, etc.); surfaced in Item Details when present
 
@@ -159,7 +159,7 @@ Compute these placeholders with deterministic logic (never free-text interpretat
 
 - **`{INCLUDES_SECTION}`** — extras parsed from CSV `Notes`, with integral/standard parts filtered out (empty string if none genuinely remain).
 - **`{RETAIL_CALLOUT}` / `{RETAIL_CALLOUT_BLOCK}`** — MSRP anchor only (CSV `MSRP`, else the comps MSRP-labeled row; empty if only street prices exist). Never a street price.
-- **`{FINAL_PRICE}`** — the comps "Final listing price", overridden by CSV `Asking` when set (flag the override in Step 6). Feeds the price and the eBay-draft offer, not platform copy.
+- **`{FINAL_PRICE}`** — the comps "Final listing price", overridden by CSV `Asking` when set (flag the override in Step 6). Fills the eBay block's price line.
 - **`{AVAILABILITY_NOTE}`** — a per-unit note when CSV `Quantity` > 1, else empty.
 
 **Read `${CLAUDE_PLUGIN_ROOT}/references/locked-fields.md` now for the exact matching rules, phrase lists, and output formatting.** The correctness of the includes filter and the retail/price anchors depends on following it precisely — this is the plugin's core determinism guarantee, not a place to improvise.
@@ -237,12 +237,12 @@ Tell the user:
 - Photos selected + skipped
 - File path
 - Any judgment calls worth flagging
-- **If eBay is in the enabled platforms**, offer to also create an eBay draft. (`/marketplace:ebay-draft` ships with the plugin and is always available; it will detect whether the eBay MCP server is configured at runtime and guide setup if not.)
+- **If eBay is in the enabled platforms**, offer to write an eBay draft upload file with `/marketplace:ebay-draft`.
 - **If Facebook Marketplace is enabled**, remind the user of the **renewal cadence**: FB's feed favors fresh listings, so if there are no bites in ~7 days, *delete and repost* to refresh visibility — often more effective than a price drop alone, and it pairs with the comps drop-price cadence. This is advice; the plugin never auto-posts. (See `${CLAUDE_PLUGIN_ROOT}/platforms/fb-marketplace.md` → Selling notes.)
 
 ### 7. (Optional) Create eBay draft
 
-If the user accepts the offer from step 6, delegate to `/marketplace:ebay-draft` (inline). That skill handles MCP detection, prerequisite checks, inventory item creation, and offer creation. Never publishes — leaves the draft in Seller Hub for the user.
+If the user accepts the offer from step 6, delegate to `/marketplace:ebay-draft` (inline). It writes a CSV that the user uploads. It never publishes.
 
 ## Verification
 

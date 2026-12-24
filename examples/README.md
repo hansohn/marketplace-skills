@@ -27,6 +27,17 @@ examples/garage/
 > *your* working directory; only these committed samples carry the renamed, non-colliding
 > names.
 
+## CSV columns
+
+| Column | Notes |
+|---|---|
+| `Make`, `Model` | Required for sold prices |
+| `Model Number`, `Color`, `Year`, `Condition`, `Notes` | Normally filled |
+| `Specifics` | eBay item specifics, as `key: value; key: value` |
+| `Photos` | Photo folder, relative to the CSV. `./Photos/` when empty |
+| `Quantity` | 1 when empty |
+| `MSRP`, `Asking`, `Platforms`, `Expiration` | Optional. They replace the calculated or default value for the row |
+
 ## Photos are not committed
 
 Product photos are yours (and bulky), so none ship here. To run the photo-ordering step or

@@ -121,6 +121,9 @@ env -u COMPSNIPER_API_KEY XDG_CONFIG_HOME=/nonexistent claude plugin eval . --mo
 
 `skills/listing/evals/` holds the older cases for the skill-creator plugin.
 
+To approve the tools that the skills use while you work on the plugin, copy
+`.claude/settings.example.json` to `.claude/settings.json` and set your listings folder.
+
 ## Boundaries
 
 - Always run `make lint` and `make test` after editing any `SKILL.md`.

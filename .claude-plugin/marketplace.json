@@ -1,0 +1,14 @@
+{
+  "name": "marketplace-skills",
+  "description": "Claude Code plugin for preparing secondhand items for resale.",
+  "owner": {
+    "name": "Ryan Hansohn"
+  },
+  "plugins": [
+    {
+      "name": "marketplace",
+      "source": "./",
+      "description": "Pricing research, photo review and listing copy for Facebook Marketplace and eBay."
+    }
+  ]
+}

@@ -170,4 +170,9 @@ test('the JSON line has what the buying skills need', () => {
   const run = require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), '--condition', 'Used (Fair)', '40', '50', '60'], { encoding: 'utf8' });
   const json = JSON.parse(run.stdout.match(/^JSON: (.+)$/m)[1]);
   assert.deepStrictEqual([json.median, json.q1, json.q3, json.conditionFactor, json.drop], [50, 45, 55, 0.88, 44]);
+  assert.deepStrictEqual(json.dropByGrade, { 'Used (Like New)': 53, 'Used (Good)': 50, 'Used (Fair)': 44, 'For parts': 35 });
+});
+
+test('Facebook condition names count the same as the CSV names', () => {
+  for (const grade of ['Like New', 'Good', 'Fair']) assert.strictEqual(conditionFactor(`Used - ${grade}`), conditionFactor(`Used (${grade})`));
 });

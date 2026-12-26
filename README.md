@@ -1,6 +1,6 @@
 <div align="center">
   <h1>marketplace-skills</h1>
-  <p>Claude Code plugin that turns secondhand items into ready-to-post Facebook Marketplace and eBay listings.</p>
+  <p>Claude Code plugin for selling and buying secondhand items on Facebook Marketplace and eBay.</p>
   <p>
     <!-- CI -->
     <a href="https://github.com/hansohn/marketplace-skills/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hansohn/marketplace-skills/ci.yml?branch=main&label=CI&style=for-the-badge"></a>
@@ -20,9 +20,12 @@
 
 ## Overview
 
-Give the plugin an item name or a CSV of items. It writes one listing file per
-item with pricing analysis, listing copy for each platform and a recommended
+**To sell,** give the plugin an item name or a CSV of items. It writes one listing file
+per item with pricing analysis, listing copy for each platform and a recommended
 photo order. You review the file and post it yourself.
+
+**To buy,** give it a listing. It checks the price, condition and recalls, then
+recommends an offer. You write to the seller and pay.
 
 ## Highlights
 
@@ -30,13 +33,14 @@ photo order. You review the file and post it yourself.
 - **One item, two platforms** // Facebook Marketplace and eBay copy from the same facts
 - **Honest condition notes** // Known defects are disclosed in the copy and shown in the photo order
 - **Photo ordering** // Picks the main photo and says which ones to skip
-- **You publish** // The plugin never posts or publishes a listing
+- **Offers with a limit** // An opening offer, a target and a maximum from real sales and a fixed formula
+- **You stay in control** // The plugin never posts a listing, messages a seller, makes an offer or pays
 
 ## Prerequisites
 
 - [Claude Code](https://code.claude.com/docs)
 - [Node.js](https://nodejs.org/) 24 or later
-- Optional: a free [CompSniper](https://compsniper.com) API key for eBay sold prices. Without it, prices come from web search with low confidence
+- Optional: a free [CompSniper](https://compsniper.com) API key for eBay sold prices and listing links. Without it, prices come from web search with low confidence, and you paste the listings you want to check
 - Optional: macOS or ImageMagick, to read HEIC photos and make smaller copies
 
 ## Quick Start
@@ -64,6 +68,12 @@ photo order. You review the file and post it yourself.
    /marketplace:create-listing "Strider 12 Sport Balance Bike"
    ```
 
+   Or check something you want to buy:
+
+   ```text
+   /marketplace:evaluate-listing https://www.facebook.com/marketplace/item/<number>/
+   ```
+
 See [`examples/garage/`](examples/garage/) for a sample CSV and its output.
 
 ## Usage
@@ -74,14 +84,20 @@ See [`examples/garage/`](examples/garage/) for a sample CSV and its output.
 | `/marketplace:comps <item>` | Prices an item from sold prices |
 | `/marketplace:curate-photos <folder>` | Orders a folder of photos and lists the ones to skip |
 | `/marketplace:ebay-draft` | Turns finished listings into a draft file that you upload in Seller Hub |
+| `/marketplace:evaluate-listing <link, text or screenshots>` | Checks an item you want to buy and recommends an offer |
 
 - **Many items:** pass a CSV. See the [columns](examples/README.md#csv-columns).
 - **Facebook:** paste the copy yourself. Facebook has no public API for Marketplace listings.
+- **Buying:** vehicles and other titled items are not covered. A listing link uses one CompSniper request.
 - **More options:** [sold prices](docs/sold-prices.md) and the [eBay MCP server](docs/ebay-mcp.md).
 
 > [!NOTE]
 > Prices are estimates in USD from eBay.com. Check them against the sales table in the listing file.
 > Retail prices come from web search, which works only in the US.
+> A recall search that finds nothing does not prove that an item is safe.
+>
+> CompSniper is a third-party service. Facebook's terms restrict automated data collection.
+> See [ADR 0015](docs/adr/0015-offer-math-and-listing-evaluation.md). Pasted text and screenshots avoid it.
 
 ## Configuration
 

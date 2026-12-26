@@ -33,3 +33,4 @@ Format is lightweight — Status / Context / Decision / Consequences.
 | [0012](0012-sold-prices-from-compsniper.md) | Get sold prices from the CompSniper API | Accepted |
 | [0013](0013-price-providers-and-key-file.md) | One file for each price provider, and a private file for its key | Accepted |
 | [0014](0014-price-without-shipping.md) | Compare sold prices without shipping | Accepted |
+| [0015](0015-offer-math-and-listing-evaluation.md) | Calculate offers with a formula, and check listings without contacting sellers | Accepted |

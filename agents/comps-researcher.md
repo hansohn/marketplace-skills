@@ -1,6 +1,6 @@
 ---
 name: comps-researcher
-description: Resale pricing analyst. Judges saved sold listings for one item, finds its MSRP and returns two labeled pricing blocks. Used by the create-listing skill.
+description: Resale pricing analyst. Judges saved sold listings for one item, finds its MSRP and returns two labeled pricing blocks. Used by the create-listing and evaluate-listing skills.
 tools: Read, Glob, Bash, WebSearch, WebFetch
 model: sonnet
 maxTurns: 20
@@ -31,7 +31,7 @@ Follow the preloaded `comps` skill. If it is not in your context, read
 
 ## Composition
 
-- **Called by:** `/marketplace:create-listing`, one agent per item.
+- **Called by:** `/marketplace:create-listing` and `/marketplace:evaluate-listing`, one agent per item.
 - **Input:** item, condition, comps file path or "none", known MSRP, purpose (`sell` unless given).
 - **Returns:** Block 1 and Block 2 from the skill, with nothing around them. For the purpose
   `buy`: Block 1 and the `JSON:` line, or `JSON: null` without used comps.

@@ -1,9 +1,9 @@
 # marketplace
 
-A Claude Code plugin for preparing secondhand items for resale. It generates a
+A Claude Code plugin for selling and buying secondhand items. To sell, it generates a
 complete listing file — pricing analysis, listing copy per enabled platform, and
 a recommended photo order — from an item name or a CSV row, and can optionally
-create an eBay draft.
+create an eBay draft. To buy, it checks a listing and recommends an offer.
 
 > **Scope:** this file configures agents working on the plugin **itself**. The
 > reusable assets are the skills in `skills/`. The plugin is named `marketplace`
@@ -21,10 +21,11 @@ platforms/<name>.md          → one file per marketplace format (drives generat
 templates/listing.md         → output file skeleton with {PLACEHOLDER} slots
 references/placeholders.md    → how to write the listing copy fields (create-listing step 4)
 references/handling-ambiguity.md → how to ask when input is missing or conflicts
+references/condition-inspection.md → how condition-inspector checks an item for sale
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
 docs/trials/                  → native listing tool trial and its decision rule
-scripts/providers/            → sold-price services, one file each (ADR 0013)
+scripts/providers/            → services for sold prices and listings, one file each (ADR 0013)
 scripts/                      → skill helpers + validation + eval tooling (zero-dependency Node)
 evals/cases/<skill>.json      → per-skill routing datasets (run-trigger-evals.js)
 evals/<case>/                 → behavior cases for `claude plugin eval`
@@ -40,6 +41,8 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **comps** — pricing research only (eBay sold listings, else web search).
 - **curate-photos** — reviews a photo folder, returns a ranked order + condition notes.
 - **ebay-draft** — writes a Seller Hub draft upload (CSV) from a listing. The eBay MCP is an optional helper.
+- **evaluate-listing** — checks an item that someone else sells: price (`comps`, purpose `buy`),
+  condition (`condition-inspector`), recalls, then an offer from `offer.js`.
 
 ## Conventions
 
@@ -73,13 +76,17 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 
 - **Never auto-publish or auto-post** anywhere. `ebay-draft` writes a
   draft file; the user uploads and publishes it. `create-listing` writes a file; the user posts.
+- **Never message a seller, submit an offer or pay.** `evaluate-listing` drafts text for the user.
+- **Offers come from `offer.js`**, never from the model. See ADR 0015.
+- **No seller identity is saved.** Providers drop names, ids and profile links.
 - **No surviving placeholders** in a generated listing (`{...}` / `[YOUR_CITY]`).
   `check-listing-file.js` enforces this.
 - **No invented seller facts.** Home facts and payment terms come from plugin settings.
 - **Sourced pricing only** — every price traces to a sale from the price provider, a page the user
   copied or a linked search result. `comps` never fabricates prices.
 - **No automated access to eBay or Facebook pages.** Sold prices come from the price
-  provider or a page the user copied. See ADR 0012.
+  provider or a page the user copied. See ADR 0012. Listings for buyers come from the provider or
+  the user. Only their photos are downloaded, from the image servers. See ADR 0015.
 - **API keys stay in `~/.config/marketplace-skills/.env`** or the environment. Never print,
   copy or commit one. See ADR 0013.
 - **Location resolves to a real user-supplied value**, never a placeholder city.
@@ -99,6 +106,9 @@ node scripts/check-listing-file.js <md>  # problems in a generated listing
 node scripts/thumbs.js <dir>        # small photo copies for review
 node scripts/score-trial.js <csv>   # native tool trial result
 node scripts/sold-comps.js "<item>" # save sold prices (price provider, or a page the user copies)
+node scripts/find-listings.js --item <link> # save a listing that someone else sells
+node scripts/recalls.js "<brand>" "<product>" # US product recalls
+node scripts/offer.js --asking 85 --fair 65 # opening offer, target and maximum
 ```
 
 `make lint` runs `validate-skills.js` (structure), `check-location-leaks.js` (fails on

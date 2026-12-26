@@ -1,0 +1,38 @@
+# 0016 — Search for items to buy with CompSniper
+
+**Status:** Accepted. Extends [0012](0012-sold-prices-from-compsniper.md), [0013](0013-price-providers-and-key-file.md) and [0015](0015-offer-math-and-listing-evaluation.md).
+
+## Context
+
+A buyer needs current listings. The options were:
+
+- **The eBay Browse API**: it has a local pickup filter. It covers eBay only, needs a
+  developer account, and its license limits the use of eBay content to suggest prices.
+- **secondhand-mcp**: it calls the private API of Facebook with a false browser identity.
+- **CompSniper**: it covers both sites with the key that the plugin already uses.
+
+Live tests in December 2026 found that a Facebook search returns the city, date and price
+of each listing. An eBay search returns only the country of the seller. One $60 item had a
+$181.85 shipping charge.
+
+## Decision
+
+- **CompSniper searches both sites**, through the optional `searchListings` function of a provider.
+- **Only Facebook is local.** eBay results can be anywhere. Shipping counts in the total, the
+  budget and the order, unless the buyer can collect a Facebook item.
+- **The script ranks.** It compares what the buyer pays with the fair value for the grade. A
+  condition that is missing or only "Pre-Owned" counts as Used (Good), and the output says so.
+- **The search area is a separate setting.** It is sent to CompSniper, so the user chooses
+  how exact it is. It is never taken from the pickup location. It is not sent for eBay.
+- **A saved search is used again for a day**, for each site, if the options are the same.
+- **No details are fetched until the user picks an item.** A search and a sold-price lookup
+  use three requests. The free plan has 100 a month.
+- **Alerts stay with the sites.** The skill gives the filters, and the user saves the alert.
+
+## Consequences
+
+- eBay items near the user are not marked as local.
+- The first list relies on the title and the stated condition. `evaluate-listing` checks more.
+- The Facebook terms risk in ADR 0015 applies to searches too.
+- `finds/` contains the search area. Git ignores it in this repository, but not in the
+  folders of users.

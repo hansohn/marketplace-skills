@@ -3,7 +3,7 @@
 A Claude Code plugin for selling and buying secondhand items. To sell, it generates a
 complete listing file — pricing analysis, listing copy per enabled platform, and
 a recommended photo order — from an item name or a CSV row, and can optionally
-create an eBay draft. To buy, it checks a listing and recommends an offer.
+create an eBay draft. To buy, it finds listings, checks one and recommends an offer.
 
 > **Scope:** this file configures agents working on the plugin **itself**. The
 > reusable assets are the skills in `skills/`. The plugin is named `marketplace`
@@ -41,6 +41,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **comps** — pricing research only (eBay sold listings, else web search).
 - **curate-photos** — reviews a photo folder, returns a ranked order + condition notes.
 - **ebay-draft** — writes a Seller Hub draft upload (CSV) from a listing. The eBay MCP is an optional helper.
+- **find-listings** — searches Facebook near the user and eBay, and ranks a shortlist. See ADR 0016.
 - **evaluate-listing** — checks an item that someone else sells: price (`comps`, purpose `buy`),
   condition (`condition-inspector`), recalls, then an offer from `offer.js`.
 
@@ -89,7 +90,8 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
   the user. Only their photos are downloaded, from the image servers. See ADR 0015.
 - **API keys stay in `~/.config/marketplace-skills/.env`** or the environment. Never print,
   copy or commit one. See ADR 0013.
-- **Location resolves to a real user-supplied value**, never a placeholder city.
+- **Location resolves to a real user-supplied value**, never a placeholder city. The search area
+  is a separate setting, because it is sent to CompSniper.
 - **Surface ambiguity with options, never guess.** On missing, conflicting, or
   ambiguous input (location, platform, condition, price, includes, which item),
   state the confusion, give concrete labeled options, and ask — don't invent a
@@ -106,6 +108,7 @@ node scripts/check-listing-file.js <md>  # problems in a generated listing
 node scripts/thumbs.js <dir>        # small photo copies for review
 node scripts/score-trial.js <csv>   # native tool trial result
 node scripts/sold-comps.js "<item>" # save sold prices (price provider, or a page the user copies)
+node scripts/find-listings.js "<item>" --near <city> # search for items to buy
 node scripts/find-listings.js --item <link> # save a listing that someone else sells
 node scripts/recalls.js "<brand>" "<product>" # US product recalls
 node scripts/offer.js --asking 85 --fair 65 # opening offer, target and maximum

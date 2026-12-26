@@ -24,7 +24,8 @@
 per item with pricing analysis, listing copy for each platform and a recommended
 photo order. You review the file and post it yourself.
 
-**To buy,** give it a listing. It checks the price, condition and recalls, then
+**To buy,** tell it what you want, or give it a listing. It searches Facebook near you and
+eBay, checks the price, condition and recalls, then
 recommends an offer. You write to the seller and pay.
 
 ## Highlights
@@ -68,9 +69,10 @@ recommends an offer. You write to the seller and pay.
    /marketplace:create-listing "Strider 12 Sport Balance Bike"
    ```
 
-   Or check something you want to buy:
+   Or find and check something you want to buy:
 
    ```text
+   /marketplace:find-listings Strider 12 Sport --near=phoenix --max-price=60
    /marketplace:evaluate-listing https://www.facebook.com/marketplace/item/<number>/
    ```
 
@@ -84,11 +86,12 @@ See [`examples/garage/`](examples/garage/) for a sample CSV and its output.
 | `/marketplace:comps <item>` | Prices an item from sold prices |
 | `/marketplace:curate-photos <folder>` | Orders a folder of photos and lists the ones to skip |
 | `/marketplace:ebay-draft` | Turns finished listings into a draft file that you upload in Seller Hub |
+| `/marketplace:find-listings <item> --near=<city>` | Finds used items for sale and ranks them by price against real sales |
 | `/marketplace:evaluate-listing <link, text or screenshots>` | Checks an item you want to buy and recommends an offer |
 
 - **Many items:** pass a CSV. See the [columns](examples/README.md#csv-columns).
 - **Facebook:** paste the copy yourself. Facebook has no public API for Marketplace listings.
-- **Buying:** vehicles and other titled items are not covered. A listing link uses one CompSniper request.
+- **Buying:** vehicles and other titled items are not covered. A search uses one CompSniper request for each site, and a listing link uses one. eBay results can be anywhere in the country.
 - **More options:** [sold prices](docs/sold-prices.md) and the [eBay MCP server](docs/ebay-mcp.md).
 
 > [!NOTE]
@@ -110,6 +113,8 @@ with `/config`. Each one is optional.
 | Platforms | Which copy to write: `fb`, `ebay` or `fb,ebay` | Facebook only |
 | Home facts | A sentence such as "Smoke-free, pet-free home." | Nothing is added |
 | Pickup terms | A Facebook sentence such as "Cash or Venmo. No holds." | Nothing is added |
+| Search area for buying | One city name, or `latitude,longitude`, for Facebook searches. It is sent to CompSniper | You are asked |
+| Search radius in miles | How far to look on Facebook | 25 |
 
 `--location` and `--platforms` replace the settings for one run. The CSV `Platforms`
 column replaces them for one row.

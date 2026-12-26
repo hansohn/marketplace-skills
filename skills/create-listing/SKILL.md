@@ -1,5 +1,5 @@
 ---
-name: listing
+name: create-listing
 description: Create a complete, ready-to-post listing file for a used item or a CSV of items, with pricing, Facebook Marketplace and eBay copy, and photo order. Use when the user wants to sell, list, post, cross-list or flip something, asks to make or draft a marketplace listing, or has a garage sale inventory.
 ---
 
@@ -7,11 +7,11 @@ description: Create a complete, ready-to-post listing file for a used item or a 
 
 Write one `{ITEM_PREFIX}-Listing.md` for each item, in the CSV's folder, or the current folder without a CSV. Relative photo paths start there too. The user reviews it and posts it.
 
-`/marketplace:listing [item name | items.csv] [--platforms=fb,ebay] [--location="City, ST ZIP"]`
+`/marketplace:create-listing [item name | items.csv] [--platforms=fb,ebay] [--location="City, ST ZIP"]`
 
 ## When to use
 
-The full listing. For one part of it use `/marketplace:comps` (price), `/marketplace:photos` (photo order) or `/marketplace:ebay-draft` (upload file from a finished listing).
+The full listing. For one part of it use `/marketplace:comps` (price), `/marketplace:curate-photos` (photo order) or `/marketplace:ebay-draft` (upload file from a finished listing).
 
 ## Required inputs
 
@@ -45,9 +45,9 @@ Done when every item has a comps file, or is marked for web search.
 For each item, start both agents in the background in one message:
 
 - **comps-researcher**: item name, condition, comps file path or "none", known MSRP.
-- **photo-reviewer**: photo folder, a filename prefix if several items share the folder, known defects.
+- **visual-merchandiser**: photo folder, a filename prefix if several items share the folder, known defects.
 
-Each returns two labeled blocks. If you can't start agents, run the `comps` and `photos` skills yourself. If a block is missing or unusable, tell the user and offer to retry, continue without it, or take a price from them.
+Each returns two labeled blocks. If you can't start agents, run the `comps` and `curate-photos` skills yourself. If a block is missing or unusable, tell the user and offer to retry, continue without it, or take a price from them.
 
 ### 3. Compute the fixed fields
 
@@ -78,13 +78,13 @@ Fill `${CLAUDE_PLUGIN_ROOT}/templates/listing.md`:
 | `{ITEM_DETAILS_BLOCK}` | `## Item Details`, the details table, then `### Condition Notes`: the CSV notes and the photo observations in one paragraph |
 | `{PRICING_ANALYSIS_BLOCK}`, `{PRICING_RECOMMENDATION_BLOCK}` | comps Block 1 and Block 2 |
 | `{PLATFORM_LISTINGS}` | the blocks from step 4 |
-| `{PHOTOS_BLOCK}` | photos Block 1, or the shot list, under the heading `## Recommended Photos` |
+| `{PHOTOS_BLOCK}` | curate-photos Block 1, or the shot list, under the heading `## Recommended Photos` |
 | `{RESEARCH_DATE}`, `{RESEARCH_NOTES}` | today as `Month D, YYYY`; one sentence naming the price and MSRP sources |
 
 Ask before replacing an existing file. Then run:
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/check-listing.js <file> [--photos <folder>]
+node ${CLAUDE_PLUGIN_ROOT}/scripts/check-listing-file.js <file> [--photos <folder>]
 ```
 
 Done when it prints OK. Fix what it reports, and ask the user for values only they know.
@@ -98,7 +98,7 @@ For each item: file, list and drop price with confidence, photos used and skippe
 
 ## Verification
 
-- `check-listing.js` prints OK for every file.
+- `check-listing-file.js` prints OK for every file.
 - Each known defect appears in the copy and has its own photo slot. An expiration date appears in the condition text.
 - Integral parts are not listed as extras.
 - No location, home fact or payment term appears that the user didn't supply.

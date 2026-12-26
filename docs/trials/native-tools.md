@@ -19,7 +19,7 @@ Pick 5 items: one with a defect, one with extras, one with few sold prices, and 
 ordinary ones.
 
 1. Save sold prices for each item: `node scripts/sold-comps.js items.csv`.
-2. Generate the plugin listing: `/marketplace:listing items.csv --platforms=fb,ebay`.
+2. Generate the plugin listing: `/marketplace:create-listing items.csv --platforms=fb,ebay`.
 3. On your phone, start a listing in each tool with the same photos. Give it no other
    details at first. Take a screenshot of the draft, then close it without posting.
 4. Fill in a copy of [`native-tools-results.csv`](native-tools-results.csv), one row for

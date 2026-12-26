@@ -29,7 +29,7 @@ const path = require('path');
 const SKILLS_DIR = path.resolve(__dirname, '..', 'skills');
 const MAX_DESCRIPTION_LENGTH = 1024;
 // Jaccard overlap above this on unique lowercased word-tokens is flagged as a
-// possible routing collision. High enough that four skills describing distinct
+// possible routing collision. High enough that skills describing distinct
 // sub-tasks (pricing vs photos vs drafting vs orchestration) stay clear.
 const COLLISION_THRESHOLD = 0.5;
 

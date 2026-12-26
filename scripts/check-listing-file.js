@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * check-listing.js — catch unfinished or inconsistent generated listings.
+ * check-listing-file.js — catch unfinished or inconsistent generated listings.
  *
- *   node check-listing.js <Item-Listing.md> [more.md] [--photos <dir>]
+ *   node check-listing-file.js <Item-Listing.md> [more.md] [--photos <dir>]
  *
  * --photos also checks that every recommended photo exists in that folder.
  * Exit code 1 when any file has an error.
@@ -66,7 +66,7 @@ function main() {
   const args = process.argv.slice(2);
   const at = args.indexOf('--photos');
   const photos = at === -1 ? null : fs.readdirSync(args.splice(at, 2)[1]);
-  if (!args.length) throw new Error('usage: check-listing.js <Item-Listing.md> [more.md] [--photos <dir>]');
+  if (!args.length) throw new Error('usage: check-listing-file.js <Item-Listing.md> [more.md] [--photos <dir>]');
   let failed = false;
   for (const file of args) {
     const errors = checkListing(fs.readFileSync(file, 'utf8'), photos);

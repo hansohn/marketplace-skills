@@ -7,7 +7,7 @@
   },
   "agents": [
     "./agents/comps-researcher.md",
-    "./agents/photo-reviewer.md"
+    "./agents/visual-merchandiser.md"
   ],
   "userConfig": {
     "location": {

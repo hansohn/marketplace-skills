@@ -1,13 +1,13 @@
 # Listing copy fields
 
-`listing` step 4 reads this once per run. Fields printed by `listing-fields.js` are not
+`create-listing` step 4 reads this once per run. Fields printed by `listing-fields.js` are not
 here: copy those as printed.
 
 ## Rules
 
 - Take each value from the CSV first, then the agents' findings, then the product page.
 - Be specific: "light scratches on the bottom panel", not "great condition".
-- If a value is unknown, write `[NEEDS USER INPUT: what is missing]`. `check-listing.js`
+- If a value is unknown, write `[NEEDS USER INPUT: what is missing]`. `check-listing-file.js`
   stops on it, so ask the user before finishing.
 - Keep the `> ` prefix on every line inside a body.
 - An empty section disappears completely, header included.

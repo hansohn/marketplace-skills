@@ -9,11 +9,11 @@ Write a draft upload file from one or more listing files. The seller uploads it 
 
 ## When to use
 
-After `/marketplace:listing` has written an eBay block, or when the user has `*-Listing.md` files to send to eBay. Facebook Marketplace has no equivalent; that copy is always pasted by hand.
+After `/marketplace:create-listing` has written an eBay block, or when the user has `*-Listing.md` files to send to eBay. Facebook Marketplace has no equivalent; that copy is always pasted by hand.
 
 ## Required inputs
 
-- **Listing file(s)** with a `## eBay Listing` section. If the section is missing, run `/marketplace:listing` with `--platforms=ebay` first.
+- **Listing file(s)** with a `## eBay Listing` section. If the section is missing, run `/marketplace:create-listing` with `--platforms=ebay` first.
 - **eBay category ID** for each item (a number).
 
 ## Process

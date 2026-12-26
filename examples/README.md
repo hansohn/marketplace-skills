@@ -1,7 +1,7 @@
 # Example fixture
 
 A self-contained sample so you can see what the plugin produces — and the fixture the
-behavioral evals point at (see `skills/listing/evals/evals.json`).
+behavioral evals point at (see `skills/create-listing/evals/evals.json`).
 
 ## What's here
 
@@ -16,7 +16,7 @@ examples/garage/
   evals exercise: a **known-issue disclosure** (the Strider's seat puncture) and the
   **includes filter** (the UPPAbaby keeps *bassinet / rain shield / original box* but drops
   integral parts like *canopy / basket*).
-- **`Strider-12-Sport-generated.md`** is actual `/marketplace:listing` output, sanitized for
+- **`Strider-12-Sport-generated.md`** is actual `/marketplace:create-listing` output, sanitized for
   the repo: an example location (`Phoenix, AZ 85016`) and no personal data. Prices are a
   snapshot from before saved sales recorded shipping, so it has no `Shipping` column. Your run uses the sold prices you save with `scripts/sold-comps.js`.
 
@@ -44,11 +44,11 @@ examples/garage/
 Product photos are yours (and bulky), so none ship here. To run the photo-ordering step or
 the behavioral evals end-to-end, drop images into `examples/garage/Photos/<item>/`, named
 `{ItemPrefix}-NN.jpeg` — e.g. `examples/garage/Photos/Strider/Strider-12-SportBalanceBike-01.jpeg`.
-Without photos, the `photos` skill emits a shot-list stand-in rather than inventing filenames,
+Without photos, the `curate-photos` skill emits a shot-list stand-in rather than inventing filenames,
 so the rest of the listing still generates.
 
 ## Try it
 
 ```
-/marketplace:listing examples/garage/inventory.csv --platforms=fb --location="Phoenix, AZ 85016"
+/marketplace:create-listing examples/garage/inventory.csv --platforms=fb --location="Phoenix, AZ 85016"
 ```

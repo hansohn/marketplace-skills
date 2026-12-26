@@ -61,7 +61,7 @@ photo order. You review the file and post it yourself.
 3. Write a listing:
 
    ```text
-   /marketplace:listing "Strider 12 Sport Balance Bike"
+   /marketplace:create-listing "Strider 12 Sport Balance Bike"
    ```
 
 See [`examples/garage/`](examples/garage/) for a sample CSV and its output.
@@ -70,9 +70,9 @@ See [`examples/garage/`](examples/garage/) for a sample CSV and its output.
 
 | Command | What it does |
 |---|---|
-| `/marketplace:listing <item or CSV>` | Writes one listing file per item. It runs `comps` and `photos` for you |
+| `/marketplace:create-listing <item or CSV>` | Writes one listing file per item. It runs `comps` and `curate-photos` for you |
 | `/marketplace:comps <item>` | Prices an item from sold prices |
-| `/marketplace:photos <folder>` | Orders a folder of photos and lists the ones to skip |
+| `/marketplace:curate-photos <folder>` | Orders a folder of photos and lists the ones to skip |
 | `/marketplace:ebay-draft` | Turns finished listings into a draft file that you upload in Seller Hub |
 
 - **Many items:** pass a CSV. See the [columns](examples/README.md#csv-columns).

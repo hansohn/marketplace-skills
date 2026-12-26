@@ -102,7 +102,12 @@ Use the format below. If the seller answers with a price, run step 3 again with 
 | Asking | Fair value | Opening offer | Target | Maximum |
 |---|---|---|---|---|
 
-**Price evidence:** {N} used sales, median ${median}, confidence {tier}. {source and date}
+**Price evidence:** {N} used comps, median ${median}, confidence {tier}. {source and date}
+
+| Closest comps | Price | Sold or asking | Date | Condition |
+|---|---|---|---|---|
+| [{title}]({link}) | | | | |
+
 **Condition:** {what the photos show, and what they don't}
 **Recalls:** {match with link, possible match, none found, or not checked}
 **Seller and payment:** {ratings if shown, warning signs}
@@ -114,11 +119,12 @@ Use the format below. If the seller answers with a price, run step 3 again with 
 **Pay:** {a method with buyer protection. Never wire, gift card or cryptocurrency}
 ```
 
-Leave out the offer columns when there is no offer. With low confidence, say that the fair value is a rough guide.
+Show the 3 to 5 comps that are most like the item, with the links from the comps report. Write "no link" if there is none, and never make one. An asking price is not a sale: label it. Leave out the offer columns when there is no offer. With low confidence, say that the fair value is a rough guide.
 
 ## Verification
 
 - Each amount matches the `price.js` or `offer.js` output. There is no fallback offer of your own, and none above the maximum.
+- Each comp shown has the link from the comps report, or "no link", and says sold or asking.
 - Each condition statement comes from a photo or the seller's text, and says which.
 - An empty or failed recall search is not called safe.
 - The message doesn't claim anything false, such as another offer, or a pickup day that the user didn't give.

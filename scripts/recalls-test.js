@@ -43,3 +43,9 @@ test('a different spelling of the brand still finds the recall', () => {
 test('a car seat search points to NHTSA', () => {
   assert.match(format(rank([], 'Chicco', 'infant car seat'), 'Chicco', 'infant car seat'), /nhtsa\.gov/);
 });
+
+test('a brand matches whole words only', () => {
+  const list = [recall(1, 'Stride Rite Recalls Toddler Bike Shoes'), recall(2, 'Striders Recalls Bike'), recall(3, 'STRIDER Recalls Balance Bike')];
+  const { likely, others } = rank(list, 'Strider', 'balance bike');
+  assert.deepStrictEqual([likely.map((r) => r.RecallID), others], [[3], []]);
+});

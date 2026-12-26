@@ -37,7 +37,7 @@ A new link uses one request of the user's monthly quota. If it fails, pass on th
 
 **Stop here** if the item is sold, or is a car, motorcycle, trailer, boat or anything else with a title. Say that this skill doesn't cover titled items.
 
-Name the exact make, model and size from the text and photos. If they fit several models with different prices, ask, or add it to the questions for the seller.
+Find the exact make, model and size **before** you search prices. Look at the photos for a model plate or label: make small copies with `node ${CLAUDE_PLUGIN_ROOT}/scripts/thumbs.js <folder>`, then `Read` the original of the photo that shows it. A plate beats the title, and beats the model that the user named: if they differ, tell the user. If they fit several models with different prices, ask, or add it to the questions for the seller.
 
 ### 2. Get the evidence
 

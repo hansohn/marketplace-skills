@@ -18,6 +18,12 @@ const words = (s) => (s.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => w
 const squash = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 const textOf = (r) => [r.Title, r.Description, ...(r.Products || []).map((p) => `${p.Name} ${p.Model || ''}`)].join(' ');
 
+/** Whether the text names the brand as whole words, in any spelling: "Strider" is not "Stride Rite". */
+function names(text, brand) {
+  const letters = [...squash(brand)].join('[^a-z0-9]{0,2}');
+  return new RegExp(`(?<![a-z0-9])${letters}(?![a-z0-9])`).test(text.toLowerCase());
+}
+
 /** The API matches exact text, so "Fisher Price" does not find "Fisher-Price". */
 function spellings(brand) {
   const parts = brand.replace(/([a-z])([A-Z])/g, '$1 $2').split(/[\s-]+/).filter(Boolean);
@@ -33,7 +39,7 @@ function rank(recalls, brand, product) {
   const unique = [...new Map(recalls.map((r) => [r.RecallID, r])).values()];
   const scored = unique.map((r) => {
     const text = new Set(words(textOf(r)));
-    return { r, score: wanted.filter((w) => text.has(w)).length, ours: squash(textOf(r)).includes(squash(brand)) };
+    return { r, score: wanted.filter((w) => text.has(w)).length, ours: names(textOf(r), brand) };
   }).sort((a, b) => b.score - a.score || String(b.r.RecallDate).localeCompare(String(a.r.RecallDate)));
   const pick = (test) => scored.filter(test).map((s) => s.r);
   return { likely: pick((s) => s.ours && s.score), others: pick((s) => s.ours && !s.score), elsewhere: pick((s) => !s.ours && s.score === wanted.length) };

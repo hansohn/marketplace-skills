@@ -1,5 +1,8 @@
 'use strict';
 
+const path = require('path');
+const { loadSettings, settingsFile } = require('../settings');
+
 /**
  * Sold-price providers (docs/adr/0013). To add one, write a file beside this one that
  * exports the fields below, and register it here. No other file changes.
@@ -13,6 +16,16 @@
  *                shipping is what the buyer paid on top: 0 when free, left out when unknown.
  *     remaining  searches left, or null
  *     Throw an Error without the key in it. Set err.fatal when later searches would fail too.
+ *
+ * Optional, for finding items to buy. The errors work the same way.
+ *   searchListings({ site, query, near, radiusMiles, maxPrice }, key, { fetchFn, wait }) → { listings, remaining }
+ *     site       'facebook' or 'ebay'. near is a city name or 'latitude,longitude'.
+ *   fetchListing(link, key, { fetchFn, wait }) → { listing, remaining }
+ *     listing    { site, id, url, title, price, photos: [url], previousPrice?, priceUnknown?, condition?,
+ *                  status?, listedAt?, place?, pickup?, shipping?, acceptsOffers?,
+ *                  description?, sellerNotes?, details?, seller?: { joined?, rating?, ratings? } }
+ *                A missing field means "not known". The last four come only from fetchListing.
+ *                Never return the seller's name, id or profile link.
  */
 const PROVIDERS = {
   compsniper: require('./compsniper'),
@@ -24,4 +37,17 @@ function getProvider(id) {
   return PROVIDERS[key];
 }
 
-module.exports = { getProvider, PROVIDERS };
+/** The chosen provider and its key. Without a key, the error tells the user how to set one. */
+function connect(outcome, settings = loadSettings()) {
+  const provider = getProvider(settings.SOLD_PRICE_PROVIDER);
+  const key = settings[provider.keyName];
+  if (key) return { provider, key };
+  const file = settingsFile();
+  throw new Error(`${provider.keyName} is not set, so ${outcome}.\n`
+    + `  1. Create a free account and an API key at ${provider.signupUrl}\n`
+    + `  2. Create the private settings file:\n`
+    + `       mkdir -p "${path.dirname(file)}" && touch "${file}" && chmod 600 "${file}"\n`
+    + `  3. Open the file and add this line: ${provider.keyName}=your-key`);
+}
+
+module.exports = { connect, getProvider, PROVIDERS };

@@ -289,7 +289,7 @@ function main() {
   if (shipping.typical !== null && !shipping.mixed) console.log(`  The buyer pays shipping or picks up. For free shipping on eBay, add about $${round(shipping.typical)} to the final price.`);
   console.log('');
   console.log(`Confidence: ${r.confidence.toUpperCase()}  (${r.cleanedN} comps, dispersion ${r.dispersion})`);
-  console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
+  console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
 }
 
 module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, confidenceTier, analyze, selectComps, removeShipping, parseSale, CONDITION_FACTORS };

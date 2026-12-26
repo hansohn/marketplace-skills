@@ -165,3 +165,9 @@ test('selectComps and the CLI refuse input that would price the wrong rows', () 
   assert.deepEqual(['$1,074.99+0', '50+23.5', '59'].map(parseSale), [{ price: 1074.99, shipping: 0 }, { price: 50, shipping: 23.5 }, { price: 59 }]);
   for (const bad of ['98+free', '98+?', '70+-5', '70+', '+', '+20', 'USD', '1+2+3']) assert.throws(() => parseSale(bad), /is not a price/, bad);
 });
+
+test('the JSON line has what the buying skills need', () => {
+  const run = require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), '--condition', 'Used (Fair)', '40', '50', '60'], { encoding: 'utf8' });
+  const json = JSON.parse(run.stdout.match(/^JSON: (.+)$/m)[1]);
+  assert.deepStrictEqual([json.median, json.q1, json.q3, json.conditionFactor, json.drop], [50, 45, 55, 0.88, 44]);
+});

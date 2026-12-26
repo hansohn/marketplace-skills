@@ -27,8 +27,7 @@ const { createHash } = require('crypto');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 const { parseCsv } = require('./csv');
-const { getProvider } = require('./providers');
-const { loadSettings, settingsFile } = require('./settings');
+const { connect } = require('./providers');
 
 const DATE = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}, \\d{4}';
 const SOLD_LINE = new RegExp(`^Sold\\s+(${DATE})$`);
@@ -258,17 +257,11 @@ async function main() {
   const queries = [...new Map(names.map((n) => [slugify(n), n])).values()];
   if (!queries.length) throw new Error('no items found. The CSV needs Make and Model columns.');
   if (!opts.copy) {
-    const settings = loadSettings();
-    const provider = getProvider(settings.SOLD_PRICE_PROVIDER);
-    const key = settings[provider.keyName];
-    if (!key) {
-      const file = settingsFile();
-      throw new Error(`${provider.keyName} is not set, so no prices were fetched.\n`
-        + `  1. Create a free account and an API key at ${provider.signupUrl}\n`
-        + `  2. Create the private settings file:\n`
-        + `       mkdir -p "${path.dirname(file)}" && touch "${file}" && chmod 600 "${file}"\n`
-        + `  3. Open the file and add this line: ${provider.keyName}=your-key\n`
-        + 'Or add --copy to copy the eBay page yourself.');
+    let provider, key;
+    try {
+      ({ provider, key } = connect('no prices were fetched'));
+    } catch (err) {
+      throw new Error(`${err.message}\nOr add --copy to copy the eBay page yourself.`);
     }
     const failed = await fetchAll(queries, { ...opts, provider, key, dirs: [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')] });
     if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);

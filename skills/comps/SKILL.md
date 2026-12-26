@@ -16,6 +16,7 @@ Pricing only. For a full listing use `/marketplace:create-listing`. Not for new 
 - **Item**: make, model and model number if known
 - **Condition**: New, Open Box, Used (Like New / Good / Fair) or For parts
 - **Known MSRP** (optional)
+- **Purpose** (optional): `sell`, the default, or `buy` when another skill checks someone else's asking price
 
 Ask for a missing item or condition. Offer options, per `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
 
@@ -72,7 +73,7 @@ Take a small, stated markdown for a defect the condition grade doesn't cover: "$
 
 ## Output format
 
-Return exactly these two blocks, each under its label.
+Return exactly these two blocks, each under its label. For the purpose `buy`, return Block 1, then the `JSON:` line that `price.js` printed, and nothing else. The skill that asked works out the offer. If there are no used comps, return Block 1 with the MSRP and the no-data warning, then `JSON: null`. Give no MSRP estimate as a used value.
 
 ### Block 1
 

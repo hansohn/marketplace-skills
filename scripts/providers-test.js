@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { getProvider, PROVIDERS } = require('./providers');
+const { connect, getProvider, PROVIDERS } = require('./providers');
 const { loadSettings, settingsFile } = require('./settings');
 const { conditionGroup, fetchAll, findSaved, parseArgs, slugify, toComps } = require('./sold-comps');
 const { selectComps } = require('./price');
@@ -13,7 +13,7 @@ const item = (o) => ({ title: 'Strider 12 Sport', condition: 'Pre-Owned', soldPr
 const reply = (status, body, headers = {}) => ({ ok: status === 200, status, json: async () => body, headers: new Headers(headers) });
 const wait = async () => {};
 const provider = getProvider();
-const { fetchSold } = provider;
+const { fetchSold, searchListings, fetchListing } = provider;
 
 test('converts sales, and uses the accepted price of a best offer only when it is known', async () => {
   const items = [
@@ -154,4 +154,93 @@ test('settings come from the private file, and an environment variable wins', ()
 test('an error from the service never shows the key', async () => {
   await assert.rejects(fetchSold('a', 'cs_live_secret', { fetchFn: async () => reply(400, { code: 'bad_request', error: 'bad cs_live_secret' }) }),
     (e) => /bad_request/.test(e.message) && !e.message.includes('cs_live_secret'));
+});
+
+const SELLER = { id: '100001', name: 'Pat Q. Seller', profileUrl: 'https://www.facebook.com/marketplace/profile/100001/', pictureUrl: 'https://example.com/pat.jpg', joinedAt: '2015-08-06T04:35:42.000Z', ratingAverage: 5, ratingCount: 12 };
+const fbItem = (o) => ({ itemId: '123', title: 'Strider bike', price: 40, currency: 'USD', previousPrice: 55, status: 'available', city: 'Phoenix', state: 'AZ', imageUrl: 'https://example.com/1.jpg', listedAt: '2026-12-12T18:32:36.000Z', sellerName: SELLER.name, sellerId: SELLER.id, deliveryTypes: ['in_person'], ...o });
+const ebayItem = (o) => ({ itemId: '456', title: 'Strider 12 Sport', condition: 'Pre-Owned', listingType: 'active', currentPrice: '85.00', currentPriceMax: null, currentCurrency: 'USD', shippingType: 'paid', shippingPrice: '20.03', sellerUsername: 'pat-seller', acceptsOffers: true, buyingFormat: null, thumbnailUrl: 'https://example.com/2.jpg', ...o });
+const answer = (body) => { const calls = []; return { calls, fetchFn: async (url) => { calls.push(new URL(url)); return reply(200, body, { 'x-usage-remaining': '90' }); } }; };
+
+test('a Facebook search sends the place and filters, and drops the seller', async () => {
+  const io = answer({ items: [fbItem(), fbItem({ price: 0 }), fbItem({ currency: 'CAD' }), fbItem({ deliveryTypes: ['shipping'], previousPrice: null })] });
+  const { listings, remaining } = await searchListings({ site: 'facebook', query: 'strider', near: 'San Francisco', radiusMiles: 25, maxPrice: 150 }, 'k', io);
+  assert.strictEqual(io.calls[0].pathname, '/v1/facebook/listings');
+  assert.deepStrictEqual(Object.fromEntries(io.calls[0].searchParams), { keyword: 'strider', location: 'sanfrancisco', radiusMiles: '25', maxPrice: '150' });
+  assert.strictEqual(remaining, '90');
+  assert.deepStrictEqual(listings[0], { site: 'facebook', id: '123', url: 'https://www.facebook.com/marketplace/item/123/', title: 'Strider bike', price: 40, previousPrice: 55, status: 'available', listedAt: '2026-12-12T18:32:36.000Z', place: 'Phoenix, AZ', pickup: true, photos: ['https://example.com/1.jpg'] });
+  assert.deepStrictEqual(listings.slice(1, 3).map((l) => l.priceUnknown), ['free, or the seller wants a message', 'not in USD']);
+  assert.strictEqual(listings[3].pickup, false);
+  assert.ok(!('previousPrice' in listings[3]));
+});
+
+test('a Facebook search takes coordinates, and needs a place', async () => {
+  const io = answer({ items: [] });
+  await searchListings({ site: 'facebook', query: 'a', near: '33.45, -112.07' }, 'k', io);
+  assert.deepStrictEqual(Object.fromEntries(io.calls[0].searchParams), { keyword: 'a', latitude: '33.45', longitude: '-112.07' });
+  for (const near of [undefined, '  ']) await assert.rejects(searchListings({ site: 'facebook', query: 'a', near }, 'k', io), /needs a place/);
+  await assert.rejects(searchListings({ site: 'facebook', query: 'a', near: 'Phoenix, AZ' }, 'k', io), /only the city name/);
+  await assert.rejects(searchListings({ site: 'craigslist', query: 'a', near: 'x' }, 'k', io), /does not cover/);
+  assert.strictEqual(io.calls.length, 1);
+});
+
+test('an eBay search asks for active listings, never sends the place, and keeps shipping apart', async () => {
+  const io = answer({ items: [ebayItem(), ebayItem({ shippingType: 'free', shippingPrice: '0' }), ebayItem({ shippingType: 'unknown', shippingPrice: null }), ebayItem({ buyingFormat: 'auction' }), ebayItem({ currentPriceMax: '99.00' }), ebayItem({ shippingType: 'pickup' }), ebayItem({ buyingFormat: 'auctionWithBIN' })] });
+  const { listings } = await searchListings({ site: 'ebay', query: 'strider', near: 'phoenix', maxPrice: 150 }, 'k', io);
+  const sent = Object.fromEntries(io.calls[0].searchParams);
+  assert.deepStrictEqual([sent.sold, sent.itemCondition, sent.maxPrice], ['false', 'used', '150']);
+  assert.ok(!io.calls[0].search.includes('phoenix'));
+  assert.deepStrictEqual([listings[0].price, listings[0].status, listings[0].url], [85, 'available', 'https://www.ebay.com/itm/456']);
+  assert.deepStrictEqual(listings.map((l) => l.shipping), [20.03, 0, undefined, 20.03, 20.03, undefined, 20.03]);
+  assert.deepStrictEqual(listings.map((l) => l.priceUnknown), [undefined, undefined, undefined, 'auction, current bid', 'price range', undefined, 'auction, current bid']);
+  assert.strictEqual(listings[5].pickup, true);
+});
+
+test('fetchListing reads both sites from a link', async () => {
+  let io = answer({ ...fbItem(), condition: 'Used - Good', description: 'Lights are broken', location: { text: 'Phoenix, AZ', latitude: 33.4, longitude: -112 }, photos: ['https://example.com/1.jpg', 'https://example.com/2.jpg'], attributes: [{ name: 'Condition', value: 'Used - Good' }], seller: SELLER });
+  let { listing } = await fetchListing('https://www.facebook.com/marketplace/item/123/?ref=share', 'k', io);
+  assert.strictEqual(`${io.calls[0].pathname}${io.calls[0].search}`, '/v1/facebook/item?itemId=123');
+  assert.deepStrictEqual(listing.seller, { joined: '2015', rating: 5, ratings: 12 });
+  assert.deepStrictEqual([listing.description, listing.photos.length, listing.condition], ['Lights are broken', 2, 'Used - Good']);
+
+  io = answer({ itemId: '456', title: 'Strider', status: 'active', price: '50.00', currency: 'USD', condition: 'Used', itemSpecifics: { Brand: 'Strider' }, images: ['https://example.com/3.jpg'], startDate: '2026-12-07T03:37:22.000Z', buyingFormat: 'buyItNow', seller: 'pat-seller' });
+  ({ listing } = await fetchListing('https://www.ebay.com/itm/some-title/456?hash=x', 'k', io));
+  assert.strictEqual(`${io.calls[0].pathname}${io.calls[0].search}`, '/v1/items/details?itemId=456');
+  assert.deepStrictEqual([listing.price, listing.status, listing.details, listing.seller], [50, 'available', { Brand: 'Strider' }, undefined]);
+});
+
+test('no seller name, id or link is ever returned', async () => {
+  const io = answer({ ...fbItem(), ...ebayItem(), items: [fbItem(), ebayItem()], seller: SELLER });
+  const results = [
+    await searchListings({ site: 'facebook', query: 'a', near: 'x' }, 'k', io),
+    await searchListings({ site: 'ebay', query: 'a' }, 'k', io),
+    await fetchListing('https://www.facebook.com/marketplace/item/123', 'k', io),
+    await fetchListing('https://www.ebay.com/itm/456', 'k', io),
+  ];
+  assert.doesNotMatch(JSON.stringify(results), /Pat Q|pat-seller|100001|pat\.jpg/);
+});
+
+test('fetchListing refuses other links without a request', async () => {
+  const io = { fetchFn: async () => assert.fail('no request') };
+  for (const link of ['https://www.facebook.com/share/abc/', 'https://evil.example/?u=facebook.com/marketplace/item/1', 'https://www.ebay.com.evil.example/itm/456', 'http://www.ebay.com/itm/456', '123']) {
+    await assert.rejects(fetchListing(link, 'k', io), /not a listing link/);
+  }
+});
+
+test('connect returns the provider and key, or the steps to set one', () => {
+  assert.strictEqual(connect('x', { COMPSNIPER_API_KEY: 'k' }).key, 'k');
+  assert.throws(() => connect('no listings were fetched', {}), /COMPSNIPER_API_KEY is not set, so no listings were fetched\.[\s\S]*compsniper\.com[\s\S]*COMPSNIPER_API_KEY=your-key$/);
+});
+
+test('a listing without a price is not called free', async () => {
+  const { listings } = await searchListings({ site: 'facebook', query: 'a', near: 'x' }, 'k', answer({ items: [fbItem({ price: null })] }));
+  assert.ok(!('price' in listings[0]) && !('priceUnknown' in listings[0]));
+});
+
+test('listing requests retry a busy service and refuse an incomplete reply', async () => {
+  let n = 0;
+  const busy = async () => (++n < 2 ? reply(503, { code: 'item_details_unavailable' }) : reply(200, { itemId: '456', title: 'a' }));
+  assert.strictEqual((await fetchListing(' https://www.ebay.com/itm/456\n', 'k', { fetchFn: busy, wait })).listing.title, 'a');
+  assert.strictEqual(n, 2);
+  await assert.rejects(fetchListing('https://www.ebay.com/itm/456', 'k', answer({})), /without a listing/);
+  await assert.rejects(searchListings({ site: 'ebay', query: 'a' }, 'k', answer({})), /without items/);
 });

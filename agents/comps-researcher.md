@@ -32,6 +32,7 @@ Follow the preloaded `comps` skill. If it is not in your context, read
 ## Composition
 
 - **Called by:** `/marketplace:create-listing`, one agent per item.
-- **Input:** item, condition, comps file path or "none", known MSRP.
-- **Returns:** Block 1 and Block 2 from the skill, with nothing around them.
+- **Input:** item, condition, comps file path or "none", known MSRP, purpose (`sell` unless given).
+- **Returns:** Block 1 and Block 2 from the skill, with nothing around them. For the purpose
+  `buy`: Block 1 and the `JSON:` line, or `JSON: null` without used comps.
 - **Calls:** no other agents. If an input is missing, say so in one line and stop.

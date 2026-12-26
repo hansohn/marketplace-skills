@@ -109,10 +109,12 @@ test('records free shipping, and --show prints it', () => {
   assert.strictEqual(comps.filter((c) => c.shipping === 0).length, 4);
   assert.match(formatRows({ query: 'Bike', capturedAt: new Date().toISOString(), comps: [] }), /OLD FORMAT/);
   const text = formatRows({ format: 2, query: 'Bike', capturedAt: new Date(2026, 11, 23, 20).toISOString(), comps: [
-    { id: 1, date: 'Dec 1, 2026', title: 'A', condition: 'Used', price: 50, shipping: 0 },
-    { id: 2, date: 'Dec 2, 2026', title: 'B', condition: 'Used', price: 40, shipping: 9.5 }] });
+    { id: 1, date: 'Dec 1, 2026', title: 'A', condition: 'Used', price: 50, shipping: 0, url: 'https://www.ebay.com/itm/123?nordt=true' },
+    { id: 2, date: 'Dec 2, 2026', title: 'B', condition: 'Used', price: 40, shipping: 9.5 },
+    { id: 3, date: 'Dec 3, 2026', title: 'C', condition: 'Used', price: 30, url: 'https://evil.example/itm/1' }] });
   assert.match(text, /saved Dec 23, 2026/);
   assert.doesNotMatch(text, /OLD FORMAT/);
-  assert.match(text, /\$50\.00 free shipping \| A/);
-  assert.match(text, /\$40\.00 \+ \$9\.50 shipping \| B/);
+  assert.match(text, /\$50\.00 free shipping \| A \| https:\/\/www\.ebay\.com\/itm\/123\n/);
+  assert.match(text, /\$40\.00 \+ \$9\.50 shipping \| B \| no link/);
+  assert.match(text, /C \| no link/);
 });

@@ -91,12 +91,15 @@ Return exactly these two blocks, each under its label. For the purpose `buy`, re
 
 | Date Sold | Description | Condition | Price | Shipping |
 |---|---|---|---|---|
+| {date} | [{title}]({link}) | | | |
 
 **Used range, without shipping:** ${min} – ${max} · **Median:** ${median} · **Q1–Q3:** ${q1} – ${q3}
 **Confidence:** {tier} — {N} used comps, {what was left out and why}
 ```
 
-Show up to 12 rows that set the range. For web prices, title the section "Web search" and link each source.
+Show up to 12 rows that set the range. Link each title with the link that `--show` prints. If it says "no link", leave the title plain: never make a link. For web prices, title the section "Web search", link each source, and write "sold" or "asking" next to each price.
+
+If you answer in chat and not in a listing file, show the 3 to 5 closest rows with their links.
 
 ### Block 2
 
@@ -117,5 +120,6 @@ Show up to 12 rows that set the range. For web prices, title the section "Web se
 
 - Every price traces to a saved file or a linked search result. None comes from memory.
 - The range, median, list and drop prices match the `price.js` output, apart from a stated defect markdown.
+- Each comp has its link, or has none because the script printed "no link".
 - The date shown is when the comps were collected.
 - You opened no eBay or Facebook page.

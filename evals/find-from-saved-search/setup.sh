@@ -10,6 +10,7 @@ cat > comps/strider-12-sport.json <<'EOF'
  "comps": [
   {
    "id": 1,
+   "url": "https://www.ebay.com/itm/700000001?nordt=true",
    "date": "Jul 20, 2026",
    "title": "12\" Strider Sport Balance Bike REPLACEMENT Seat or Handlebar Clamp 1 CLAMP ONLY",
    "condition": "Pre-Owned",
@@ -19,6 +20,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 3,
+   "url": "https://www.ebay.com/itm/700000003?nordt=true",
    "date": "Jul 20, 2026",
    "title": "Strider Bikes 12\" Classic Bike - Classic Design, Lightweight Construction, Id...",
    "condition": "Brand New",
@@ -28,6 +30,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 5,
+   "url": "https://www.ebay.com/itm/700000005?nordt=true",
    "date": "Jul 18, 2026",
    "title": "Strider 12 Sport Balance Bike for Kids 1-4 Years, Matte Gray (Used)",
    "condition": "Pre-Owned",
@@ -38,6 +41,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 6,
+   "url": "https://www.ebay.com/itm/700000006?nordt=true",
    "date": "Jul 17, 2026",
    "title": "Strider 12 Sport Balance Bike - Pink - Excellent Condition",
    "condition": "Pre-Owned",
@@ -47,6 +51,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 7,
+   "url": "https://www.ebay.com/itm/700000007?nordt=true",
    "date": "Jul 14, 2026",
    "title": "Strider 12 inch Classic Balance Bike - Blue",
    "condition": "Pre-Owned",
@@ -56,6 +61,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 17,
+   "url": "https://www.ebay.com/itm/700000017?nordt=true",
    "date": "Jul 7, 2026",
    "title": "Strider 12 Sport Balance Bike for Kids 1-4 Years, Red",
    "condition": "Brand New",
@@ -65,6 +71,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 19,
+   "url": "https://www.ebay.com/itm/700000019?nordt=true",
    "date": "Jun 29, 2026",
    "title": "Strider 12 Sport Balance Bike - Pink - Excellent Condition",
    "condition": "Pre-Owned",
@@ -74,6 +81,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 24,
+   "url": "https://www.ebay.com/itm/700000024?nordt=true",
    "date": "Jun 25, 2026",
    "title": "Strider 12 inch Sport Balance Bike Toddler Kid - Blue",
    "condition": "Pre-Owned",
@@ -84,6 +92,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 26,
+   "url": "https://www.ebay.com/itm/700000026?nordt=true",
    "date": "Jun 20, 2026",
    "title": "Strider 12 Sport Balance Bike for Kids 1-4 Years, Orange",
    "condition": "Pre-Owned",
@@ -93,6 +102,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 32,
+   "url": "https://www.ebay.com/itm/700000032?nordt=true",
    "date": "Jun 16, 2026",
    "title": "Strider 12” Sport Balance Bike Green Toddler Kids Push Bike Lightweight",
    "condition": "Pre-Owned",
@@ -102,6 +112,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 35,
+   "url": "https://www.ebay.com/itm/700000035?nordt=true",
    "date": "Jun 14, 2026",
    "title": "Strider 12 Sport Balance Bike - Pink",
    "condition": "Pre-Owned",
@@ -111,6 +122,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 40,
+   "url": "https://www.ebay.com/itm/700000040?nordt=true",
    "date": "Jun 9, 2026",
    "title": "Near Mint - SE Racing Micro Ripper 12” Kid Balance Bike w/ Pro-Mag Wheel",
    "condition": "Pre-Owned",
@@ -121,6 +133,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 48,
+   "url": "https://www.ebay.com/itm/700000048?nordt=true",
    "date": "May 31, 2026",
    "title": "Strider 12 Sport balance bike for kids. toddlers aged 18 months to 5 years.",
    "condition": "Pre-Owned",
@@ -130,6 +143,7 @@ cat > comps/strider-12-sport.json <<'EOF'
   },
   {
    "id": 55,
+   "url": "https://www.ebay.com/itm/700000055?nordt=true",
    "date": "May 23, 2026",
    "title": "Strider 12 Sport Balance Bike - Pink",
    "condition": "Pre-Owned",

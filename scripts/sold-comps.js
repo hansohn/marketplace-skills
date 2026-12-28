@@ -263,13 +263,16 @@ async function main() {
   const queries = [...new Map(names.map((n) => [slugify(n), n])).values()];
   if (!queries.length) throw new Error('no items found. The CSV needs Make and Model columns.');
   if (!opts.copy) {
+    const dirs = [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')];
+    // Saved prices need no key.
+    const allSaved = !opts.refresh && queries.every((q) => { const s = findSaved(q, dirs); return s && !s.old; });
     let provider, key;
     try {
-      ({ provider, key } = connect('no prices were fetched'));
+      if (!allSaved) ({ provider, key } = connect('no prices were fetched'));
     } catch (err) {
       throw new Error(`${err.message}\nOr add --copy to copy the eBay page yourself.`);
     }
-    const failed = await fetchAll(queries, { ...opts, provider, key, dirs: [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')] });
+    const failed = await fetchAll(queries, { ...opts, provider, key, dirs });
     if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);
     return;
   }

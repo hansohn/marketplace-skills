@@ -19,7 +19,7 @@ skills/<name>/SKILL.md       → one skill per directory (nothing else lives her
 agents/<name>.md             → least-privilege subagent personas (registered in plugin.json)
 platforms/<name>.md          → one file per marketplace format (drives generation)
 templates/listing.md         → output file skeleton with {PLACEHOLDER} slots
-references/placeholders.md    → how to write the listing copy fields (listing step 4)
+references/placeholders.md    → how to write the listing copy fields (create-listing step 4)
 references/handling-ambiguity.md → how to ask when input is missing or conflicts
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
@@ -34,11 +34,11 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 
 ## Skills
 
-- **listing** — orchestrator. Gathers item details, delegates to `comps` and
-  `photos`, renders one copy block per enabled platform, writes
+- **create-listing** — orchestrator. Gathers item details, delegates to `comps` and
+  `curate-photos`, renders one copy block per enabled platform, writes
   `{ItemPrefix}-Listing.md`, and optionally chains into `ebay-draft`.
 - **comps** — pricing research only (eBay sold listings, else web search).
-- **photos** — reviews a photo folder, returns a ranked order + condition notes.
+- **curate-photos** — reviews a photo folder, returns a ranked order + condition notes.
 - **ebay-draft** — writes a Seller Hub draft upload (CSV) from a listing. The eBay MCP is an optional helper.
 
 ## Conventions
@@ -55,7 +55,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **Plugin-root paths.** `platforms/`, `templates/`, `references/`, and sibling
   skills live at the **plugin root**, not inside a skill folder. Resolve them as
   `${CLAUDE_PLUGIN_ROOT}/platforms/…` etc. A bare `platforms/foo.md` read relative
-  to `skills/listing/` will 404.
+  to `skills/create-listing/` will 404.
 - **Platforms are file-driven and extensible.** The orchestrator iterates
   `platforms/*.md`; adding a marketplace is just a new file (sections: `## Aliases`,
   `## Format rules`, `## Block template`, `## Generation rules`) — no code change.
@@ -72,9 +72,9 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 ## Key invariants (enforced in each skill's Verification section)
 
 - **Never auto-publish or auto-post** anywhere. `ebay-draft` writes a
-  draft file; the user uploads and publishes it. `listing` writes a file; the user posts.
+  draft file; the user uploads and publishes it. `create-listing` writes a file; the user posts.
 - **No surviving placeholders** in a generated listing (`{...}` / `[YOUR_CITY]`).
-  `check-listing.js` enforces this.
+  `check-listing-file.js` enforces this.
 - **No invented seller facts.** Home facts and payment terms come from plugin settings.
 - **Sourced pricing only** — every price traces to a sale from the price provider, a page the user
   copied or a linked search result. `comps` never fabricates prices.
@@ -95,7 +95,7 @@ make lint                          # yamllint, actionlint, zizmor, skill checks,
 make test                          # unit tests (scripts/*-test.js)
 node scripts/price.js <prices...>  # resale pricing calculator (used by the comps skill)
 node scripts/listing-fields.js <csv> # fixed listing fields for a CSV row
-node scripts/check-listing.js <md>  # problems in a generated listing
+node scripts/check-listing-file.js <md>  # problems in a generated listing
 node scripts/thumbs.js <dir>        # small photo copies for review
 node scripts/score-trial.js <csv>   # native tool trial result
 node scripts/sold-comps.js "<item>" # save sold prices (price provider, or a page the user copies)
@@ -119,7 +119,7 @@ env -u COMPSNIPER_API_KEY XDG_CONFIG_HOME=/nonexistent claude plugin eval . --mo
   --allow-tools Bash Write Edit
 ```
 
-`skills/listing/evals/` holds the older cases for the skill-creator plugin.
+`skills/create-listing/evals/` holds the older cases for the skill-creator plugin.
 
 To approve the tools that the skills use while you work on the plugin, copy
 `.claude/settings.example.json` to `.claude/settings.json` and set your listings folder.

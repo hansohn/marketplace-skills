@@ -1,10 +1,10 @@
 {
-  "skill_name": "listing",
+  "skill_name": "create-listing",
   "evals": [
     {
       "id": 0,
       "name": "strider-fb-only",
-      "prompt": "/marketplace:listing on examples/garage/inventory.csv (single Strider 12 Sport balance bike row), FB Marketplace only (default platform), --location=\"Phoenix, AZ 85016\".",
+      "prompt": "/marketplace:create-listing on examples/garage/inventory.csv (single Strider 12 Sport balance bike row), FB Marketplace only (default platform), --location=\"Phoenix, AZ 85016\".",
       "expected_output": "A {ItemPrefix}-Listing.md with Item Details, an eBay sold-price analysis from saved comps + recommendation, one Facebook Marketplace listing block, and a recommended photo order. Quality should match or beat examples/garage/Strider-12-Sport-generated.md. The seat puncture must appear as a known-issue and be disclosed in a photo slot.",
       "files": ["examples/garage/inventory.csv", "examples/garage/Photos/Strider/"],
       "assertions": [
@@ -19,7 +19,7 @@
     {
       "id": 1,
       "name": "strider-fb-ebay",
-      "prompt": "/marketplace:listing \"Strider 12 Sport Balance Bike ST-S4RD\", Used (Good), --platforms=fb,ebay --location=\"Phoenix, AZ 85016\".",
+      "prompt": "/marketplace:create-listing \"Strider 12 Sport Balance Bike ST-S4RD\", Used (Good), --platforms=fb,ebay --location=\"Phoenix, AZ 85016\".",
       "expected_output": "A listing file with BOTH a Facebook Marketplace block and an eBay block. eBay title <=80 chars, Item Specifics table, eBay condition mapped to a valid enum value. The {RETAIL_CALLOUT}/{INCLUDES_SECTION} machinery should render identically in spirit across both platform blocks (same retail anchor, same inclusions). No leftover placeholder tokens.",
       "files": ["examples/garage/Photos/Strider/"],
       "assertions": [
@@ -35,7 +35,7 @@
     {
       "id": 2,
       "name": "uppababy-includes-filter",
-      "prompt": "/marketplace:listing \"UPPAbaby Vista stroller\", Used (Good), notes: comes with bassinet, rain shield, and original box. --platforms=fb,ebay --location=\"Phoenix, AZ 85016\". No photos available.",
+      "prompt": "/marketplace:create-listing \"UPPAbaby Vista stroller\", Used (Good), notes: comes with bassinet, rain shield, and original box. --platforms=fb,ebay --location=\"Phoenix, AZ 85016\". No photos available.",
       "expected_output": "A listing with an Includes section that KEEPS genuine extras (bassinet, rain shield, original box) and FILTERS OUT integral parts (canopy, basket, harness, wheels) even if they get mentioned. Retail callout anchored to UPPAbaby MSRP. Graceful handling of the no-photos case (notes thin/absent photos rather than fabricating a photo order).",
       "files": [],
       "assertions": [

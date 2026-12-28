@@ -1,5 +1,5 @@
 {
-  "skill": "photos",
+  "skill": "curate-photos",
   "positives": [
     "rank these 8 product photos in ./Photos and tell me which to use and in what order",
     "which of these photos should I use for the listing?",

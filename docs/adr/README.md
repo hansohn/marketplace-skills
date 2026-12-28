@@ -6,6 +6,15 @@ context, the decision, and the trade-off we accepted. They are historical: an AD
 reflects what was true when written; superseding decisions get a new ADR that links
 back rather than an edit in place.
 
+ADRs keep the names used when they were written. Later renames:
+
+| Old name | Current name |
+|---|---|
+| `listing` skill | `create-listing` |
+| `photos` skill | `curate-photos` |
+| `photo-reviewer` agent | `visual-merchandiser` |
+| `check-listing.js` | `check-listing-file.js` |
+
 Format is lightweight — Status / Context / Decision / Consequences.
 
 | # | Decision | Status |

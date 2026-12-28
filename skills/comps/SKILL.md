@@ -9,7 +9,7 @@ Turn sold prices into a list price and a drop price for one used item.
 
 ## When to use
 
-Pricing only. For a full listing use `/marketplace:listing`. Not for new retail prices, services or labor.
+Pricing only. For a full listing use `/marketplace:create-listing`. Not for new retail prices, services or labor.
 
 ## Required inputs
 

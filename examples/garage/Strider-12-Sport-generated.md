@@ -1,7 +1,7 @@
 # Strider Sport Balance Bike — Listing & Pricing Analysis
 
 <!--
-  EXAMPLE OUTPUT: /marketplace:listing wrote this from row 1 of ./inventory.csv, with sold
+  EXAMPLE OUTPUT: /marketplace:create-listing wrote this from row 1 of ./inventory.csv, with sold
   prices saved by sold-comps.js and no photos. It uses the example location. Prices are a
   snapshot.
 -->

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { checkListing } = require('./check-listing');
+const { checkListing } = require('./check-listing-file');
 
 const good = `# Bike — Listing & Pricing Analysis
 

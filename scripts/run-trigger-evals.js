@@ -3,13 +3,13 @@
  * run-trigger-evals.js — routing regression tripwire for the marketplace plugin.
  *
  * For every case in evals/cases/<skill>.json, each positive query is scored
- * against ALL four skill descriptions; the query "routes" to the highest-scoring
+ * against ALL skill descriptions; the query "routes" to the highest-scoring
  * skill. We then measure how often the intended skill ranks #1 (rank-1 accuracy)
  * and fail if it drops below a checked-in baseline (--min-rank1).
  *
  * IMPORTANT — what this is and isn't:
  *   The scorer is a TF-IDF cosine over description vs query tokens (IDF computed
- *   across the four descriptions, so words shared by all skills — "marketplace",
+ *   across the descriptions, so words shared by all skills — "marketplace",
  *   "listing", "item" — carry little weight and the discriminating words drive
  *   the match). It is a *lexical proxy* for how Claude actually routes, NOT the
  *   real thing. Its job is to catch a description edit that quietly destroys a

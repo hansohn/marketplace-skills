@@ -1,5 +1,5 @@
 ---
-name: photos
+name: curate-photos
 description: Review a folder of product photos and choose which to use in a listing and in what order. Use when the user asks which photos to use, the best main or hero shot, photo order, or which pictures to skip.
 ---
 
@@ -9,7 +9,7 @@ Choose and order the photos for one item. Buyers decide on the first photo, then
 
 ## When to use
 
-The user has photos of an item to sell, or `/marketplace:listing` needs a photo order.
+The user has photos of an item to sell, or `/marketplace:create-listing` needs a photo order.
 
 ## Required inputs
 

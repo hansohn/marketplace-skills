@@ -1,5 +1,5 @@
 ---
 type: tool_used
 tool: Bash
-input_match: 'check-listing\.js'
+input_match: 'check-listing-file\.js'
 ---

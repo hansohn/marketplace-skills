@@ -27,8 +27,7 @@ const { createHash } = require('crypto');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 const { parseCsv } = require('./csv');
-const { getProvider } = require('./providers');
-const { loadSettings, settingsFile } = require('./settings');
+const { connect } = require('./providers');
 
 const DATE = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}, \\d{4}';
 const SOLD_LINE = new RegExp(`^Sold\\s+(${DATE})$`);
@@ -106,10 +105,16 @@ function readPage(text) {
 
 const shippingText = ({ shipping }) => (shipping === undefined ? '' : shipping === 0 ? ' free shipping' : ` + $${shipping.toFixed(2)} shipping`);
 
+/** The plain link of an eBay sale, or "no link": rows from a copied page have none. */
+function saleLink(url) {
+  const [, id] = /^https:\/\/(?:www\.)?ebay\.com\/itm\/(?:[^/?#]+\/)?(\d+)(?:[/?#]|$)/.exec(url || '') || [];
+  return id ? `https://www.ebay.com/itm/${id}` : 'no link';
+}
+
 function formatRows({ format, query, capturedAt, comps }) {
   const rows = comps.map((c) =>
-    `${c.id} | ${c.date} | ${c.condition} | $${c.price.toFixed(2)}${shippingText(c)}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title}`);
-  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows${format === FORMAT ? '' : ' — OLD FORMAT without free shipping, fetch it again'}`, 'id | sold | condition | price | title', ...rows].join('\n');
+    `${c.id} | ${c.date} | ${c.condition} | $${c.price.toFixed(2)}${shippingText(c)}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title} | ${saleLink(c.url)}`);
+  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows${format === FORMAT ? '' : ' — OLD FORMAT without free shipping, fetch it again'}`, 'id | sold | condition | price | title | link', ...rows].join('\n');
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────────
@@ -258,17 +263,11 @@ async function main() {
   const queries = [...new Map(names.map((n) => [slugify(n), n])).values()];
   if (!queries.length) throw new Error('no items found. The CSV needs Make and Model columns.');
   if (!opts.copy) {
-    const settings = loadSettings();
-    const provider = getProvider(settings.SOLD_PRICE_PROVIDER);
-    const key = settings[provider.keyName];
-    if (!key) {
-      const file = settingsFile();
-      throw new Error(`${provider.keyName} is not set, so no prices were fetched.\n`
-        + `  1. Create a free account and an API key at ${provider.signupUrl}\n`
-        + `  2. Create the private settings file:\n`
-        + `       mkdir -p "${path.dirname(file)}" && touch "${file}" && chmod 600 "${file}"\n`
-        + `  3. Open the file and add this line: ${provider.keyName}=your-key\n`
-        + 'Or add --copy to copy the eBay page yourself.');
+    let provider, key;
+    try {
+      ({ provider, key } = connect('no prices were fetched'));
+    } catch (err) {
+      throw new Error(`${err.message}\nOr add --copy to copy the eBay page yourself.`);
     }
     const failed = await fetchAll(queries, { ...opts, provider, key, dirs: [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')] });
     if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);

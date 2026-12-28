@@ -16,6 +16,7 @@ Pricing only. For a full listing use `/marketplace:create-listing`. Not for new 
 - **Item**: make, model and model number if known
 - **Condition**: New, Open Box, Used (Like New / Good / Fair) or For parts
 - **Known MSRP** (optional)
+- **Purpose** (optional): `sell`, the default, or `buy` when another skill checks someone else's asking price
 
 Ask for a missing item or condition. Offer options, per `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
 
@@ -72,7 +73,7 @@ Take a small, stated markdown for a defect the condition grade doesn't cover: "$
 
 ## Output format
 
-Return exactly these two blocks, each under its label.
+Return exactly these two blocks, each under its label. For the purpose `buy`, return Block 1, then the `JSON:` line that `price.js` printed, and nothing else. The skill that asked works out the offer. If there are no used comps, return Block 1 with the MSRP and the no-data warning, then `JSON: null`. Give no MSRP estimate as a used value.
 
 ### Block 1
 
@@ -90,12 +91,15 @@ Return exactly these two blocks, each under its label.
 
 | Date Sold | Description | Condition | Price | Shipping |
 |---|---|---|---|---|
+| {date} | [{title}]({link}) | | | |
 
 **Used range, without shipping:** ${min} – ${max} · **Median:** ${median} · **Q1–Q3:** ${q1} – ${q3}
 **Confidence:** {tier} — {N} used comps, {what was left out and why}
 ```
 
-Show up to 12 rows that set the range. For web prices, title the section "Web search" and link each source.
+Show up to 12 rows that set the range. Link each title with the link that `--show` prints. If it says "no link", leave the title plain: never make a link. For web prices, title the section "Web search", link each source, and write "sold" or "asking" next to each price.
+
+If you answer in chat and not in a listing file, show the 3 to 5 closest rows with their links.
 
 ### Block 2
 
@@ -116,5 +120,6 @@ Show up to 12 rows that set the range. For web prices, title the section "Web se
 
 - Every price traces to a saved file or a linked search result. None comes from memory.
 - The range, median, list and drop prices match the `price.js` output, apart from a stated defect markdown.
+- Each comp has its link, or has none because the script printed "no link".
 - The date shown is when the comps were collected.
 - You opened no eBay or Facebook page.

@@ -50,6 +50,7 @@ examples/local/
 # but defend against accidents
 comps/*.json
 comps/*.txt
+finds/
 *-Listing.md
 *-Listing.old.md
 Garage.csv

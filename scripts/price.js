@@ -27,15 +27,17 @@
 
 // Multiplicative condition adjustment applied to the list/drop percentiles. Baseline
 // is "good used," which is what most sold comps are. Keys are lowercased; CSV and eBay
-// condition strings both map here.
+// condition strings both map here, and so do Facebook's ("Used - Good").
 const CONDITION_FACTORS = {
   'new': 1.10, 'brand new': 1.10,
-  'like new': 1.05, 'used (like new)': 1.05, 'open box': 1.05, 'new other': 1.05, 'new other (see details)': 1.05,
+  'like new': 1.05, 'used (like new)': 1.05, 'used - like new': 1.05, 'open box': 1.05, 'new other': 1.05, 'new other (see details)': 1.05,
   'excellent': 1.05,
-  'good': 1.00, 'used (good)': 1.00, 'used': 1.00, 'pre-owned': 1.00,
-  'fair': 0.88, 'used (fair)': 0.88,
+  'good': 1.00, 'used (good)': 1.00, 'used - good': 1.00, 'used': 1.00, 'pre-owned': 1.00,
+  'fair': 0.88, 'acceptable': 0.88, 'used (fair)': 0.88, 'used - fair': 0.88,
   'for parts': 0.70, 'for parts or not working': 0.70, 'needs repair': 0.70, 'not working': 0.70,
 };
+
+const GRADES = ['Used (Like New)', 'Used (Good)', 'Used (Fair)', 'For parts'];
 
 const DEFAULT_LIST_PCT = 0.75; // robust "upper cluster" — the old skill's "top of range"
 const DEFAULT_DROP_PCT = 0.50; // median — the quick-sell midpoint
@@ -149,6 +151,7 @@ function analyze(rawPrices, opts = {}) {
     dropPct,
     list,
     drop,
+    dropByGrade: Object.fromEntries(GRADES.map((g) => [g, round(quantile(set, dropPct) * conditionFactor(g))])),
     listPercentile: Math.round(percentileRank(list, set) * 100),
     confidence,
     dispersion: round2(dispersion),
@@ -289,7 +292,7 @@ function main() {
   if (shipping.typical !== null && !shipping.mixed) console.log(`  The buyer pays shipping or picks up. For free shipping on eBay, add about $${round(shipping.typical)} to the final price.`);
   console.log('');
   console.log(`Confidence: ${r.confidence.toUpperCase()}  (${r.cleanedN} comps, dispersion ${r.dispersion})`);
-  console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
+  console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, dropByGrade: r.dropByGrade, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
 }
 
 module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, confidenceTier, analyze, selectComps, removeShipping, parseSale, CONDITION_FACTORS };

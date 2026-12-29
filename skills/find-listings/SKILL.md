@@ -1,6 +1,6 @@
 ---
 name: find-listings
-description: Search Facebook Marketplace near the user and eBay for a secondhand item to buy, and return a ranked shortlist with links. Use when the user wants to find, hunt for, look for or track down something used, asks what is available nearby or under a budget, or wants to compare several items that are for sale.
+description: Search Facebook Marketplace near the user and eBay for a secondhand item to buy, and return a ranked shortlist with links. Use when the user wants to find, hunt for, look for or track down something used, asks what is available nearby or under a budget, wants to compare several items that are for sale, or asks what is new since an earlier search.
 ---
 
 # Find Listings
@@ -24,7 +24,7 @@ If something is missing, ask once with options, as in `${CLAUDE_PLUGIN_ROOT}/ref
 
 ## Process
 
-Run each script as its own command. Never open a Facebook or eBay page yourself.
+Run each script as its own command, in the user's folder: don't `cd`, because saved files are found and written there. Never open a Facebook or eBay page yourself.
 
 ### 1. Search
 
@@ -34,6 +34,8 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --show <finds/search-....jso
 ```
 
 Use brand and model only. Each site uses one request of the user's monthly quota, and a saved search is free for a day. If there are few results, tell the user before you search again with a shorter name or a wider radius.
+
+**What is new?** If the user asks what changed since an earlier search, read its place, radius and budget with `--show` on the saved file in `finds/`. Run it again with those and `--refresh`, which uses a request for each site. The script marks listings "not seen before" or "down from $X", shipping included. "Not seen before" can be an old listing, so give its date. Without a "Compared with" line, there was no earlier search: say so.
 
 If a site fails, use the other one and say so. If no API key is set, pass on the printed steps, and offer to rank listings that the user pastes.
 
@@ -67,7 +69,7 @@ Keep that order and those numbers. It compares what the user pays, shipping incl
 
 ### 5. Offer the next step
 
-Show 5 items at most. Then name up to 2 unclear ones to open first, in the order of the search output: only those under the fair value for Used (Good), if it is known. Take a bid or a price without its shipping only if there is no other, and keep that label. Say how many more are unclear. A seller who doesn't know the model can ask too little, and the photos can show it. It can also be a cheaper product, so never call it a deal or give it a fair value.
+Show 5 items at most. Then name up to 2 unclear ones to open first, in the order of the search output: only those under the fair value for Used (Good), if it is known. Take a bid or a price without its shipping only if there is no other, and keep that label. Say how many more are unclear. A seller who doesn't know the model can ask too little, and the photos can show it. It can also be a cheaper product, so never call it a deal, and don't mention the fair value next to it, not even "under fair value".
 
 Then offer to run `/marketplace:evaluate-listing` on the ones that the user picks. It reads the description and photos, checks recalls and calculates an offer. Each one uses a request. Don't fetch details before the user picks.
 
@@ -82,6 +84,7 @@ Then offer to run `/marketplace:evaluate-listing` on the ones that the user pick
 |---|---|---|---|---|---|---|
 | 1 | [{title}]({url}) | $ | {$ under or over, or "not known"} | {stated, or "not stated"} | {place, "ships" or "pickup only"} | {date, or "not shown"} |
 
+**Since {date}:** {Only if the script compared. Each marked item that is left after step 2, also if it isn't in the table: [{title}]({url}), ${total}, not seen before or down from $X. Or: nothing new}
 **Fair value:** ${amount} for {grade}, confidence {tier}, from {N} comps. {Or: not known.}
 **Closest comps:** {3 at most: [{title}]({link}), ${price}, sold {date} or asking}
 **Unclear, worth opening:** [{title}]({url}), ${total}. {What the title leaves out.} {N} more not shown. {Leave this line out if there are none.}

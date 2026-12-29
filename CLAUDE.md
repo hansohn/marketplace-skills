@@ -43,7 +43,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **ebay-draft** — writes a Seller Hub draft upload (CSV) from a listing. The eBay MCP is an optional helper.
 - **find-listings** — searches Facebook near the user and eBay, and ranks a shortlist. See ADR 0016.
 - **evaluate-listing** — checks an item that someone else sells: price (`comps`, purpose `buy`),
-  condition (`condition-inspector`), recalls, then an offer from `offer.js`.
+  condition (`condition-inspector`), recalls, known faults of the model, then an offer from `offer.js`.
 
 ## Conventions
 
@@ -129,7 +129,7 @@ a sandbox. Run the cases before and after a change to a skill or an agent:
 
 ```bash
 env -u COMPSNIPER_API_KEY XDG_CONFIG_HOME=/nonexistent claude plugin eval . --model sonnet --scaffold --trust-plugin --no-publish \
-  --allow-tools Bash Write Edit
+  --allow-tools Bash Write Edit WebSearch
 ```
 
 `skills/create-listing/evals/` holds the older cases for the skill-creator plugin.

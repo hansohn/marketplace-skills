@@ -5,7 +5,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { fields, hasExtras, ebayCondition, parseSpecifics, parseArgs } = require('./listing-fields');
 
-const CSV = path.join(__dirname, '..', 'examples', 'garage', 'inventory.csv');
+const CSV = path.join(__dirname, '..', 'examples', 'selling', 'inventory.csv');
 const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, 'listing-fields.js'), ...args], { encoding: 'utf8' });
 
 test('extras phrases match whole words only', () => {

@@ -76,7 +76,7 @@ recommends an offer. You write to the seller and pay.
    /marketplace:evaluate-listing https://www.facebook.com/marketplace/item/<number>/
    ```
 
-See [`examples/garage/`](examples/garage/) for a sample CSV and its output.
+See [`examples/`](examples/) for sample output: a listing to sell an item, and a shortlist and an evaluation to buy one.
 
 ## Usage
 

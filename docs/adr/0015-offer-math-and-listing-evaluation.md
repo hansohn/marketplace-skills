@@ -34,6 +34,9 @@ difference are accepted more often.
 - **Recalls** come from the public CPSC API. The API
   matches exact text, so the script tries several spellings of the brand, and the product
   words alone. An empty result is reported as "none found".
+- **Known faults of the model** come from one web search, two at most, each with a link. They
+  give the buyer a question and a test. They change no number until there is evidence that this
+  item has the fault.
 - Vehicles and other titled items are out of scope.
 
 ## Consequences

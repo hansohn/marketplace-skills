@@ -1,0 +1,5 @@
+---
+schema_version: "1.1"
+name: ask-about-known-faults
+context:
+  scaffold_script: setup.sh

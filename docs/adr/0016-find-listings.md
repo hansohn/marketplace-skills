@@ -28,6 +28,9 @@ $181.85 shipping charge.
   brand, model or size can hide an item that is priced too low, or a cheaper product. The skill names two at most, without a
   fair value, and the user decides whether to spend a request.
 - **A saved search is used again for a day**, for each site, if the options are the same.
+- **A repeated search shows what changed.** The script compares the results with the
+  saved search for the same item. It marks listings that it did not see before, and lower totals
+  with shipping. It says when the options were different. Results vary between searches, so the file keeps every listing that it saw.
 - **No details are fetched until the user picks an item.** A search and a sold-price lookup
   use three requests. The free plan has 100 a month.
 - **Alerts stay with the sites.** The skill gives the filters, and the user saves the alert.

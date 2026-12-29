@@ -171,6 +171,7 @@ cat > finds/search-strider-12-sport-facebook.json <<EOF
    "id": "901",
    "url": "https://www.facebook.com/marketplace/item/901/",
    "title": "Strider 12 Sport balance bike blue",
+   "change": "down from \$45",
    "price": 35,
    "condition": "Used - Good",
    "status": "available",
@@ -258,6 +259,7 @@ cat > finds/search-strider-12-sport-facebook.json <<EOF
    "photos": []
   }
  ],
+ "comparedWith": { "date": "2026-12-20", "sameOptions": true },
  "capturedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
  "source": "CompSniper"
 }

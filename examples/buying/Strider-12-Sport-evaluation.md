@@ -3,50 +3,44 @@
   The sold prices and their links are real, from December 29, 2026.
 -->
 
-## Strider 12 Sport (red) — Negotiate
+## Strider 12 Sport (red) — Ask first
 
-At $60 the asking price is below the $72 fair value for a used bike in good condition. The offer script still leaves room to negotiate. I couldn't check the condition: the listing has no photos, only pasted text.
+The $60 ask is below the $72 fair value for a "Good" bike. But I have only the pasted text and no photos, so I can't check the condition. Ask for photos before you offer anything.
 
 | Asking | Fair value | Opening offer | Target | Maximum |
 |---|---|---|---|---|
-| $60 | $72 | $36 | $48 | $72 |
+| $60 | $72 (Used – Good, seller's grade) | $36 | $48 | $72 |
 
-The script's maximum ($72) is above the $60 ask, so you'd never need to pay it.
+The offer figures apply only if the photos match the listing. I used the seller's grade because I have no photos to judge it.
 
-**Price evidence:** 12 used comps, median $72.48, confidence high. The source is eBay sold listings captured Dec 29, 2026.
-- Five of the comps were free-shipping sales, so I lowered them by $24.48 to compare with a local pickup price.
-- I left out 7 comps: a $15 outlier, five 14/14X Sport models and one two-bike lot.
-- I used the "Good" grade because the seller says Good and I have no photos to support a different grade.
+**Price evidence:** 12 used comps, median $72.48, confidence high. Source: eBay sold listings, pulled Dec 29, 2026. Five sales had free shipping, so the script lowered those prices by the typical $24.48 shipping charge. I left out 7 rows: 14X and 14 Sport convertibles, a 2-bike lot, and a $15 listing that looks like parts.
 
 | Closest comps | Price | Sold or asking | Date | Condition |
 |---|---|---|---|---|
 | [Strider 12 Sport – Red](https://www.ebay.com/itm/327443367942) | $99.99, free shipping | Sold | Dec 28 | Pre-owned |
-| [Strider Sport 12" – Pink](https://www.ebay.com/itm/880162745051) | $99.44, free shipping | Sold | Dec 22 | Pre-owned |
+| [Strider 12 Sport – Pink](https://www.ebay.com/itm/336843486835) | $78.49, free shipping | Sold | Oct 16 | Pre-owned |
 | [Strider 12 Sport – Green](https://www.ebay.com/itm/117528842739) | $79.99 + $24.48 shipping | Sold | Dec 14 | Pre-owned |
-| [Strider 12 Sport – Green](https://www.ebay.com/itm/237066764882) | $70 + $16.73 shipping | Sold | Dec 5 | Pre-owned |
 | [Strider 12 Sport – Matte Gray](https://www.ebay.com/itm/860038882919) | $62.99 + $40.23 shipping | Sold | Nov 9 | Pre-owned |
+| [Strider 12 Sport – Blue](https://www.ebay.com/itm/198821567811) | $50.00 + $39.68 shipping | Sold | Nov 30 | Pre-owned |
 
-**Condition:** The only evidence is the seller's text: "Used - Good" and "small tear in the seat, cosmetic only". There are no photos, so I can't confirm the size of the tear or the state of the frame, wheels and handlebar.
-
-**Recalls:** None found for Strider 12 Sport. That search is not proof the bike is safe.
-
-**Known faults of this model:** None found. A web search turned up no pattern of mechanical failures. It only turned up assembly mistakes, which [Strider's own guide](https://striderbikes.com/blog/how-to-fix-and-avoid-the-most-common-assembly-mistakes-on-your-childs-strider-bike/) covers, and a deliberate lack of brakes, which [Strider explains](https://striderbikes.com/faq/).
-
-**Seller and payment:** The seller joined Facebook in 2015, which is a reassuring sign. They take cash or Venmo and want pickup near downtown. I see no scam signs, but note two things:
-- Venmo has no buyer protection when you pay for goods and services as a friend, so pay cash in person.
-- Meet in a public place.
+**Condition:** There are no photos. The seller's text says "Good", "rides great" and "small tear in the seat, cosmetic only". None of this is confirmed. The comps don't price in the seat tear.
+**Recalls:** None found for Strider 12 Sport. This is not proof the bike is safe.
+**Known faults of this model:** None found. A search turned up no model-specific faults, only assembly and clamp-tightness advice. I didn't open any pages, so I'm not linking any. Solid tires mean no flats. The bike has no hand brake by design.
+**Seller and payment:** The seller joined Facebook in 2015, which is a long history. Cash or Venmo was offered, and I saw no scam signs.
 
 **Message to send**
-> Hi! Is the Strider 12 Sport still available? Could you send a photo of the seat tear and a couple of the whole bike? I'd offer $36. Do the wheels spin freely, and does the seat and handlebar height adjust and stay put?
+> Hi! Is the Strider 12 Sport still available? Could you send a few photos, including the seat tear, the frame and the wheels? Also, do the handlebar and seat clamps hold their height when she rides, or do they slip? Thanks!
 
-If the seller counters, send me their price and I'll recalculate. The opening offer is $36, with a target around $48.
+If the photos match, offer $36, aim for $48 and don't go above $72. The $60 ask is already under fair value, so a $36 opener may be rejected. Send me the seller's reply and I'll rerun the numbers.
 
 **Check at pickup:**
-- Check the seat tear: confirm the foam isn't exposed or crumbling.
-- Spin both wheels and check that they turn freely and the tires are not cracked.
-- Look for a bent fork or frame and cracks near the welds.
-- Check that the seat post and handlebar clamps tighten and hold.
-- Check that the headset turns smoothly with no wobble.
-- Check that the bike is the 12 Sport, not the Classic: it has a padded seat and the model name on the frame.
+- Both wheels spin freely, with no wobble or cracks in the hubs.
+- The quick-release seat and handlebar clamps tighten and hold.
+- The frame and fork have no cracks, bends or heavy rust.
+- The seat tear is no bigger than described, and the foam is intact.
+- The grips and the seat post are intact. Ask if the footrest and the original hardware are included.
+- Look at the bike in daylight.
 
-**Pay:** Pay cash in person after inspecting the bike. Don't send a deposit before you've seen it.
+**Pay:** Pay in cash at pickup, after checking the bike. Never use wire, gift cards or cryptocurrency. Don't pay a deposit before you've seen it.
+
+Sources: [eBay sold listings, listed above]

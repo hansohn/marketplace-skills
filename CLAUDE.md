@@ -129,7 +129,7 @@ a sandbox. Run the cases before and after a change to a skill or an agent:
 
 ```bash
 env -u COMPSNIPER_API_KEY XDG_CONFIG_HOME=/nonexistent claude plugin eval . --model sonnet --scaffold --trust-plugin --no-publish \
-  --allow-tools Bash Write Edit WebSearch
+  --allow-tools Bash Write Edit WebSearch WebFetch
 ```
 
 `skills/create-listing/evals/` holds the older cases for the skill-creator plugin.

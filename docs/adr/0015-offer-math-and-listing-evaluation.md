@@ -23,6 +23,8 @@ difference are accepted more often.
   60% of the asking price at most.
 - **Two limits.** At 70% of the maximum or less, pay the asking price. If the opening offer
   would be under half of the asking price, skip the item or wait for a price drop.
+- **No photos, no offer yet.** If no photo shows the item, `offer.js --no-photos` says "ask first".
+  In 4 of 5 trial runs, the model suggested an offer when only its instructions said to ask.
 - **Shipping.** Sold prices exclude shipping (ADR 0014). For a shipped item, only the
   charge above the typical one counts against it. A price with free shipping includes that
   charge. For resale, all of the shipping counts.
@@ -34,7 +36,7 @@ difference are accepted more often.
 - **Recalls** come from the public CPSC API. The API
   matches exact text, so the script tries several spellings of the brand, and the product
   words alone. An empty result is reported as "none found".
-- **Known faults of the model** come from one web search, two at most, each with a link. They
+- **Known faults of the model** come from one web search, two at most, each with a link that opens. They
   give the buyer a question and a test. They change no number until there is evidence that this
   item has the fault.
 - Vehicles and other titled items are out of scope.

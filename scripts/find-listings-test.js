@@ -162,3 +162,56 @@ test('rank compares what the buyer pays, and puts incomplete prices last', () =>
   assert.throws(() => rank(list, ['1'], prices), /not in a saved search: 1/);
   assert.throws(() => rank(list, ['901'], null), /JSON line/);
 });
+
+test('a repeated search marks new listings and lower prices, and remembers earlier ones', () => inTemp(async (out) => {
+  let listings;
+  const getProvider = () => ({ key: 'k', provider: { name: 'Test', searchListings: async () => ({ listings }) } });
+  const search = async (list, o) => {
+    listings = list.map(([id, price, more]) => ({ id, site: 'facebook', title: `T${id}`, price, url: 'u', ...more }));
+    const [{ data }] = await searchAll('Bike', { ...options(out, getProvider), sites: ['facebook'], refresh: true, ...o });
+    return data;
+  };
+  const changes = (data) => Object.fromEntries(data.listings.map((l) => [l.id, l.change]));
+  const bid = { priceUnknown: 'auction, current bid' };
+
+  const first = await search([['1', 40], ['2', 50], ['3', 9, bid]]);
+  assert.deepStrictEqual([changes(first), first.comparedWith], [{ 1: undefined, 2: undefined, 3: undefined }, undefined]);
+  assert.doesNotMatch(formatSearch(first), /Compared/);
+
+  const second = await search([['1', 30], ['3', 5, bid], ['4', 20]]);
+  assert.deepStrictEqual(changes(second), { 1: 'down from $40', 3: undefined, 4: 'not seen before' });
+  assert.match(formatSearch(second), /Compared with \d{4}-\d\d-\d\d: 1 not seen before, 1 with a lower price\n/);
+  assert.match(formatSearch(second), /\$30 \| down from \$40 \| T1/);
+  assert.match(rank(second.listings, ['4'], { dropByGrade: { 'Used (Good)': 50 } }), /not seen before \| T4/);
+
+  const third = await search([['1', 35], ['2', 50], ['4', 20]]);
+  assert.deepStrictEqual(changes(third), { 1: undefined, 2: undefined, 4: undefined }, 'one that comes back is not new, and old marks go');
+
+  const other = await search([['1', 35], ['9', 100]], { maxPrice: undefined });
+  assert.deepStrictEqual(changes(other), { 1: undefined, 9: 'not seen before' });
+  assert.match(formatSearch(other), /which had another place, radius or budget: 1 not seen/);
+  const back = await search([['1', 35], ['2', 45]]);
+  assert.deepStrictEqual(changes(back), { 1: undefined, 2: 'down from $50' }, 'other options do not lose the history');
+}));
+
+test('a lower price counts shipping, and needs both totals to be complete', () => inTemp(async (out) => {
+  const runs = [[[60, 0], [50, 5], [40, 10], [39.5, 0]], [[40, 30], [50, 0], [30, undefined], [undefined, 0]], [[40, 30], [50, 0], [35, 10], [20, 0]]];
+  const seen = [];
+  for (const run of runs) {
+    const listings = run.map(([price, shipping], i) => ({ id: String(i), site: 'ebay', title: 'T', price, shipping, url: 'u' }));
+    const [{ data }] = await searchAll('Bike', { ...options(out, () => ({ key: 'k', provider: { searchListings: async () => ({ listings }) } })), sites: ['ebay'], refresh: true });
+    seen.push(data.listings.map((l) => l.change));
+  }
+  assert.deepStrictEqual(seen[1], [undefined, 'down from $55', undefined, undefined]);
+  assert.deepStrictEqual(seen[2], [undefined, undefined, 'down from $50', 'down from $39.5'], 'a total that was not known keeps the one before');
+}));
+
+test('a failed or damaged search does not break the comparison', () => inTemp(async (out) => {
+  const file = path.join(out, 'search-bike-facebook.json');
+  const one = { ...options(out, searcher([])), sites: ['facebook'], refresh: true };
+  await searchAll('Bike', one);
+  await assert.rejects(searchAll('Bike', { ...one, getProvider: searcher([], 'facebook') }), /no reply/);
+  assert.ok((await searchAll('Bike', one))[0].data.comparedWith, 'the last good search is still there');
+  fs.writeFileSync(file, '{');
+  assert.strictEqual((await searchAll('Bike', one))[0].data.comparedWith, undefined);
+}));

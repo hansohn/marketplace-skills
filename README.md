@@ -86,7 +86,7 @@ See [`examples/garage/`](examples/garage/) for a sample CSV and its output.
 | `/marketplace:comps <item>` | Prices an item from sold prices |
 | `/marketplace:curate-photos <folder>` | Orders a folder of photos and lists the ones to skip |
 | `/marketplace:ebay-draft` | Turns finished listings into a draft file that you upload in Seller Hub |
-| `/marketplace:find-listings <item> --near=<city>` | Finds used items for sale and ranks them by price against real sales |
+| `/marketplace:find-listings <item> --near=<city>` | Finds used items for sale and ranks them by price against real sales. Run it again to see what is new |
 | `/marketplace:evaluate-listing <link, text or screenshots>` | Checks an item you want to buy and recommends an offer |
 
 - **Many items:** pass a CSV. See the [columns](examples/README.md#csv-columns).

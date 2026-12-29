@@ -6,6 +6,8 @@ shows how to set the key.
 
 - Each item uses one search. The free plan has 100 a month.
 - Results are saved to `./comps/` and reused for 90 days.
+- If prices are saved under a similar name, a search for one item lists those files and fetches
+  nothing. Add `--refresh` to fetch anyway.
 - Only the item name is sent.
 - An environment variable with the same name wins over the settings file.
 - Do not keep the key in a listing folder or in this repo.

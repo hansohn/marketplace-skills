@@ -35,7 +35,7 @@ If there is no file, it is over 90 days old, or `--show` says OLD FORMAT, fetch 
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
 ```
 
-It gets used sales from the price service and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it finds nothing, try one shorter name.
+It gets used sales from the price service and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it lists saved prices with a similar name, use that file if it is the same model and size, else add `--refresh`. If it finds nothing, try one shorter name.
 
 If it fails, use the old file if there is one, and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. Give the reason in the report. When it says that no API key is set, pass on its setup steps. Never ask for the key or print it.
 

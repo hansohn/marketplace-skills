@@ -11,7 +11,8 @@
  * only when you are signed in. The script never requests an eBay page.
  *
  * Options: --out <dir>       default ./comps
- *          --refresh         fetch again even if the saved prices are under 90 days old
+ *          --refresh         fetch again even if the saved prices are under 90 days old, or if
+ *                            prices are saved under a similar name
  *          --copy            copy the page yourself
  *          --file <page.txt> read saved page text ("-" = stdin)
  *
@@ -175,6 +176,30 @@ function findSaved(query, dirs) {
   return found ? { file: found.file, old: Date.now() - found.at > MAX_AGE_DAYS * 864e5 } : null;
 }
 
+/**
+ * Fresh saved files whose name has all the words of this one, or the other way round, such as
+ * "Strider 12 Sport" and "Strider 12 Sport balance bike". Only the caller can tell whether they
+ * are the same model ("iPhone 13" and "iPhone 13 Pro" are not), so nothing reuses them silently.
+ */
+function findSimilar(query, dirs) {
+  const words = (s) => new Set(slugify(s).split('-'));
+  const mine = words(query);
+  return [...new Map(dirs.map((d) => [path.resolve(d), path.normalize(d)])).values()].flatMap((d) => {
+    let files = [];
+    try { files = fs.readdirSync(d).filter((f) => /\.(json|txt)$/.test(f)); } catch { /* no folder */ }
+    return files.flatMap((f) => {
+      const file = path.join(d, f);
+      try {
+        // A Product Research page is saved as plain text, so only its file name says what it is.
+        const name = f.endsWith('.txt') ? path.basename(f, '.txt') : JSON.parse(fs.readFileSync(file, 'utf8')).query;
+        const [few, many] = [mine, words(name)].sort((a, b) => a.size - b.size);
+        const saved = few.size > 1 && [...few].every((w) => many.has(w)) && findSaved(name, [d]);
+        return saved && !saved.old && saved.file === file ? [{ file, name }] : [];
+      } catch { return []; } // damaged, or saved without a name
+    });
+  });
+}
+
 /** A provider's sales → the saved rows. Rows without a title or price are dropped. */
 function toComps(sales) {
   return sales.filter((s) => s.title && s.price > 0).map(({ date, ...sale }, i) => ({
@@ -265,6 +290,12 @@ async function main() {
   if (!opts.copy) {
     const dirs = [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')];
     // Saved prices need no key.
+    const similar = isCsv || opts.refresh || findSaved(opts.target, dirs) ? [] : findSimilar(opts.target, dirs);
+    if (similar.length) {
+      console.log(`Nothing was fetched. Saved prices with a similar name:\n${similar.map((s) => `  ${s.file} (${s.name})`).join('\n')}`);
+      console.log('If one is the same model and size, use that file. If not, run this command again with --refresh.');
+      return;
+    }
     const allSaved = !opts.refresh && queries.every((q) => { const s = findSaved(q, dirs); return s && !s.old; });
     let provider, key;
     try {
@@ -291,7 +322,7 @@ async function main() {
   rl.close();
 }
 
-module.exports = { fetchAll, findSaved, toComps, parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
+module.exports = { fetchAll, findSaved, findSimilar, toComps, parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
 
 if (require.main === module) {
   main().catch((err) => {

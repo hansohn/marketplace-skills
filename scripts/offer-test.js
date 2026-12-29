@@ -1,7 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { maximum, plan, respond, parseArgs } = require('./offer');
+const { spawnSync } = require('node:child_process');
+const { maximum, plan, respond, decide, parseArgs } = require('./offer');
 
 test('a price near the value gets an offer that meets in the middle at the target', () => {
   const r = plan({ asking: 100, fair: 100 });
@@ -17,6 +18,21 @@ test('the maximum limits the target', () => {
 test('a price far below the value is worth paying', () => {
   assert.strictEqual(plan({ asking: 70, fair: 100 }).verdict, 'pay asking');
   assert.strictEqual(plan({ asking: 71, fair: 100 }).verdict, 'offer');
+});
+
+test('without photos the verdict is to ask first, unless the item is not worth it', () => {
+  const r = decide({ asking: 60, fair: 72, noPhotos: true });
+  assert.deepStrictEqual([r.verdict, r.then, r.opening, r.target, r.max], ['ask first', 'offer', 36, 48, 72]);
+  assert.strictEqual(decide({ asking: 40, fair: 72, noPhotos: true }).then, 'pay asking');
+  assert.strictEqual(decide({ asking: 100, fair: 50, noPhotos: true }).verdict, 'skip');
+  assert.strictEqual(decide({ asking: 60, fair: 72, offered: 36, counter: 50, noPhotos: true }).verdict, 'ask first');
+  assert.strictEqual(decide({ asking: 60, fair: 72, offered: 80, counter: 85, noPhotos: true }).verdict, 'stop');
+  assert.strictEqual(decide({ asking: 60, fair: 72, firm: true, noPhotos: true }).then, 'pay asking');
+  assert.strictEqual(decide({ asking: 60, fair: 72 }).verdict, 'offer');
+  const print = (...args) => spawnSync(process.execPath, [require.resolve('./offer'), ...args], { encoding: 'utf8' }).stdout;
+  assert.match(print('--asking', '60', '--fair', '72', '--no-photos'), /Verdict: ASK FIRST[\s\S]*Opening offer: \$36/);
+  assert.match(print('--asking', '40', '--fair', '72', '--no-photos'), /Verdict: ASK FIRST[\s\S]*Pay: \$40/);
+  assert.strictEqual(parseArgs(['--asking', '60', '--fair', '72', '--no-photos']).noPhotos, true);
 });
 
 test('a price far above the value is skipped, with the price to wait for', () => {

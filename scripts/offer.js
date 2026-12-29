@@ -6,6 +6,7 @@
  *   node offer.js --asking 85 --fair 65 --shipping 20 --typical-shipping 22   shipped item, 0 = free
  *   node offer.js --asking 85 --fair 65 --resale --profit 20 [--fees 9]       to sell again
  *   node offer.js --asking 85 --fair 65 --firm                                no offers accepted
+ *   node offer.js --asking 85 --fair 65 --no-photos                           no photo shows the item
  *   node offer.js --asking 85 --fair 65 --offered 50 --counter 75             the seller answered
  *
  * --fair is the "drop" value of price.js: the median sale, adjusted for condition, without shipping.
@@ -62,10 +63,17 @@ function respond(opts) {
   return { verdict: 'offer', max, next, final: next === max, why: next === max ? 'this is the maximum, so make it the last offer' : 'this is halfway between you' };
 }
 
+/** Without a photo of the item, a good price is a reason to ask, not to commit. */
+function decide(opts) {
+  const r = opts.counter === undefined ? plan(opts) : respond(opts);
+  if (!opts.noPhotos || ['skip', 'stop'].includes(r.verdict)) return r;
+  return { ...r, verdict: 'ask first', then: r.verdict, why: `no photo shows the item. Ask for photos and give no price yet. If they match the listing: ${r.verdict}, because ${r.why}` };
+}
+
 // ─── CLI ─────────────────────────────────────────────────────────────────────────
 
 const VALUES = { '--asking': 'asking', '--fair': 'fair', '--budget': 'budget', '--repairs': 'repairs', '--travel': 'travel', '--shipping': 'shipping', '--typical-shipping': 'typicalShipping', '--fees': 'fees', '--profit': 'profit', '--offered': 'offered', '--counter': 'counter' };
-const SWITCHES = { '--resale': 'resale', '--firm': 'firm' };
+const SWITCHES = { '--resale': 'resale', '--firm': 'firm', '--no-photos': 'noPhotos' };
 
 function parseArgs(argv) {
   const opts = {};
@@ -86,16 +94,17 @@ function parseArgs(argv) {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const r = opts.counter === undefined ? plan(opts) : respond(opts);
+  const r = decide(opts);
   console.log(`Verdict: ${r.verdict.toUpperCase()} — ${r.why}`);
   if (r.opening) console.log(`Opening offer: $${r.opening}\nTarget: $${r.target}`);
+  if ([r.verdict, r.then].includes('pay asking')) console.log(`Pay: $${opts.asking}`);
   if (r.next) console.log(`Next offer: $${r.next}${r.final ? ' (final)' : ''}`);
   if (r.max > 0) console.log(`Maximum: $${r.max}${opts.shipping ? `, plus $${opts.shipping} shipping` : ''}`);
   if (r.worthAnOfferAt) console.log(`Worth an offer if the price drops to about $${r.worthAnOfferAt}`);
   console.log(`JSON: ${JSON.stringify(r)}`);
 }
 
-module.exports = { maximum, plan, respond, parseArgs };
+module.exports = { maximum, plan, respond, decide, parseArgs };
 
 if (require.main === module) {
   try { main(); } catch (err) { console.error(`ERROR: ${err.message}`); process.exit(1); }

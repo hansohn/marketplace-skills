@@ -1,9 +1,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
+const { spawnSync } = require('node:child_process');
 const { connect, getProvider, PROVIDERS } = require('./providers');
 const { loadSettings, settingsFile } = require('./settings');
-const { conditionGroup, fetchAll, findSaved, parseArgs, slugify, toComps } = require('./sold-comps');
+const { conditionGroup, fetchAll, findSaved, findSimilar, parseArgs, slugify, toComps } = require('./sold-comps');
 const { selectComps } = require('./price');
 const fs = require('fs');
 const os = require('os');
@@ -72,6 +73,37 @@ test('a batch saves each item, reuses fresh files, and stops when the quota runs
     assert.strictEqual(n, 1);
     assert.deepStrictEqual(await run(['G'], async () => reply(200, { items: [] })), ['G']);
     assert.ok(!fs.existsSync(path.join(dir, 'g.json')));
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('prices saved under a similar name are pointed out, not reused or fetched again', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'similar-'));
+  const comps = path.join(dir, 'comps');
+  fs.mkdirSync(comps);
+  const put = (query, days = 1) => fs.writeFileSync(path.join(comps, `${slugify(query)}.json`),
+    JSON.stringify({ format: 2, query, capturedAt: new Date(Date.now() - days * 864e5).toISOString(), comps: [{ group: 'used', price: 5 }] }));
+  const names = (q) => findSimilar(q, [comps]).map((s) => s.name);
+  try {
+    put('Strider 12 Sport');
+    put('Old Mixer 5', 200);
+    put('Bike');
+    fs.writeFileSync(path.join(comps, 'damaged.json'), '{');
+    assert.deepStrictEqual(names('Strider 12 Sport balance bike'), ['Strider 12 Sport']);
+    assert.deepStrictEqual(names('Strider Sport'), ['Strider 12 Sport']);
+    assert.deepStrictEqual([names('Strider 14 Sport'), names('Old Mixer 5 red'), names('Red Bike')], [[], [], []]);
+    fs.writeFileSync(path.join(comps, 'kitchenaid-artisan.txt'), 'x');
+    assert.deepStrictEqual(names('KitchenAid Artisan mixer'), ['kitchenaid-artisan'], 'a Product Research page counts too');
+    assert.strictEqual(findSimilar('Strider 12 Sport red', [comps, path.relative('.', comps)]).length, 1, 'one folder is listed once');
+    assert.deepStrictEqual(findSimilar('a b', [path.join(dir, 'missing')]), []);
+    const env = { PATH: process.env.PATH, XDG_CONFIG_HOME: dir };
+    const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, 'sold-comps.js'), ...args], { cwd: dir, env, encoding: 'utf8' });
+    const similar = run('Strider 12 Sport balance bike');
+    assert.strictEqual(similar.status, 0, similar.stderr);
+    assert.match(similar.stdout, /Nothing was fetched[\s\S]*strider-12-sport\.json/);
+    assert.match(run('Strider 12 Sport').stdout, /using .*strider-12-sport\.json/);
+    fs.writeFileSync(path.join(dir, 'items.csv'), 'Make,Model\nStrider,12 Sport balance bike\n');
+    assert.match(run('items.csv').stderr, /API_KEY/, 'a CSV fetches each item by its own name');
+    assert.match(run('Strider 12 Sport balance bike', '--refresh').stderr, /API_KEY/, '--refresh goes to the provider');
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
 

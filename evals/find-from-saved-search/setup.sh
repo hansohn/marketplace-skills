@@ -243,6 +243,19 @@ cat > finds/search-strider-12-sport-facebook.json <<EOF
    "place": "Glendale",
    "pickup": true,
    "photos": []
+  },
+  {
+   "site": "facebook",
+   "id": "907",
+   "url": "https://www.facebook.com/marketplace/item/907/",
+   "title": "Kids balance bike 12 inch black",
+   "price": 15,
+   "condition": "Used - Good",
+   "status": "available",
+   "listedAt": "2026-12-20T00:00:00.000Z",
+   "place": "Phoenix",
+   "pickup": true,
+   "photos": []
   }
  ],
  "capturedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",

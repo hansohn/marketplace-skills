@@ -24,6 +24,9 @@ $181.85 shipping charge.
   condition that is missing or only "Pre-Owned" counts as Used (Good), and the output says so.
 - **The search area is a separate setting.** It is sent to CompSniper, so the user chooses
   how exact it is. It is never taken from the pickup location. It is not sent for eBay.
+- **Unclear listings are named, not ranked.** If the user named a model, a title without the
+  brand, model or size can hide an item that is priced too low, or a cheaper product. The skill names two at most, without a
+  fair value, and the user decides whether to spend a request.
 - **A saved search is used again for a day**, for each site, if the options are the same.
 - **No details are fetched until the user picks an item.** A search and a sold-price lookup
   use three requests. The free plan has 100 a month.

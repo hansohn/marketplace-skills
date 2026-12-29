@@ -55,6 +55,11 @@ finds/
 *-Listing.old.md
 Garage.csv
 StorageItems.csv
+# Files that a run adds to the examples
+examples/**/comps/
+examples/**/Photos/**
+!examples/**/Photos/*/
+!examples/**/Photos/*/README.txt
 
 # === User memory (defense in depth) ===
 # Memory lives in ~/.claude/projects/.../memory/ and should never be inside

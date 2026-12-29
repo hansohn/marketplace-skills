@@ -24,7 +24,7 @@ repo. Your results differ, because prices change and a model writes the text.
   **extras in the notes** (the UPPAbaby keeps *bassinet, rain shield, original box*, but leaves
   out standard parts such as *canopy, basket*).
 - **Fair value** is $70 in the shortlist and $72 in the evaluation. The same sales were used, but
-  the evaluation left out one $15 sale.
+  the evaluation left out one $15 sale by choice. That also changes the confidence.
 - **File names:** a real run writes `{ItemPrefix}-Listing.md`. `.gitignore` blocks that name, so that
   a personal listing is not committed by accident. The sample has another name for that reason.
 
@@ -42,8 +42,9 @@ repo. Your results differ, because prices change and a model writes the text.
 
 ## Your own files
 
-Git ignores photos, saved prices (`comps/`) and saved searches (`finds/`) under `examples/`. Put
-photos in `examples/selling/Photos/<item>/`. Any file name works. Without photos,
+Under `examples/`, Git ignores saved prices (`comps/`), saved searches (`finds/`) and files in
+`Photos/`. It does not ignore a photo or screenshot in another folder. Put photos in
+`examples/selling/Photos/<item>/`. Any file name works. Without photos,
 `create-listing` writes a list of photos to take.
 
 ## Try it

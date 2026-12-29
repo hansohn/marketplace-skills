@@ -1,31 +1,32 @@
-# Example fixture
+# Examples
 
-A self-contained sample so you can see what the plugin produces — and the fixture the
-behavioral evals point at (see `skills/create-listing/evals/evals.json`).
-
-## What's here
+Sample input and output for selling and buying. The behavior evals also use the selling
+sample (see `skills/create-listing/evals/evals.json`).
 
 ```
-examples/garage/
-├── inventory.csv                    # 2-row sample inventory (current column schema)
-├── Strider-12-Sport-generated.md    # generated output for row 1
-└── Photos/                          # bring your own images (see below)
+examples/
+├── selling/
+│   ├── inventory.csv                    # 2 items to sell, with every column
+│   ├── Strider-12-Sport-generated.md    # create-listing output for row 1
+│   └── Photos/                          # put your own photos here
+└── buying/
+    ├── Strider-12-Sport-shortlist.md    # find-listings output
+    ├── listing.txt                      # text copied from a listing
+    └── Strider-12-Sport-evaluation.md   # evaluate-listing output for listing.txt
 ```
 
-- **`inventory.csv`** demonstrates the full column schema, including the two features the
-  evals exercise: a **known-issue disclosure** (the Strider's seat puncture) and the
-  **includes filter** (the UPPAbaby keeps *bassinet / rain shield / original box* but drops
-  integral parts like *canopy / basket*).
-- **`Strider-12-Sport-generated.md`** is actual `/marketplace:create-listing` output, sanitized for
-  the repo: an example location (`Phoenix, AZ 85016`) and no personal data. Prices are a
-  snapshot from before saved sales recorded shipping, so it has no `Shipping` column. Your run uses the sold prices you save with `scripts/sold-comps.js`.
+The output files are real runs from December 29, 2026, with a comment added at the top
+and progress messages left out. The sold
+prices are real. The items for sale in `buying/` are made up, so that no seller's post is in this
+repo. Your results differ, because prices change and a model writes the text.
 
-> **Note on filenames.** These fixtures are deliberately *not* named `garage.csv` or
-> `{ItemPrefix}-Listing.md` — the repo's `.gitignore` defensively blocks those patterns so a
-> real personal CSV or listing can never be committed by accident. A live run still writes
-> the normal `{ItemPrefix}-Listing.md` (e.g. `Strider-Sport-Balance-Bike-Listing.md`) into
-> *your* working directory; only these committed samples carry the renamed, non-colliding
-> names.
+- **`inventory.csv`** has a **known issue** (the seat puncture on the Strider) and
+  **extras in the notes** (the UPPAbaby keeps *bassinet, rain shield, original box*, but leaves
+  out standard parts such as *canopy, basket*).
+- **Fair value** is $70 in the shortlist and $72 in the evaluation. The same sales were used, but
+  the evaluation left out one $15 sale.
+- **File names:** a real run writes `{ItemPrefix}-Listing.md`. `.gitignore` blocks that name, so that
+  a personal listing is not committed by accident. The sample has another name for that reason.
 
 ## CSV columns
 
@@ -39,16 +40,18 @@ examples/garage/
 | `MSRP`, `Asking`, `Platforms` | Optional. They replace the calculated or default value for the row |
 | `Expiration` | Optional. The expiration date of the product, shown in the listing |
 
-## Photos are not committed
+## Your own files
 
-Product photos are yours (and bulky), so none ship here. To run the photo-ordering step or
-the behavioral evals end-to-end, drop images into `examples/garage/Photos/<item>/`, named
-`{ItemPrefix}-NN.jpeg` — e.g. `examples/garage/Photos/Strider/Strider-12-SportBalanceBike-01.jpeg`.
-Without photos, the `curate-photos` skill emits a shot-list stand-in rather than inventing filenames,
-so the rest of the listing still generates.
+Git ignores photos, saved prices (`comps/`) and saved searches (`finds/`) under `examples/`. Put
+photos in `examples/selling/Photos/<item>/`. Any file name works. Without photos,
+`create-listing` writes a list of photos to take.
 
 ## Try it
 
 ```
-/marketplace:create-listing examples/garage/inventory.csv --platforms=fb --location="Phoenix, AZ 85016"
+/marketplace:create-listing examples/selling/inventory.csv --platforms=fb --location="Phoenix, AZ 85016"
+/marketplace:find-listings Strider 12 Sport --near=phoenix --max-price=80
+/marketplace:evaluate-listing examples/buying/listing.txt
 ```
+
+Each command can use CompSniper requests.

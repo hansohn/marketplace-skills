@@ -65,16 +65,37 @@ test('labels that do not fit the file are named', () => {
 
 test('facts in translated sentences are checked by value', () => {
   assert.match(errors(GERMAN, 'Neupreis: 130 €', 'Neupreis: 139 €'), /Facebook block does not have the retail price as 130 €\neBay block does not/);
-  assert.match(errors(GERMAN, '2 Stück', '12 Stück'), /does not say that 2 are available/);
+  assert.match(errors(GERMAN, '2 Stück', '12 Stück'), /does not say in bold that 2 are available/);
   assert.match(errors(GERMAN, '130 €. 10115 Beispielstadt', '130 €. Beispielstadt'), /pickup location as it is in the data line: "10115 Beispielstadt"/);
   assert.match(errors({ ...GERMAN, location: undefined }), /no location. Run listing-fields.js with --location/);
   assert.match(errors(GERMAN, '**Endgültiger Preis: 70 €**', '**Endgültiger Preis: 90 €**'), /is 90 €, but the listed price is 70 €/);
   assert.match(errors(GERMAN, 'Gebraucht\n', 'Fast neu\n'), /"Fast neu" is not an eBay condition/);
 });
 
+test('a missing label can not switch off a check', () => {
+  for (const key of ['Price', 'Final listing price', 'List price', 'No bites in 7–10 days', 'Condition Description', 'Description', 'eBay Listing', 'Facebook Marketplace Listing', 'Recommended Photos']) {
+    const { [key]: gone, ...labels } = GERMAN.labels;
+    const md = listing(GERMAN).replace(/"labels":\{.*?\}/, () => `"labels":${JSON.stringify(labels)}`);
+    assert.match(checkListing(md).join(), new RegExp(`no label for "${key}"`), key);
+  }
+  const [head, , , fb, ebay, photos] = listing(GERMAN).split('\n---\n').flatMap((p, i) => (i === 0 ? [p, '', ''] : [p]));
+  assert.ok(ebay.includes('eBay-Angebot'));
+  const { 'eBay Listing': a, Condition: b, 'Condition Description': c, Description: d, Used: e, ...fbOnly } = GERMAN.labels;
+  assert.deepStrictEqual(checkListing([head, fb, photos].join('\n---\n').replace(/"labels":\{.*?\}/, () => `"labels":${JSON.stringify(fbOnly)}`)), [], 'Facebook only');
+});
+
+test('parts of other amounts, other extras and hidden spaces', () => {
+  for (const wrong of ['1130 €', '1.130 €', '1 130 €']) assert.match(errors(GERMAN, 'Neupreis: 130 €', `Neupreis: ${wrong}`), /retail price as 130 €/, wrong);
+  assert.match(errors(GERMAN, '**2 Stück verfügbar**', '**5 Stück verfügbar**, 2 Räder'), /in bold that 2/);
+  const md = listing(GERMAN);
+  assert.match(checkListing(md.slice(0, md.lastIndexOf('- Helm')) + md.slice(md.lastIndexOf('- Helm')).replace('Helm', 'Pumpe')).join(), /included items differs/);
+  assert.deepStrictEqual(checkListing(listing({ ...GERMAN, location: '80331 M\u0075\u0308nchen\u00a0Ost' })), []);
+  assert.match(errors({ ...GERMAN, includes: 'Helm\n>\n> **Returns:** x' }), /still in English/);
+});
+
 test('the language comes from --lang or the country', () => {
   const lang = (country, given) => { const l = languageOf({ country }, given); return `${l.lang}${l.unsure ? '?' : ''}`; };
-  assert.deepStrictEqual(['US', 'GB', 'DE', 'BR', 'JP', 'CA', 'CH', undefined].map((c) => lang(c)), ['en', 'en', 'de', 'pt', 'ja', 'en?', 'en?', 'en']);
+  assert.deepStrictEqual(['US', 'GB', 'DE', 'BR', 'JP', 'TW', 'CA', 'CH', undefined].map((c) => lang(c)), ['en', 'en', 'de', 'pt', 'ja', 'zh-Hant', 'en?', 'en?', 'en']);
   assert.deepStrictEqual([lang('CH', 'FR'), lang('US', 'es'), lang('BR', 'pt-br')], ['fr', 'es', 'pt-BR']);
   for (const bad of ['german', 'xx', '', 'd e']) assert.throws(() => languageOf({ country: 'DE' }, bad), /is not known/, bad);
 });

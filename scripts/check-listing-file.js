@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { readListing } = require('./ebay-draft-csv');
-const { inEnglish, labelProblems, isEnglish } = require('./language');
+const { inEnglish, labelProblems, isEnglish, tidy } = require('./language');
 const { listingRegion, listingValues, LISTING_DATA, money, parseAmount, leadingAmount } = require('./regions');
 
 const FB_TITLE_MAX = 100;
@@ -52,7 +52,7 @@ function checkListing(file, photoFiles) {
     // Each country writes an address in its own way.
     if (translated) {
       add(!place, 'the data line has no location. Run listing-fields.js with --location, and copy LISTING_DATA again');
-      add(place && !fb.includes(place), `Facebook block does not have the pickup location as it is in the data line: "${place}"`);
+      add(place && !fb.includes(tidy(place)), `Facebook block does not have the pickup location as it is in the data line: "${place}"`);
     }
     const location = translated ? /(?:)/ : region.country === 'US' ? /\p{Lu}[\p{L}.' -]*, [A-Z]{2} \d{5}/u : /Local pickup only — [\p{L}\d]/u;
     add(!location.test(fb), 'Facebook block has no pickup location');
@@ -71,8 +71,10 @@ function checkListing(file, photoFiles) {
     // The sentence is free, but the facts in it are not.
     for (const [name, block] of [['Facebook', fb], ['eBay', ebay]]) {
       if (!block) continue;
-      add(retail && !block.includes(money(retail, region)), `${name} block does not have the retail price as ${retail && money(retail, region)}`);
-      add(quantity > 1 && !new RegExp(`(?<!\\d)${quantity}(?!\\d)`).test(block), `${name} block does not say that ${quantity} are available`);
+      // Not a part of another amount, such as 1130 €
+      const amount = retail && money(retail, region).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      add(retail && !new RegExp(`(?<!\\d|\\d[.,'’ ])${amount}(?!\\d|[.,]\\d)`).test(block), `${name} block does not have the retail price as ${retail && money(retail, region)}`);
+      add(quantity > 1 && !new RegExp(`^>.*\\*\\*[^*\\n]*(?<!\\d)${quantity}(?!\\d)[^*\\n]*\\*\\*`, 'm').test(block), `${name} block does not say in bold that ${quantity} are available`);
     }
   }
 

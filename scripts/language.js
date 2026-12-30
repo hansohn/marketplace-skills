@@ -24,7 +24,12 @@ function languageOf({ country }, given) {
     return { lang, name, unsure: false };
   }
   const unsure = SEVERAL.includes(country);
-  const lang = unsure || !country ? 'en' : new Intl.Locale(`und-${country}`).maximize().language;
+  let lang = 'en';
+  if (!unsure && country) {
+    const { language, script } = new Intl.Locale(`und-${country}`).maximize();
+    // Taiwan writes Chinese in another script than China.
+    lang = new Intl.Locale(language).maximize().script === script ? language : `${language}-${script}`;
+  }
   return { lang, name: nameOf(lang), unsure };
 }
 
@@ -60,6 +65,7 @@ function translate(markdown, quotes) {
     .replace(/^## (.+)$/gm, (all, name) => (heading(name) ? `## ${heading(name)}` : all))
     // French puts a space before the colon, and Japanese has its own colon.
     .replace(quotes ? /^((?:> ?)?\*\*)([^*\n:：]+)[:：] *(\*\*)? */gm : /^(\*\*)([^*\n:：]+)[:：] *(\*\*)? */gm, (all, start, name, end) => (field(name) ? `${start}${field(name)}:${end ? '** ' : ' '}` : all))
+    .replace(/^(.*\*\*) +$/gm, '$1')
     .replace(/^\| *([^|\n]+?) *(?=\|)/gm, (all, name) => (row(name) ? `| ${row(name)} ` : all))
     .replace(/^(\*\*Condition:\*\* )(.+)$/gm, (all, start, name) => (condition(name) ? start + condition(name) : all));
   return { text, found, labels };
@@ -69,19 +75,28 @@ function translate(markdown, quotes) {
 const inEnglish = (markdown, { quotes = false } = {}) => (listingValues(markdown).labels ? translate(markdown, quotes).text : markdown);
 
 /** Text of the template that must not stay in a translated file. */
-const LEFTOVER = /Listing & Pricing Analysis|Item Details|Condition Notes|Pricing (?:Analysis|Recommendation)|Recommended Price|Date Sold|Used range|Retails new for|Local pickup (?:only|available)|Item Specifics|Year Manufactured|Known issues|price is per unit|Research conducted|\*\*Skip:/;
+const LEFTOVER = /Listing & Pricing Analysis|Item Details|Condition Notes|Pricing (?:Analysis|Recommendation)|Recommended Price|Date Sold|Used range|Retails new for|Local pickup (?:only|available)|Item Specifics|Year Manufactured|Known issues|price is per unit|Research conducted|No returns|calculated at checkout|\*\*(?:Skip|Features|Includes|Returns|Shipping & Pickup)\b/;
 
 /** What is wrong with the labels of a translated file. */
 function labelProblems(markdown) {
   const { lang, labels } = listingValues(markdown);
   if (isEnglish(lang) && !labels) return [];
   if (!labels) return ['the data line has no labels. Copy LISTING_DATA from listing-fields.js again'];
-  const { found } = translate(markdown, true);
+  const { found, text } = translate(markdown, true);
   const errors = [];
+  // Without its label, a value is not checked, or is missing in the eBay draft.
+  const has = (re) => re.test(text);
+  const needed = [
+    'Title', 'Price', 'Recommended Photos', 'Final listing price',
+    ...(has(/^## .*Facebook/im) ? [HEADINGS[0]] : []),
+    ...(has(/^## .*eBay/im) || labels[HEADINGS[1]] ? [HEADINGS[1], 'Condition', 'Condition Description', 'Description'] : []),
+    ...(has(/^\|[^|\n]+\| *\*\*[^|\n]*\d.*\n\|[^|\n]+\| *\*\*[^|\n]*\d/m) ? ROWS : []),
+  ];
+  for (const key of needed) if (!(key in labels)) errors.push(`the data line has no label for "${key}". Add it as it is in the file`);
   for (const [key, text] of Object.entries(labels)) {
     if (!KNOWN.includes(key)) errors.push(`the data line has the label "${key}", which is not known. Keep the English names of LISTING_DATA`);
     else if (typeof text !== 'string' || /^[…. ]*$/.test(text)) errors.push(`the label "${key}" in the data line is not filled in. Write its translation, or remove it if the listing has no such part`);
-    else if (!found.has(key)) errors.push(`"${text}", the label for "${key}" in the data line, is not in the file as a label. Make both the same, or remove it from the data line if the listing has no such part`);
+    else if (!found.has(key)) errors.push(`"${text}", the label for "${key}" in the data line, is not in the file as a label. Make both the same`);
   }
   for (const group of [HEADINGS, FIELDS, ROWS]) {
     const texts = group.filter((k) => typeof labels[k] === 'string').map((k) => tidy(labels[k])).filter((t) => t !== '…');
@@ -93,4 +108,4 @@ function labelProblems(markdown) {
   return errors;
 }
 
-module.exports = { languageOf, isEnglish, emptyLabels, inEnglish, labelProblems };
+module.exports = { tidy, languageOf, isEnglish, emptyLabels, inEnglish, labelProblems };

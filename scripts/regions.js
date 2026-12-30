@@ -162,7 +162,7 @@ function listingValues(markdown) {
   if (!json) return {};
   try { return JSON.parse(json); } catch { throw new Error('the "<!-- marketplace" line in the listing file is damaged. Copy LISTING_DATA from listing-fields.js again'); }
 }
-const listingRegion = (markdown) => savedRegion(listingValues(markdown));
+const listingRegion = (markdown) => (LISTING_DATA.test(markdown) ? regionOf(listingValues(markdown)) : savedRegion());
 
 /** The eBay item number and site in a link, or null. Only real eBay sites count. */
 function ebayItem(link) {

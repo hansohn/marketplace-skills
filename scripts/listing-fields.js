@@ -20,7 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parseCsv } = require('./csv');
-const { findSaved, conditionGroup } = require('./sold-comps');
+const { findSaved } = require('./sold-comps');
 const { languageOf, isEnglish, emptyLabels } = require('./language');
 const { regionOf, savedRegion, needCountry, describe, money, parseAmount, listingData } = require('./regions');
 
@@ -37,17 +37,28 @@ const EBAY_CONDITION = [
   [/^(brand )?new\b|\bunused\b|never used/, 'New'],
   [/manufacturer refurbished/, 'Manufacturer refurbished'],
   [/refurbished/, 'Seller refurbished'],
-  [/used|pre-owned|like new|excellent|good|fair|acceptable|bon état|buen estado|buon[eo] (stato|condizioni)|guter zustand/, 'Used'],
+  [/used|pre-owned|like new|excellent|good|fair|acceptable/, 'Used'],
 ];
 
 const hasExtras = (notes) =>
   /\s\+\s|\+\w/.test(notes) || EXTRAS.some((p) => new RegExp(`\\b${p}\\b`, 'i').test(notes));
 
-function ebayCondition(condition) {
-  const text = condition.trim().toLowerCase();
-  // Not in English: "Neu: Sonstige", "Gebraucht"
-  const other = { parts: 'For parts or not working', used: 'Used', new: /sonstig|autre|altro|otro/.test(text) ? 'New other (see details)' : 'New' };
-  return EBAY_CONDITION.find(([re]) => re.test(text))?.[1] || other[conditionGroup(text)] || '';
+/**
+ * Whole names only, in German, French, Italian and Spanish. "Fast neu" is not new, and
+ * "guter Zustand, aber defekt" does not work, so anything else is for Claude or the user to decide.
+ */
+const GRADE = "wie neu|neuwertig|comme neuf|come nuovo|como nuevo|(?:sehr )?guter zustand|(?:sehr )?gut|akzeptabel|(?:très )?bon état|état correct|ottimo stato|buon[eo] (?:stato|condizioni)|accettabile|(?:muy )?buen estado|aceptable";
+const FOREIGN_CONDITION = [
+  [/^(als ersatzteil ?\/ ?defekt|defekt|pour pièces détachées(?: ou ne fonctionne pas)?|per parti di ricambio(?: o non funzionante)?|para (?:piezas|desguace)(?: o no funciona)?)$/, 'For parts or not working'],
+  [/^(neu|neuf|nuovo|nuevo)[ :(]+(sonstige|autre|altro|otro)[^,;]*$/, 'New other (see details)'],
+  [/^(neu|neuf|nuovo|nuevo)$/, 'New'],
+  [/^(generalüberholt|reconditionné|ricondizionato|reacondicionado)$/, 'Seller refurbished'],
+  [new RegExp(`^(?:(?:gebraucht|(?:d['’])?occasion|usato|usado|de segunda mano)(?:[ ,:(–-]+(?:${GRADE})\\)?)?|${GRADE})$`), 'Used'],
+];
+
+function ebayCondition(condition, translated = false) {
+  const text = condition.normalize('NFC').trim().toLowerCase();
+  return [...EBAY_CONDITION, ...(translated ? FOREIGN_CONDITION : [])].find(([re]) => re.test(text))?.[1] || '';
 }
 
 /** "129.99", "$1,299" → a number. Empty → null. Anything else throws. */
@@ -67,8 +78,8 @@ function parseSpecifics(text) {
   });
 }
 
-function itemPrefix({ Make = '', Model = '' }) {
-  return `${Make} ${Model}`.trim().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+function itemPrefix({ Make = '', Model = '' }, translated = false) {
+  return `${Make} ${Model}`.trim().normalize('NFC').replace(translated ? /[^\p{L}\p{M}\p{N}]+/gu : /[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
 function fields(item, { msrp, list, region = savedRegion(), lang, location } = {}) {
@@ -81,7 +92,7 @@ function fields(item, { msrp, list, region = savedRegion(), lang, location } = {
 
   const language = languageOf(region, lang);
   const translated = !isEnglish(language.lang);
-  const condition = ebayCondition(item.Condition || '');
+  const condition = ebayCondition(item.Condition || '', translated);
 
   const table = [
     ...['Year', 'Make', 'Model', 'Model Number', 'Color', 'Condition'].map((k) => [k, item[k]]),
@@ -94,14 +105,14 @@ function fields(item, { msrp, list, region = savedRegion(), lang, location } = {
     ...(language.unsure && { LANGUAGE: `not set, and people in ${region.name} sell in several. Take the one that the user writes in if it is one of them, else ask. Then run this again with --lang` }),
     ...(translated && { LANGUAGE: `${language.name}. Write the whole file in it, as in references/translation.md` }),
     ITEM_TITLE: `${item.Make || ''} ${item.Model || ''}`.trim(),
-    ITEM_PREFIX: itemPrefix(item),
+    ITEM_PREFIX: itemPrefix(item, translated),
     LISTING_DATA: listingData(region, translated ? {
       lang: language.lang, ...(location && { location }), ...(retail !== null && { retail }), ...(quantity > 1 && { quantity }), labels: emptyLabels(condition),
     } : {}),
     FINAL_PRICE: final === null ? '' : money(final, region),
     PRICE_SOURCE: final === null ? '' : asking !== null ? 'Asking column (overrides comps)' : 'comps',
     EXTRAS_IN_NOTES: hasExtras(notes) ? 'yes' : translated && notes ? 'decide from the notes' : 'no',
-    EBAY_CONDITION: condition || (translated && item.Condition ? 'not known. Run this again with --set \'Condition=...\' and New, Open Box, Used (Good) or For parts, so that the labels include it' : ''),
+    EBAY_CONDITION: condition || (translated ? 'not known. Run this again with --set \'Condition=...\' and the one that fits: New, Open Box, Seller refurbished, Used (Good) or For parts. The labels then include it' : ''),
     RETAIL_CALLOUT: retail === null ? '' : `Retails new for ${money(retail, region)}. `,
     RETAIL_CALLOUT_BLOCK: retail === null ? '' : `> Retails new for ${money(retail, region)}.\n>\n`,
     AVAILABILITY_NOTE: quantity > 1 ? `> **${quantity} available** — price is per unit.\n>\n` : '',

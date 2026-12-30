@@ -76,9 +76,18 @@ test('another currency is written as in its country, and named for the other scr
 });
 
 test('conditions and names in other languages', () => {
-  assert.deepStrictEqual(['Gebraucht', 'Neu', 'Neu: Sonstige', 'Défectueux, pour pièces', 'Usato', 'Bon état'].map(ebayCondition), ['Used', 'New', 'New other (see details)', 'For parts or not working', 'Used', 'Used']);
+  const names = {
+    Used: ['Gebraucht', 'Gebraucht - gut', 'Gebraucht (sehr gut)', 'wie neu', 'Usato', 'Bon état', "D'occasion, bon état", 'Como nuevo'],
+    New: ['Neu', 'Neuf', 'Nuovo'], 'New other (see details)': ['Neu: Sonstige', 'Neuf (autre)'], 'Seller refurbished': ['Generalüberholt', 'Reconditionné'],
+    'For parts or not working': ['Als Ersatzteil / defekt', 'Pour pièces détachées', 'Defekt'],
+    '': ['fast neu', 'quasi neuf', 'casi nuevo', 'Guter Zustand, aber defekt', 'Buen estado, no funciona', 'Bon état, vendu pour pièces', 'Gebraucht, keine Defekte', '中古'],
+  };
+  for (const [to, all] of Object.entries(names)) for (const from of all) assert.strictEqual(ebayCondition(from, true), to, from);
+  for (const english of ['Works, needs new battery', 'Almost new', 'Nearly new', 'Renewed', 'Missing parts', 'All parts included', 'Neu']) assert.strictEqual(ebayCondition(english), '', english);
   assert.match(fields({ Condition: '中古' }, { region: regionOf({ country: 'JP' }) }).EBAY_CONDITION, /not known. Run this again/);
   const f = (Make, Notes) => fields({ Make, Notes }, { region: regionOf({ country: 'DE' }) });
+  assert.match(f('A').EBAY_CONDITION, /not known. Run this again/, 'the labels need it');
   assert.strictEqual(f('Gemütlich Stühle').ITEM_PREFIX, 'Gemütlich-Stühle');
+  assert.strictEqual(fields({ Make: 'Björn', Model: 'X' }).ITEM_PREFIX, 'Bj-rn-X', 'US file names stay');
   assert.deepStrictEqual([f('A', 'mit Helm').EXTRAS_IN_NOTES, f('A').EXTRAS_IN_NOTES], ['decide from the notes', 'no'], 'the word list is English');
 });

@@ -1,6 +1,6 @@
 # Examples
 
-Sample input and output for selling and buying. The behavior evals also use the selling
+Sample input and output for buying and selling. The behavior evals also use the selling
 sample (see `skills/create-listing/evals/evals.json`).
 
 ```

@@ -1,6 +1,6 @@
 {
   "name": "marketplace-skills",
-  "description": "Claude Code plugin for selling and buying secondhand items.",
+  "description": "Claude Code plugin for buying and selling secondhand items.",
   "owner": {
     "name": "Ryan Hansohn"
   },

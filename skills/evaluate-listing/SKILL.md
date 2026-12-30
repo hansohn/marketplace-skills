@@ -5,8 +5,6 @@ description: Help a buyer check someone else's listing before they buy - is the 
 
 # Evaluate a Listing
 
-Tell the user whether to buy one used item, and what to offer.
-
 `/marketplace:evaluate-listing <listing link | saved listing | pasted text | screenshot files> [--budget=80] [--resale] [--country=GB]`
 
 ## When to use
@@ -38,11 +36,11 @@ A new link uses one request of the monthly quota. If it fails, give the reason a
 
 **Stop here** if the item is sold, or has a title (car, motorcycle, trailer, boat): this skill doesn't cover those.
 
-Find the exact make, model and size **before** you search prices. Look for a model plate or label: make small copies with `node ${CLAUDE_PLUGIN_ROOT}/scripts/thumbs.js <folder>`, then `Read` the original that shows it. A plate beats the title and the user: if they differ, say so. If several models with different prices fit, ask the user or the seller.
+Find the exact make, model and size **before** you search prices. For a model plate or label, make small copies with `node ${CLAUDE_PLUGIN_ROOT}/scripts/thumbs.js <folder>`, then `Read` the original that shows it. A plate beats the title and the user: if they differ, say so. If several models with different prices fit, ask the user or the seller.
 
 ### 2. Get the evidence
 
-Save sold prices first, and follow what the script prints. Leave the pricing to comps-researcher.
+Save sold prices first. If it lists files with a similar name, do what it prints. Leave the pricing to comps-researcher.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--country GB]
@@ -62,13 +60,13 @@ Meanwhile check recalls:
 node ${CLAUDE_PLUGIN_ROOT}/scripts/recalls.js "<brand>" "<product words>"
 ```
 
-Outside the US, also follow `${CLAUDE_PLUGIN_ROOT}/references/recalls.md`. A match needs the same model, serial number and dates. Look at the results under another name too, and pass on any other site that it names.
+Outside the US, also follow `${CLAUDE_PLUGIN_ROOT}/references/recalls.md`. A match needs the same model, serial number and dates. Look at the results under another name too. For a child car seat in the US, name nhtsa.gov/recalls.
 
 If you can't start agents, run the `comps` skill with purpose `buy`, and follow `${CLAUDE_PLUGIN_ROOT}/references/condition-inspection.md` yourself. Do the same for images that are only in the chat.
 
 ### 3. Look up known faults
 
-Search the web once: `<make model> common problems`. Then always open the best result with WebFetch, also when the search shows no faults: a snippet is not a source. If it doesn't open, try the next one, three at most. Keep up to two faults that a question or a test can show, each named for this model on an opened page by a repair guide, the maker or several owners. "None found" needs a link to a page that you opened. Write "sources could not be opened" only if WebFetch failed on each page you tried.
+Search the web once: `<make model> common problems`. Then always open the best result with WebFetch, also when the search shows no faults: a snippet is not a source. If it doesn't open, open the next one, until one opens or three failed. Keep up to two faults that a question or a test can show, each named for this model on an opened page by a repair guide, the maker or several owners. "None found" needs a link to a page that you opened. Write "sources could not be opened" only after three failed.
 
 A known fault is about the model, not this item. It changes no grade, repair cost or verdict until a photo, the seller or a test confirms it.
 
@@ -80,10 +78,10 @@ Take `--fair` from `dropByGrade` in the `JSON:` line, for the grade that the evi
 node ${CLAUDE_PLUGIN_ROOT}/scripts/offer.js --asking 85 --fair 65 [--budget 80] [--travel 5] [--no-photos] [--country GB]
 ```
 
-If the listing and the fair value have different currencies, give no offer and say so. Copy the currency as printed: `$` stands for it below.
+All amounts must be in one currency. If the listing and the fair value differ, give no offer and say so. Copy the currency as printed: `$` stands for it below.
 
-- **No photo shows this item**: add `--no-photos`. If the listing can have photos that you don't have (pasted text, a failed download), ask for screenshots in the report, before anything else.
-- **Shipped, no offers accepted, resale, a repair, or the seller answered**: first read `${CLAUDE_PLUGIN_ROOT}/references/offer-cases.md`.
+- **No photo shows this item**: add `--no-photos`. If the listing can have photos that you don't have (pasted text, a failed download), make screenshots the first request in the report.
+- **Shipped, no offers accepted, resale, a confirmed fault that the grade doesn't cover, or the seller answered**: first read `${CLAUDE_PLUGIN_ROOT}/references/offer-cases.md`.
 
 Use the numbers as printed, and give no other offer amount. **`JSON: null`, or an auction or unknown price:** give no offer, and say what is missing.
 
@@ -96,7 +94,7 @@ Use the numbers as printed, and give no other offer amount. **`JSON: null`, or a
 | **Negotiate** | `offer.js` says offer |
 | **Buy** | `offer.js` says pay asking |
 
-The first row that fits wins. For **Ask first**, tell the user which printed offer to make if the answers are good. Strong scam signs: payment outside the marketplace before you see the item, or by wire, gift card or cryptocurrency, a deposit before viewing, a refusal to show the item, or stock photos only. A very low price is a reason to check more, not proof.
+The first row that fits wins. For **Ask first**, tell the user which printed offer to make if the answers are good. Strong scam signs: payment outside the marketplace before you see the item, or by wire, gift card or cryptocurrency, a deposit before viewing, a refusal to show the item, or stock photos only. A very low price alone is no proof.
 
 ### 6. Report
 
@@ -137,7 +135,7 @@ Show the 3 to 5 comps most like the item, with the links from the comps report, 
 - Each amount matches the `price.js` or `offer.js` output.
 - Each comp has its link or "no link", none made up, and says sold or asking.
 - Each condition statement says if it comes from a photo or the seller's text.
-- Without a photo of the item, the verdict is Ask first or Skip.
+- Without a photo of the item, the verdict is Ask first or Skip. An Ask first message names no price.
 - Each known fault, and "none found", has a link that you opened.
 - The message claims nothing false. No recall search is called proof of safety.
 - You opened no eBay or Facebook page, and sent, offered and paid nothing.

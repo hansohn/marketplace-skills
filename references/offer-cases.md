@@ -1,6 +1,6 @@
 # Special cases for `offer.js`
 
-Used by `evaluate-listing`, step 4. Add these options to the command that you already have.
+Used by `evaluate-listing`, step 4. Change the command of step 4 as follows.
 
 ## The item or the deal
 
@@ -14,7 +14,7 @@ Used by `evaluate-listing`, step 4. Add these options to the command that you al
 
 ## The seller answered
 
-Run `offer.js` again and draft the reply:
+Run step 4 of the skill again, with `--fair` for the grade that the evidence supports now. Then draft the reply:
 
 - **Photos**: check them as in step 2 of the skill, and leave out `--no-photos`.
 - **A price after your offer**: add `--offered <last offer> --counter <their price>`.

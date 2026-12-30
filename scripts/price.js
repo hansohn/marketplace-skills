@@ -87,11 +87,16 @@ function percentileRank(value, sorted) {
   return (below + equal / 2) / sorted.length;
 }
 
+const conditionKey = (condition) => String(condition ?? '').trim().toLowerCase();
+
 /** Condition string → multiplicative factor (1.0 if unknown). */
-function conditionFactor(condition) {
-  if (!condition) return 1.0;
-  const key = String(condition).trim().toLowerCase();
-  return CONDITION_FACTORS[key] ?? 1.0;
+const conditionFactor = (condition) => CONDITION_FACTORS[conditionKey(condition)] ?? 1.0;
+
+/** A warning when a stated condition has no factor, else null. */
+function conditionWarning(condition) {
+  const key = conditionKey(condition);
+  if (!key || Object.hasOwn(CONDITION_FACTORS, key)) return null;
+  return `WARNING: the condition "${condition}" is not known, so it is priced as Used (Good). Use one of: New, Open Box, ${GRADES.join(', ')}.`;
 }
 
 /** Confidence tier from cleaned-comp count + dispersion; heterogeneity caps at medium. */
@@ -286,6 +291,8 @@ function main() {
   console.log(`${opts.web ? 'Web prices' : 'Sold comps'}: ${r.n} in${outliers ? '' : ' set'} → ${r.cleanedN} after Tukey filter${outliers}`);
   console.log(`Cleaned range: $${r.min} – $${r.max}   Q1 $${r.q1} · Median $${r.median} · Q3 $${r.q3}  (IQR $${r.iqr})`);
   console.log(`Condition factor: ×${r.conditionFactor}`);
+  const warning = conditionWarning(opts.condition);
+  if (warning) console.log(warning);
   console.log('');
   console.log(`  List price:  $${r.list}   (condition-adjusted P${Math.round(r.listPct * 100)}; sits at ~P${r.listPercentile} of comps)`);
   console.log(`  Drop price:  $${r.drop}   (condition-adjusted P${Math.round(r.dropPct * 100)} — no bites in 7–10 days)`);
@@ -295,7 +302,7 @@ function main() {
   console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, dropByGrade: r.dropByGrade, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
 }
 
-module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, confidenceTier, analyze, selectComps, removeShipping, parseSale, CONDITION_FACTORS };
+module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, conditionWarning, confidenceTier, analyze, selectComps, removeShipping, parseSale, CONDITION_FACTORS };
 
 if (require.main === module) {
   try {

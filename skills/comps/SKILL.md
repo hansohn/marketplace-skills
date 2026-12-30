@@ -65,7 +65,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" 74.99+0 50
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --web 60 75      # prices from web search
 ```
 
-Use its numbers as printed. It leaves out new items, and "best offer accepted" rows whose real price is unknown. The price is without shipping, so it fits local pickup and eBay with the buyer paying shipping. If the script says the result can include shipping, say so and leave "without shipping" out of the range label. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
+Use its numbers as printed. If it warns that the condition is not known, run it again with the listed grade that fits, or say that it was priced as Good. It leaves out new items, and "best offer accepted" rows whose real price is unknown. The price is without shipping, so it fits local pickup and eBay with the buyer paying shipping. If the script says the result can include shipping, say so and leave "without shipping" out of the range label. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
 
 Take a small, stated markdown for a defect the condition grade doesn't cover: "$72 baseline, −$7 for the seat puncture → **$65**".
 

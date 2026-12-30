@@ -47,6 +47,8 @@ incompatible variants, e.g. Strider Sport vs Pro vs Classic).
 | Fair | 0.88 |
 | For parts / Needs repair / Not working | 0.70 |
 
+Any other condition counts as Good, and the script prints a warning.
+
 ## Two rules the number can't capture
 
 - **One price for both platforms.** The price is without shipping: a Facebook buyer picks

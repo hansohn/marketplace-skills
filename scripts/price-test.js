@@ -173,6 +173,15 @@ test('the JSON line has what the buying skills need', () => {
   assert.deepStrictEqual(json.dropByGrade, { 'Used (Like New)': 53, 'Used (Good)': 50, 'Used (Fair)': 44, 'For parts': 35 });
 });
 
+test('a condition without a factor is priced as good, with a warning', () => {
+  const { conditionWarning } = require('./price.js');
+  const run = (condition) => require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), '--condition', condition, '40', '50', '60'], { encoding: 'utf8' }).stdout;
+  assert.match(run('Used (Excellent)'), /Condition factor: ×1\nWARNING: the condition "Used \(Excellent\)" is not known, so it is priced as Used \(Good\)/);
+  assert.doesNotMatch(run('Used (Fair)'), /WARNING/);
+  assert.deepStrictEqual([undefined, '', 'pre-owned', 'New', 'Open Box', 'Used (Like New)', 'For parts'].map(conditionWarning), Array(7).fill(null));
+  assert.match(conditionWarning('constructor'), /not known/);
+});
+
 test('Facebook condition names count the same as the CSV names', () => {
   for (const grade of ['Like New', 'Good', 'Fair']) assert.strictEqual(conditionFactor(`Used - ${grade}`), conditionFactor(`Used (${grade})`));
 });

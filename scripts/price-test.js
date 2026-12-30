@@ -179,7 +179,7 @@ test('a condition without a factor is priced as good, with a warning', () => {
   assert.match(run('Used (Excellent)'), /Condition factor: ×1\nWARNING: the condition "Used \(Excellent\)" is not known, so it is priced as Used \(Good\)/);
   assert.doesNotMatch(run('Used (Fair)'), /WARNING/);
   assert.deepStrictEqual([undefined, '', 'pre-owned', 'New', 'Open Box', 'Used (Like New)', 'For parts'].map(conditionWarning), Array(7).fill(null));
-  assert.match(conditionWarning('constructor'), /not known/);
+  assert.match(run('constructor'), /Condition factor: ×1\nWARNING/);
 });
 
 test('Facebook condition names count the same as the CSV names', () => {

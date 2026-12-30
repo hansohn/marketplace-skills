@@ -90,7 +90,7 @@ function percentileRank(value, sorted) {
 const conditionKey = (condition) => String(condition ?? '').trim().toLowerCase();
 
 /** Condition string → multiplicative factor (1.0 if unknown). */
-const conditionFactor = (condition) => CONDITION_FACTORS[conditionKey(condition)] ?? 1.0;
+const conditionFactor = (condition) => (Object.hasOwn(CONDITION_FACTORS, conditionKey(condition)) ? CONDITION_FACTORS[conditionKey(condition)] : 1.0);
 
 /** A warning when a stated condition has no factor, else null. */
 function conditionWarning(condition) {

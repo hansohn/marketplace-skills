@@ -73,8 +73,8 @@ function checkListing(file, photoFiles) {
       if (!block) continue;
       // Not a part of another amount, such as 1130 €
       const amount = retail && money(retail, region).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      add(retail && !new RegExp(`(?<!\\d|\\d[.,'’ ])${amount}(?!\\d|[.,]\\d)`).test(block), `${name} block does not have the retail price as ${retail && money(retail, region)}`);
-      add(quantity > 1 && !new RegExp(`^>.*\\*\\*[^*\\n]*(?<!\\d)${quantity}(?!\\d)[^*\\n]*\\*\\*`, 'm').test(block), `${name} block does not say in bold that ${quantity} are available`);
+      add(retail && !new RegExp(`(?<!\\d|\\d[.,'’]${/^\d{3}(?!\d)/.test(amount) ? '|(?<!\\d)\\d{1,3} ' : ''})${amount}(?!\\d|[.,]\\d)`).test(block), `${name} block does not have the retail price as ${retail && money(retail, region)}`);
+      add(quantity > 1 && ![...block.matchAll(/\*\*([^*\n]+)\*\*/g)].some(([, bold]) => new RegExp(`(?<!\\d)${quantity}(?!\\d)`).test(bold)), `${name} block does not say in bold that ${quantity} are available`);
     }
   }
 

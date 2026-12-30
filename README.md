@@ -97,7 +97,7 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 - **Buying:** vehicles and other items with an ownership title are not covered. Your distance limit applies to Facebook only, so eBay results can be anywhere in the country.
 - **Search cost:** each site uses one CompSniper request, and so does each listing link that you check. Sellers spell names differently ("Snap-on tool box", "Snapon toolbox"), so the plugin can also search Facebook for other spellings. Each one uses one more request.
 - **Other countries:** the plugin detects your country from your locations or time zone, and uses its currency, distance unit and eBay site. Each result names the country. To change it for one run, add `--country=GB`. Prices are never converted.
-- **Other languages:** a listing is in the language of your country, and a reply is in the language of the buyer. To change it, add `--lang=fr`. Reports are in the language that you write in. No native speaker has checked the wording, so read a listing before you post it.
+- **Other languages:** a listing is in the language of your country, and a reply is in the language of the buyer. To change it, add `--lang=fr`. Reports are in the language that you write in, but a short command with `--lang` can get its report in that language too. No native speaker has checked the wording, so read a listing before you post it.
 - **More options:** [sold prices](docs/sold-prices.md) and the [eBay MCP server](docs/ebay-mcp.md).
 
 > [!NOTE]

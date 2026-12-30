@@ -80,7 +80,7 @@ test('a missing label can not switch off a check', () => {
   }
   const [head, , , fb, ebay, photos] = listing(GERMAN).split('\n---\n').flatMap((p, i) => (i === 0 ? [p, '', ''] : [p]));
   assert.ok(ebay.includes('eBay-Angebot'));
-  const { 'eBay Listing': a, Condition: b, 'Condition Description': c, Description: d, Used: e, ...fbOnly } = GERMAN.labels;
+  const { 'eBay Listing': a, Condition: b, 'Condition Description': c, Description: d, ...fbOnly } = GERMAN.labels;
   assert.deepStrictEqual(checkListing([head, fb, photos].join('\n---\n').replace(/"labels":\{.*?\}/, () => `"labels":${JSON.stringify(fbOnly)}`)), [], 'Facebook only');
 });
 
@@ -91,6 +91,12 @@ test('parts of other amounts, other extras and hidden spaces', () => {
   assert.match(checkListing(md.slice(0, md.lastIndexOf('- Helm')) + md.slice(md.lastIndexOf('- Helm')).replace('Helm', 'Pumpe')).join(), /included items differs/);
   assert.deepStrictEqual(checkListing(listing({ ...GERMAN, location: '80331 M\u0075\u0308nchen\u00a0Ost' })), []);
   assert.match(errors({ ...GERMAN, includes: 'Helm\n>\n> **Returns:** x' }), /still in English/);
+});
+
+test('correct facts next to other numbers pass, and only bold text counts', () => {
+  assert.strictEqual(errors(GERMAN, 'Neupreis: 130 €', 'Neupreis 2024 130 €'), '');
+  assert.strictEqual(errors({ ...GERMAN, country: 'US', lang: 'es', retail: 'Strider 12 $130 nuevo.' }), '');
+  assert.match(errors(GERMAN, '**2 Stück verfügbar**', '**5 Stück verfügbar**, 2 Räder, **sofort**'), /in bold that 2/);
 });
 
 test('the language comes from --lang or the country', () => {

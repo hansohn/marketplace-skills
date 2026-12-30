@@ -103,7 +103,7 @@ function fields(item, { msrp, list, region = savedRegion(), lang, location } = {
 
   return {
     ...(language.unsure && { LANGUAGE: `not set, and people in ${region.name} sell in several. Take the one that the user writes in if it is one of them, else ask. Then run this again with --lang` }),
-    ...(translated && { LANGUAGE: `${language.name}. Write the whole file in it, as in references/translation.md` }),
+    ...(translated && { LANGUAGE: `${language.name}. Write the whole file in it, as in references/translation.md. Your report to the user is not part of the file: write it in the language of their request` }),
     ITEM_TITLE: `${item.Make || ''} ${item.Model || ''}`.trim(),
     ITEM_PREFIX: itemPrefix(item, translated),
     LISTING_DATA: listingData(region, translated ? {

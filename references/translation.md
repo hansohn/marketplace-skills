@@ -13,6 +13,9 @@ write it as a local seller would, not word for word.
 - **The eBay condition**: the name on that eBay site, for example `Gebraucht` for `Used`.
 - **Dates**: as people write them there.
 
+**Not the report in chat.** Write that in the language of the user's request: an English request for a Spanish
+listing gets a report in English.
+
 ## What stays as it is
 
 - Amounts, exactly as printed, and the place, exactly as in `location` of the data line: don't inflect it.
@@ -28,6 +31,7 @@ write it as a local seller would, not word for word.
   `##`, `**` or the colon: `"Price":"Preis"` for `**Preis:** 70 €`.
 - Remove only the labels of parts that this listing doesn't have: a platform that is not used, `Includes` without
   extras, or the price rows without price research.
+  The line with the final price is always there.
 - Use a label for one thing only, and use the same one on each platform.
 
 `check-listing-file.js` names each label that doesn't fit, and text that is still in English.

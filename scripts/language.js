@@ -83,6 +83,8 @@ function labelProblems(markdown) {
   if (isEnglish(lang) && !labels) return [];
   if (!labels) return ['the data line has no labels. Copy LISTING_DATA from listing-fields.js again'];
   const { found, text } = translate(markdown, true);
+  // Only the eBay block has the condition as a value of its own.
+  if (!labels[HEADINGS[1]]) CONDITIONS.forEach((c) => found.add(c));
   const errors = [];
   // Without its label, a value is not checked, or is missing in the eBay draft.
   const has = (re) => re.test(text);
@@ -92,7 +94,7 @@ function labelProblems(markdown) {
     ...(has(/^## .*eBay/im) || labels[HEADINGS[1]] ? [HEADINGS[1], 'Condition', 'Condition Description', 'Description'] : []),
     ...(has(/^\|[^|\n]+\| *\*\*[^|\n]*\d.*\n\|[^|\n]+\| *\*\*[^|\n]*\d/m) ? ROWS : []),
   ];
-  for (const key of needed) if (!(key in labels)) errors.push(`the data line has no label for "${key}". Add it as it is in the file`);
+  for (const key of needed) if (!(key in labels)) errors.push(`the data line has no label for "${key}". Add the label, and the line if the file has none`);
   for (const [key, text] of Object.entries(labels)) {
     if (!KNOWN.includes(key)) errors.push(`the data line has the label "${key}", which is not known. Keep the English names of LISTING_DATA`);
     else if (typeof text !== 'string' || /^[…. ]*$/.test(text)) errors.push(`the label "${key}" in the data line is not filled in. Write its translation, or remove it if the listing has no such part`);

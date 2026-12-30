@@ -37,7 +37,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
 
 It gets used sales from the price service and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it lists saved prices with a similar name, use that file if it is the same model and size, else add `--refresh`. If it finds nothing, try one shorter name.
 
-If it fails, use the old file if there is one, and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. Give the reason in the report. When it says that no API key is set, pass on its setup steps. Never ask for the key or print it.
+If it fails, use the old file if there is one, and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. A web price counts only if it is the price of one real listing or sale of this item, with a link. An opinion, an estimate or "they go for about $X", in a forum or a price guide, is not a price: never give it to `price.js` or show it in the table. Give the reason in the report. When it says that no API key is set, pass on its setup steps. Never ask for the key or print it.
 
 For rare or valuable items, a copied Product Research page (Seller Hub > Research) shows three years of sales. Never open eBay or Facebook pages yourself.
 
@@ -118,7 +118,7 @@ If you answer in chat and not in a listing file, show the 3 to 5 closest rows wi
 
 ## Verification
 
-- Every price traces to a saved file or a linked search result. None comes from memory.
+- Every price traces to a saved file or a linked listing or sale. No opinion or estimate is counted. None comes from memory.
 - The range, median, list and drop prices match the `price.js` output, apart from a stated defect markdown.
 - Each comp has its link, or has none because the script printed "no link".
 - The date shown is when the comps were collected.

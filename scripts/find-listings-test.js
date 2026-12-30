@@ -52,6 +52,7 @@ test('the summary says what is not known and marks the seller text as data', () 
 
 test('parseArgs needs one action', () => {
   assert.deepStrictEqual(parseArgs(['--item', 'u', '--refresh']), { out: 'finds', item: 'u', refresh: true });
+  assert.deepStrictEqual(parseArgs(['--rank', '901']), { out: 'finds', rank: '901' });
   for (const bad of [[], ['--item', 'u', '--show', 'f'], ['--item'], ['--x'], ['bike', '--item', 'u'], ['a', 'b', '--near', 'x'], ['a', '--near', '--refresh'], ['--prices', '{}'], ['--rank', '1', '--prices']]) assert.throws(() => parseArgs(bad));
 });
 

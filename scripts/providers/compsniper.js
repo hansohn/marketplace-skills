@@ -11,10 +11,20 @@ const API = 'https://api.compsniper.com/v1/';
 const RETRYABLE = ['rate_limited', 'server_error', 'upstream_blocked', 'upstream_unavailable', 'server_busy', 'item_details_unavailable', 'item_details_rate_limited'];
 const amount = (v) => (v !== null && v !== '' && Number(v) >= 0 ? Number(v) : undefined);
 
+/**
+ * Outside the US, eBay mixes in items from abroad, with their import shipping. They are not the local
+ * market. The service can't filter for Canada and Spain, and its itemLocation=domestic changed nothing.
+ */
+const SELLER_COUNTRY = { 'ebay.co.uk': 'GB', 'ebay.com.au': 'AU', 'ebay.de': 'DE', 'ebay.fr': 'FR', 'ebay.it': 'IT' };
+const sellersIn = (ebaySite) => (SELLER_COUNTRY[ebaySite] ? { sellerCountry: SELLER_COUNTRY[ebaySite] } : {});
+
+/** "Gebraucht | Privat" → "Gebraucht": some sites add the kind of seller. */
+const plainCondition = (text) => text?.split(' | ')[0];
+
 /** One API item → a sale. See index.js for the format. */
 function toSale(it) {
   const sale = {
-    date: it.endedAt, title: it.title, condition: it.condition || 'Used', // the search asks for used items only
+    date: it.endedAt, title: it.title, condition: plainCondition(it.condition) || 'Used', // the search asks for used items only
     price: amount(it.soldPrice), currency: it.soldCurrency || 'USD', url: it.url,
   };
   if (it.shippingType === 'free') sale.shipping = 0;
@@ -64,7 +74,7 @@ async function requestItems(path, params, key, io) {
 }
 
 async function fetchSold(query, key, { ebaySite = 'ebay.com', ...io } = {}) {
-  const { items, remaining } = await requestItems('scrape', { keyword: query, ebaySite, itemCondition: 'used', count: 240, bestOfferPrice: true }, key, io);
+  const { items, remaining } = await requestItems('scrape', { keyword: query, ebaySite, ...sellersIn(ebaySite), itemCondition: 'used', count: 240, bestOfferPrice: true }, key, io);
   return { sales: items.map(toSale), remaining };
 }
 
@@ -94,7 +104,7 @@ function fromEbay(it, ebaySite) {
     site: 'ebay', id: it.itemId, url: `https://www.${ebaySite}/itm/${it.itemId}`,
     title: it.title, price: amount(it.currentPrice ?? it.price), currency: it.currentCurrency || it.currency || 'USD',
     priceUnknown: /^auction/.test(it.buyingFormat) ? 'auction, current bid' : range ? 'price range' : undefined,
-    condition: it.condition, status: it.status === 'active' || it.listingType === 'active' ? 'available' : it.status,
+    condition: plainCondition(it.condition), status: it.status === 'active' || it.listingType === 'active' ? 'available' : it.status,
     listedAt: it.startDate,
     pickup: it.shippingType === 'pickup' || undefined, // other listings do not say whether pickup is possible
     shipping: it.shippingType === 'free' ? 0 : it.shippingType === 'paid' ? amount(it.shippingPrice) : undefined,
@@ -106,7 +116,7 @@ function fromEbay(it, ebaySite) {
 /** eBay replies give only the seller's country, so only Facebook can search near a place. */
 async function searchListings({ site, ebaySite = 'ebay.com', query, near, radiusMiles, radiusKm, maxPrice }, key, io) {
   if (site === 'ebay') {
-    const params = known({ keyword: query, ebaySite, sold: false, itemCondition: 'used', count: 60, maxPrice });
+    const params = known({ keyword: query, ebaySite, ...sellersIn(ebaySite), sold: false, itemCondition: 'used', count: 60, maxPrice });
     const { items, remaining } = await requestItems('scrape', params, key, io);
     return { listings: items.map((it) => fromEbay(it, ebaySite)), remaining };
   }

@@ -20,6 +20,9 @@ between countries, so a US price is wrong for a seller in Germany.
   country, such as the time zone UTC, the script stops and asks for it.
 - **Prices are never converted.** An exchange rate would hide that the markets differ. A price in
   another currency is shown, but not ranked or used as a comp.
+- **Only sellers in the country count, where the service can filter for them**: the UK, Germany, France,
+  Italy and Australia. In a live test, eBay UK also returned sales with £50 to £90 for shipping. Results
+  for Canada and Spain can still include sellers abroad. The US search is unchanged.
 - **Saved files are separate for each country**: `strider.json` is from the US, `strider.gb.json` from
   the United Kingdom. Files without a country are from the US.
 - **An amount that can be read in two ways is an error.** `1.299` is 1299 in Germany, and unclear in the US.

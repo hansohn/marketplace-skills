@@ -36,7 +36,7 @@ const fs = require('fs');
 const path = require('path');
 const { connect, coordinates, ebaySiteFor } = require('./providers');
 const { regionOf, savedRegion, describe, money, parseAmount, fileSuffix, ebayItem, needCountry } = require('./regions');
-const { slugify } = require('./sold-comps');
+const { slugify, PARTS } = require('./sold-comps');
 
 const MAX_AGE_HOURS = 24; // prices and status change quickly
 const MAX_PHOTOS = 12;
@@ -243,7 +243,7 @@ function priceText(l, region) {
 
 /** The grade in price.js for a stated condition. Most used items that state no grade are "good". */
 function gradeOf(condition = '') {
-  const [, grade] = [[/parts|not working/i, 'For parts'], [/fair|acceptable/i, 'Used (Fair)'], [/new|open box|excellent/i, 'Used (Like New)'], [/good/i, 'Used (Good)']]
+  const [, grade] = [[PARTS, 'For parts'], [/fair|acceptable|akzeptabel|accettabile|aceptable/i, 'Used (Fair)'], [/new|open box|excellent|neuwertig|comme neuf|come nuovo|como nuevo/i, 'Used (Like New)'], [/good/i, 'Used (Good)']]
     .find(([re]) => re.test(condition)) || [];
   return { grade: grade || 'Used (Good)', assumed: !grade };
 }

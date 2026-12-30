@@ -154,6 +154,7 @@ test('a search in another country has its own currency, unit, eBay site and file
   assert.match(rank(readSaved(out), ['1', '2'], fair('GBP')), /1 \| £45 .*£55 under fair value \(£100\)[\s\S]*€30, not in GBP \| not compared/);
   assert.match(rank(readSaved(out), ['1'], fair('USD')), /\$60 .*\$40 under fair value/);
   assert.match(rank(readSaved(out), ['2'], fair('USD')), /not compared/);
+  assert.deepStrictEqual(['Als Ersatzteil / defekt', 'Neuwertig', 'Gebraucht'].map((c) => gradeOf(c).grade), ['For parts', 'Used (Like New)', 'Used (Good)']);
   assert.match(rank([{ id: '7', site: 'facebook', search: { country: 'DE', currency: 'EUR' }, currency: 'EUR', title: 'T', price: 40, url: 'u' }], ['7']), /^1 \| 40 €/, 'without a fair value, the search names the currency');
   const mixed = [{ id: '1', price: 50, currency: 'CAD', priceUnknown: 'not in USD' }, { id: '2', price: 60, currency: 'USD' }, { id: '3', price: 40 }].map((l) => ({ site: 'facebook', title: 'T', url: 'u', search: {}, ...l }));
   assert.deepStrictEqual(rank(mixed, ['1', '2', '3']).split('\n').slice(0, 3).map((l) => l.split(' | ')[1]), ['$40', '$60', 'CA$50, not in USD']);

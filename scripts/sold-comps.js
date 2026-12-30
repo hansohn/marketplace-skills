@@ -51,11 +51,15 @@ function slugify(s) {
 const soldUrl = (query) =>
   `https://www.ebay.com/sch/i.html?${new URLSearchParams({ _nkw: query, LH_Complete: 1, LH_Sold: 1, _sop: 13 })}`;
 
+/** eBay names the condition in the language of the site: English, German, French, Italian or Spanish. */
+const PARTS = /parts|not working|ersatzteil|defekt|pièces|ricambio|non funzionante|piezas|no funciona|desguace/i;
+const USED_ABROAD = /gebraucht|neuwertig|überholt|sehr gut|^gut|akzeptabel|occasion|comme neuf|reconditionné|usato|come nuovo|ricondizionato|usado|segunda mano|como nuevo|reacondicionado/i;
+
 function conditionGroup(condition) {
   const c = condition.toLowerCase();
-  if (/parts/.test(c)) return 'parts';
-  if (/pre-owned|used|refurbished|like new|very good|^good|acceptable/.test(c)) return 'used';
-  if (/new|open box/.test(c)) return 'new';
+  if (PARTS.test(c)) return 'parts';
+  if (/pre-owned|used|refurbished|like new|very good|^good|acceptable/.test(c) || USED_ABROAD.test(c)) return 'used';
+  if (/new|open box|\bneu\b|\bneuf\b|\bnuovo\b|\bnuevo\b/.test(c)) return 'new';
   return 'unknown';
 }
 
@@ -204,8 +208,15 @@ function findSimilar(query, dirs, country) {
 /** A provider's sales → the saved rows. Rows without a title or price are dropped. Another currency is kept, but not used. */
 function toComps(sales, currency = 'USD') {
   return sales.filter((s) => s.title && s.price > 0).map(({ date, currency: own = currency, ...sale }, i) => ({
-    id: i + 1, date: displayDate(date), ...sale, ...(own !== currency && { currency: own, priceUnknown: `not in ${currency}` }), group: conditionGroup(sale.condition),
+    id: i + 1, date: displayDate(date), ...sale, ...(own !== currency && { currency: own, priceUnknown: `not in ${currency}` }), group: conditionGroup(sale.condition).replace('unknown', 'used'), // it asked for used items only
   }));
+}
+
+/** " (3 sales found: 2 not in EUR, 1 not used)" */
+function whyNone(comps) {
+  const why = {};
+  for (const c of comps) { const k = c.priceUnknown || 'not used'; why[k] = (why[k] || 0) + 1; }
+  return comps.length ? ` (${comps.length} sales found: ${Object.entries(why).map(([k, n]) => `${n} ${k}`).join(', ')})` : ' (no sales at all)';
 }
 
 /** Fetch and save every item. @returns {Promise<string[]>} the items that have no prices */
@@ -219,7 +230,7 @@ async function fetchAll(queries, { out, dirs = [out], refresh, region = savedReg
     try {
       const { sales, remaining } = await provider.fetchSold(query, key, { ebaySite: ebaySiteFor(provider, region), fetchFn, wait });
       const comps = toComps(sales, region.currency);
-      if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used sales with a known price found. Try a shorter name.`); continue; }
+      if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used sales with a known price found${whyNone(comps)}. Try a shorter name.`); continue; }
       const left = remaining === null || remaining === undefined ? '' : ` (${remaining} searches left this month)`;
       log(`${query}: ${save(query, '', { kind: 'sold', comps, source: `${region.country === 'US' ? 'eBay' : region.ebay} sold listings, by ${provider.name}` }, out, region)}${left}`);
     } catch (err) {
@@ -326,7 +337,7 @@ async function main() {
   rl.close();
 }
 
-module.exports = { fetchAll, findSaved, findSimilar, toComps, parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
+module.exports = { fetchAll, findSaved, findSimilar, toComps, parseSoldPage, readPage, conditionGroup, PARTS, slugify, soldUrl, formatRows, parseArgs };
 
 if (require.main === module) {
   main().catch((err) => {

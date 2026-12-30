@@ -40,6 +40,7 @@ test('sends the key only as a header, and refuses redirects', async () => {
   await fetchSold('Strider 12"', 'cs_live_x', { fetchFn: async (url, opts) => { call = { url, opts }; return reply(200, { items: [] }); } });
   assert.match(call.url, /^https:\/\/api\.compsniper\.com\/v1\/scrape\?keyword=Strider\+12%22&ebaySite=ebay\.com&itemCondition=used/);
   assert.ok(!call.url.includes('cs_live_x'));
+  assert.ok(!call.url.includes('sellerCountry'), 'a US search stays as it was');
   assert.strictEqual(call.opts.headers.Authorization, 'Bearer cs_live_x');
   assert.strictEqual(call.opts.redirect, 'error');
 });
@@ -188,14 +189,15 @@ test('settings come from the private file, and an environment variable wins', ()
 test('each country uses its own eBay site, currency and file', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
   const urls = [];
-  const items = [item({ soldCurrency: 'GBP', shippingType: 'paid', shippingPrice: '4.99' }), item({ soldCurrency: 'USD' }), item({ soldCurrency: 'GBP', bestOfferAccepted: true, acceptedOfferPriceStatus: 'found', acceptedOfferPrice: '60.00', acceptedOfferPriceCurrency: 'USD' })];
+  const items = [item({ condition: 'Gebraucht | Privat', soldCurrency: 'GBP', shippingType: 'paid', shippingPrice: '4.99' }), item({ soldCurrency: 'USD' }), item({ soldCurrency: 'GBP', bestOfferAccepted: true, acceptedOfferPriceStatus: 'found', acceptedOfferPrice: '60.00', acceptedOfferPriceCurrency: 'USD' })];
   const get = (country, extra) => fetchAll(['Strider'], { out: dir, region: regionOf({ country }), provider, key: 'k', fetchFn: async (url) => { urls.push(new URL(url)); return reply(200, { items }); }, log: () => {}, ...extra });
   try {
     await get('GB');
-    assert.strictEqual(urls[0].searchParams.get('ebaySite'), 'ebay.co.uk');
+    assert.deepStrictEqual(['ebaySite', 'sellerCountry'].map((k) => urls[0].searchParams.get(k)), ['ebay.co.uk', 'GB']);
     assert.deepStrictEqual(fs.readdirSync(dir), ['strider.gb.json']);
     const saved = JSON.parse(fs.readFileSync(path.join(dir, 'strider.gb.json'), 'utf8'));
     assert.deepStrictEqual([saved.country, saved.currency, saved.source], ['GB', 'GBP', 'ebay.co.uk sold listings, by CompSniper']);
+    assert.strictEqual(saved.comps[0].condition, 'Gebraucht');
     assert.deepStrictEqual(saved.comps.map((c) => c.priceUnknown), [undefined, 'not in GBP', 'best offer accepted']);
     assert.match(formatRows(saved), /£99\.99 \+ £4\.99 shipping[\s\S]*\$99\.99 free shipping \(not in GBP\)/);
     assert.ok(findSaved('Strider', [dir], 'GB'));
@@ -207,7 +209,20 @@ test('each country uses its own eBay site, currency and file', async () => {
       assert.match(lines.at(-1), why);
     }
     assert.strictEqual(urls.length, 1, 'a country that is not covered uses no request');
+    await get('DE', { log: (l) => lines.push(l) });
+    assert.match(lines.at(-1), /3 sales found: 3 not in EUR/);
   } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('conditions are read in the languages of the eBay sites', () => {
+  const groups = {
+    parts: ['For parts or not working', 'Als Ersatzteil / defekt', 'Pour pièces détachées', 'Per parti di ricambio', 'Para piezas o no funciona'],
+    used: ['Pre-Owned', 'Gebraucht', 'Neuwertig', 'Occasion', 'Comme neuf', 'Usato', 'Come nuovo', 'Usado', 'De segunda mano', 'Generalüberholt'],
+    new: ['Brand New', 'Neu', 'Neu: Sonstige (siehe Artikelbeschreibung)', 'Neuf', 'Nuovo', 'Nuevo'],
+  };
+  for (const [group, names] of Object.entries(groups)) for (const name of names) assert.strictEqual(conditionGroup(name), group, name);
+  const [unknown] = toComps([{ title: 'T', price: 5, condition: 'Jak nowy' }]);
+  assert.strictEqual(unknown.group, 'used', 'the provider returns used items only');
 });
 
 test('an error from the service never shows the key', async () => {

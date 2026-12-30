@@ -1,6 +1,6 @@
 # marketplace
 
-A Claude Code plugin for selling and buying secondhand items. To sell, it generates a
+A Claude Code plugin for buying and selling secondhand items. To sell, it generates a
 complete listing file — pricing analysis, listing copy per enabled platform, and
 a recommended photo order — from an item name or a CSV row, and can optionally
 create an eBay draft. It also drafts replies to buyers. To buy, it finds listings, checks one and recommends an offer.
@@ -27,7 +27,7 @@ docs/adr/                     → architecture decision records (why non-obvious
 docs/trials/                  → native listing tool trial and its decision rule
 scripts/providers/            → services for sold prices and listings, one file each (ADR 0013)
 scripts/                      → skill helpers + validation + eval tooling (zero-dependency Node)
-examples/                     → sample input and output for selling and buying
+examples/                     → sample input and output for buying and selling
 evals/cases/<skill>.json      → per-skill routing datasets (run-trigger-evals.js)
 evals/<case>/                 → behavior cases for `claude plugin eval`
 evals/workspace/              → skill-creator eval run outputs (gitignored)

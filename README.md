@@ -1,6 +1,6 @@
 <div align="center">
   <h1>marketplace-skills</h1>
-  <p>Claude Code plugin for selling and buying secondhand items on Facebook Marketplace and eBay.</p>
+  <p>Claude Code plugin for buying and selling secondhand items on Facebook Marketplace and eBay.</p>
   <p>
     <!-- CI -->
     <a href="https://github.com/hansohn/marketplace-skills/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hansohn/marketplace-skills/ci.yml?branch=main&label=CI&style=for-the-badge"></a>

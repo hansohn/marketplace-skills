@@ -81,6 +81,9 @@ test('a listed price under the drop price is a problem, because the drop price i
 test('the final listing price matches the price that buyers see', () => {
   const withFinal = (price) => checkListing(good.replace('\n---\n', `\n**Final listing price: $${price}** · *8 comps*\n\n---\n`), ['a.HEIC']);
   assert.deepStrictEqual([withFinal('65'), withFinal('65.00')], [[], []]);
+  for (const line of ['**Final listing price:** $80', '| **Final listing price** | **$80** |']) {
+    assert.match(checkListing(good.replace('\n---\n', `\n${line}\n\n---\n`), ['a.HEIC']).join(), /is \$80/);
+  }
   assert.match(withFinal('80').join(), /"Final listing price" is \$80, but the listed price is \$65/);
 });
 

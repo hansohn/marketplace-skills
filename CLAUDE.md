@@ -23,6 +23,7 @@ references/placeholders.md    → how to write the listing copy fields (create-l
 references/handling-ambiguity.md → how to ask when input is missing or conflicts
 references/translation.md      → how to write a listing in another language
 references/recalls.md         → where to check recalls outside the US
+references/offer-cases.md     → options of offer.js for special cases (evaluate-listing step 4)
 references/condition-inspection.md → how condition-inspector checks an item for sale
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)

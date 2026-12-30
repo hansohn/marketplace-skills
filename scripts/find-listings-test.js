@@ -52,7 +52,8 @@ test('the summary says what is not known and marks the seller text as data', () 
 
 test('parseArgs needs one action', () => {
   assert.deepStrictEqual(parseArgs(['--item', 'u', '--refresh']), { out: 'finds', item: 'u', refresh: true });
-  for (const bad of [[], ['--item', 'u', '--show', 'f'], ['--item'], ['--x'], ['bike', '--item', 'u'], ['a', 'b', '--near', 'x'], ['a', '--near', '--refresh'], ['--rank', '1']]) assert.throws(() => parseArgs(bad));
+  assert.deepStrictEqual(parseArgs(['--rank', '901']), { out: 'finds', rank: '901' });
+  for (const bad of [[], ['--item', 'u', '--show', 'f'], ['--item'], ['--x'], ['bike', '--item', 'u'], ['a', 'b', '--near', 'x'], ['a', '--near', '--refresh'], ['--prices', '{}'], ['--rank', '1', '--prices']]) assert.throws(() => parseArgs(bad));
 });
 
 test('a new save removes the photos of the old one, and nothing else', () => inTemp(async (out) => {
@@ -160,7 +161,15 @@ test('rank compares what the buyer pays, and puts incomplete prices last', () =>
   assert.match(lines[2], /\$42 .*\$8 under/);
   assert.match(lines[3], /not complete/);
   assert.throws(() => rank(list, ['1'], prices), /not in a saved search: 1/);
-  assert.throws(() => rank(list, ['901'], null), /JSON line/);
+  assert.throws(() => rank(list, ['901'], {}), /JSON line/);
+  const byPrice = rank(list, ['802', '803', '901', '904'], null);
+  assert.doesNotMatch(byPrice, /fair value \(|CHECK|assumed|\$NaN/);
+  assert.match(byPrice, /No fair value is known, so the order is by price/);
+  const totals = byPrice.split('\n').filter((l) => /^\d/.test(l) && !/not complete/.test(l)).map((l) => Number(/\$([\d.]+)/.exec(l)[1]));
+  assert.deepStrictEqual(totals, [...totals].sort((a, b) => a - b));
+  const done = byPrice.split('\n').filter((l) => /^\d/.test(l)).map((l) => !/not complete/.test(l));
+  assert.deepStrictEqual(done, [...done].sort((a, b) => b - a), 'incomplete prices are last');
+  assert.ok(done.includes(false));
 });
 
 test('a repeated search marks new listings and lower prices, and remembers earlier ones', () => inTemp(async (out) => {
@@ -215,3 +224,11 @@ test('a failed or damaged search does not break the comparison', () => inTemp(as
   fs.writeFileSync(file, '{');
   assert.strictEqual((await searchAll('Bike', one))[0].data.comparedWith, undefined);
 }));
+
+test('dates are in the time zone of the user', () => {
+  const code = `const { formatSearch } = require(${JSON.stringify(require.resolve('./find-listings'))});
+    console.log(formatSearch({ search: { site: 'ebay', query: 'x' }, listings: [], capturedAt: '2026-12-30T01:02:00.000Z' }));`;
+  const run = (TZ) => require('node:child_process').spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', env: { ...process.env, TZ } }).stdout;
+  assert.match(run('America/Los_Angeles'), /checked 2026-12-29:/);
+  assert.match(run('UTC'), /checked 2026-12-30:/);
+});

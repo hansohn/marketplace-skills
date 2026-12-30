@@ -36,6 +36,8 @@ If any item has none or is marked `(old)` (over 90 days), fetch them all with on
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js <items.csv or "make model"> --out <listing folder>/comps
 ```
 
+If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`.
+
 If it fails for an item, use its old file if it has one, else web search. Give the reason in the report. When it says that no API key is set, pass on its setup steps.
 
 Done when every item has a comps file, or is marked for web search.
@@ -76,7 +78,7 @@ Fill `${CLAUDE_PLUGIN_ROOT}/templates/listing.md`:
 | Placeholder | Content |
 |---|---|
 | `{ITEM_DETAILS_BLOCK}` | `## Item Details`, the details table, then `### Condition Notes`: the CSV notes and the photo observations in one paragraph |
-| `{PRICING_ANALYSIS_BLOCK}`, `{PRICING_RECOMMENDATION_BLOCK}` | comps Block 1 and Block 2 |
+| `{PRICING_ANALYSIS_BLOCK}`, `{PRICING_RECOMMENDATION_BLOCK}` | comps Block 1 and Block 2. If `PRICE_SOURCE` is the Asking column, set "Final listing price" to `FINAL_PRICE` and say that the seller chose it. Keep the list and drop rows |
 | `{PLATFORM_LISTINGS}` | the blocks from step 4 |
 | `{PHOTOS_BLOCK}` | curate-photos Block 1, or the shot list, under the heading `## Recommended Photos` |
 | `{RESEARCH_DATE}`, `{RESEARCH_NOTES}` | today as `Month D, YYYY`; one sentence naming the price and MSRP sources |

@@ -14,7 +14,7 @@ test('extras phrases match whole words only', () => {
 });
 
 test('maps conditions to eBay values', () => {
-  const map = { 'Used (Good)': 'Used', 'Used (Like New)': 'Used', New: 'New', 'Open Box': 'New other (see details)', 'For parts': 'For parts or not working', 'New (other)': 'New other (see details)', 'Used, all parts included': 'Used', 'Never used': 'New', Odd: '' };
+  const map = { 'Used (Good)': 'Used', 'Used (Like New)': 'Used', Acceptable: 'Used', New: 'New', 'Open Box': 'New other (see details)', 'For parts': 'For parts or not working', 'New (other)': 'New other (see details)', 'Used, all parts included': 'Used', 'Never used': 'New', Odd: '' };
   for (const [from, to] of Object.entries(map)) assert.strictEqual(ebayCondition(from), to, from);
 });
 

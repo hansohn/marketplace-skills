@@ -5,15 +5,15 @@
  * The plugin writes a real "City, ST ZIP" into every generated listing (the
  * local-pickup footer). Nothing personal should ever be committed — but the leak
  * vector is easy to miss: a bare zip like `12345` slips past a name/path grep.
- * This guard scans every *tracked* file (what actually ships on publish) for a
+ * This guard scans every file that would ship (tracked, or untracked and not ignored) for a
  * "City, ST ZIP" string and fails on any that isn't the documented placeholder.
  *
  *   Error (exit 1): any "City, ST ZIP" occurrence not in ALLOWED.
  *
  * Scope & precision:
  *   - Only the "City, ST ZIP" shape is matched — the format the plugin emits.
- *     That keeps false positives near zero: bare numbers (the 25000 scrape cap,
- *     a 2020 model year, a $129.99 price) never match, so the gate stays trusted.
+ *     That keeps false positives near zero: bare numbers (a 5-digit
+ *     item number, a 2020 model year, a $129.99 price) never match, so the gate stays trusted.
  *   - A bare, context-free zip (e.g. `--location="12345"`) is NOT the plugin's
  *     output format and is intentionally out of scope; add a shape here if that
  *     ever becomes a real vector.

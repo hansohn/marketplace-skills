@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * validate-skills.js — structure check for the resale plugin's skills.
+ * validate-skills.js — structure check for the marketplace plugin's skills.
  *
  * Walks skills/, and for every skill directory asserts the conventions that keep
  * skill discovery and routing healthy:

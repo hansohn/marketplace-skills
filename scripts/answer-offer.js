@@ -81,7 +81,7 @@ function check(opts) {
   if (!price) throw new Error('no listed price. Add --price');
   if (!floor) throw new Error('no lowest price. Ask the seller, then add --floor');
   if (!offer) throw new Error('no offer. Add --offer');
-  if (floor > price) throw new Error('--floor is above the listed price');
+  if (floor > price) throw new Error(`the lowest price $${floor} is above the listed price $${price}. Ask the seller for the lowest price, then add --floor`);
   if (countered > price) throw new Error('--countered is above the listed price');
   // The seller already offered this price, so it is the lowest one now.
   return countered < floor ? { ...opts, floor: countered, lowered: true } : opts;

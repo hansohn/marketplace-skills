@@ -32,7 +32,7 @@ const EBAY_CONDITION = [
   [/^(brand )?new\b|\bunused\b|never used/, 'New'],
   [/manufacturer refurbished/, 'Manufacturer refurbished'],
   [/refurbished/, 'Seller refurbished'],
-  [/used|pre-owned|like new|excellent|good|fair/, 'Used'],
+  [/used|pre-owned|like new|excellent|good|fair|acceptable/, 'Used'],
 ];
 
 const hasExtras = (notes) =>

@@ -104,6 +104,10 @@ test('the prices come from a listing file, and options win', () => {
   assert.throws(() => readPrices(`${two}85\n`), /different prices: \$70, \$85/);
 });
 
+test('a lowest price above the listed price tells the seller what to do', () => {
+  assert.throws(() => check({ price: 55, floor: 64, offer: 40 }), /\$64 is above the listed price \$55\. Ask the seller/);
+});
+
 test('bad input is refused', () => {
   for (const bad of [['--offer', 'x'], ['--offer'], ['--offer', '0'], ['--nope', '1'], ['--listing'], ['--listing', '--offer']]) assert.throws(() => parseArgs(bad), undefined, bad.join(' '));
   for (const bad of [{ floor: 5, offer: 5 }, { price: 5, floor: 6, offer: 5 }, { price: 9, floor: 5, offer: 5, countered: 10 }, { price: 9, floor: 5 }]) assert.throws(() => check(bad));

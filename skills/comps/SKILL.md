@@ -118,7 +118,7 @@ If you answer in chat and not in a listing file, show the 3 to 5 closest rows wi
 
 ## Verification
 
-- Every price traces to a saved file or a linked listing or sale. No opinion or estimate is counted. None comes from memory.
+- Every used price traces to a saved file or a linked listing or sale. No opinion or estimate is counted. The MSRP is from the maker, a retailer or the user. None comes from memory.
 - The range, median, list and drop prices match the `price.js` output, apart from a stated defect markdown.
 - Each comp has its link, or has none because the script printed "no link".
 - The date shown is when the comps were collected.

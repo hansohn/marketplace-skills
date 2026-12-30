@@ -270,6 +270,34 @@ test('wording options are checked', () => {
   assert.throws(() => parseArgs([...near, ...['a', 'b', 'c', 'd', 'e'].flatMap((w) => ['--also', w])]), /4 at most/);
   assert.throws(() => parseArgs(['x', '--site', 'ebay', '--also', 'z']), /--ebay-query/);
   assert.throws(() => parseArgs([...near, '--site', 'fb', '--ebay-query', 'z']), /site ebay/);
-  assert.throws(() => parseArgs([...near, '--also']), /needs a value/);
+  for (const blank of [['--also'], ['--also', ' '], ['--ebay-query', ' ']]) assert.throws(() => parseArgs([...near, ...blank]), /needs a value/);
   assert.throws(() => parseArgs(['--show', 'f', '--also', 'z']), /need an item/);
 });
+
+test('a failed or newer reply does not spoil the saved search', () => inTemp(async (out) => {
+  let replies;
+  const provider = { name: 'Test', searchListings: async ({ query }) => {
+    if (typeof replies[query] === 'string') throw new Error(replies[query]);
+    return { listings: Object.entries(replies[query]).map(([id, price]) => ({ site: 'facebook', id, title: `T${id}`, price, pickup: true, status: price === 99 ? 'sold' : 'available', photos: [], url: 'u' })) };
+  } };
+  const run = async (also, refresh) => (await searchAll('A', { sites: ['facebook'], near: 'x', radius: 5, out, also, refresh, getProvider: () => ({ provider, key: 'k' }) }))[0];
+  replies = { A: { 1: 10, 3: 60 } };
+  const first = await run([]);
+  replies = { B: { 1: 99, 2: 50, 3: 40 } };
+  const extended = await run(['B']);
+  assert.strictEqual(extended.data.capturedAt, first.data.capturedAt);
+  assert.strictEqual(extended.data.comparedWith, undefined);
+  assert.deepStrictEqual(extended.data.listings.map((l) => [l.id, l.price, l.status]), [['1', 99, 'sold'], ['3', 40, 'available'], ['2', 50, 'available']]);
+  replies = { C: 'timed out', D: 'quota used up' };
+  assert.deepStrictEqual((await run(['C', 'D'])).failed, ['"C": timed out', '"D": quota used up']);
+  replies = { A: { 1: 10 }, B: 'timed out' };
+  const kept = await run(['B'], true);
+  assert.match(kept.failed.join(), /"B": timed out,so the last search was kept/);
+  assert.strictEqual(kept.data.listings.length, 3);
+  replies = { A: { 1: 10 }, B: { 2: 30, 7: 5 } };
+  const next = await run(['B'], true);
+  assert.deepStrictEqual(next.data.listings.map((l) => l.change), ['down from $99', 'down from $50', 'not seen before']);
+  assert.strictEqual(next.data.comparedWith.sameOptions, true);
+  replies = { A: { 1: 10 }, B: { 2: 30 }, C: { 8: 1 } };
+  assert.strictEqual((await run(['B', 'C'], true)).data.comparedWith.sameOptions, false);
+}));

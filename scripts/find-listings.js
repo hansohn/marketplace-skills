@@ -157,13 +157,20 @@ async function searchAll(query, { sites, also = [], ebayQuery, near, radius, max
       const replies = await Promise.all(todo.map((q) => provider.searchListings({ ...search, query: q }, key, io).catch((err) => ({ error: err.message }))));
       const done = replies.filter((r) => !r.error);
       const failed = replies.flatMap((r, i) => (r.error ? [`"${todo[i]}": ${r.error}`] : []));
+      if (!done.length && fresh) return { file, data: last, failed };
+      // Without a wording that the last search had, the next comparison would miss what changed.
+      const lost = todo.filter((q, i) => replies[i].error && last && !missingFrom(wordingsOf(last), [q]).length);
+      if (done.length && lost.length) {
+        return { file, data: last, failed: [...failed, 'so the last search was kept, to compare with later'] };
+      }
       if (!done.length) throw new Error(replies[0].error);
       const byId = new Map(fresh ? last.listings.map((l) => [l.id, l]) : []);
       const wordings = fresh ? [...wordingsOf(last)] : [];
       replies.forEach(({ error, listings }, i) => {
         if (error) return;
         const before = byId.size;
-        for (const l of listings) if (!byId.has(l.id)) byId.set(l.id, l);
+        // The newest copy counts: the price or the status can have changed since the saved one.
+        for (const l of listings) byId.set(l.id, byId.get(l.id)?.change ? { ...l, change: byId.get(l.id).change } : l);
         wordings.push({ query: todo[i], found: listings.length, added: byId.size - before });
       });
       if (wordings.length > 1 || wordings[0].query !== query) search.wordings = wordings;
@@ -286,7 +293,7 @@ function parseArgs(argv) {
     else if (!argv[i].startsWith('--') && argv[i].trim() && !opts.query) opts.query = argv[i].trim();
     else if (argv[i] === '--also' && argv[i + 1]?.trim() && !argv[i + 1].startsWith('--')) (opts.also ??= []).push(argv[++i].trim());
     else if (argv[i] !== '--also' && !flags[argv[i]]) throw new Error(`unknown option ${argv[i]}`);
-    else if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new Error(`${argv[i]} needs a value`);
+    else if (!argv[i + 1]?.trim() || argv[i + 1].startsWith('--')) throw new Error(`${argv[i]} needs a value`);
     else opts[flags[argv[i]]] = argv[++i];
   }
   if ([opts.item, opts.show, opts.query, opts.rank].filter(Boolean).length !== 1) throw new Error('usage: find-listings.js "<item>" --near <place> [--radius <miles>] [--max-price <n>] [--site fb,ebay] [--also <wording>]... [--ebay-query <words>] | --item <listing link> | --show <file> | --rank <ids> [--prices <JSON>]');

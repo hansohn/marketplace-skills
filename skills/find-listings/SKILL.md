@@ -44,10 +44,9 @@ Use brand, model and size only. Each site uses one request of the user's monthly
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js "Snap-on tool box 40 inch" --near "<place>" --also "Snapon toolbox 40 inch" --also "Snap on tool cart 40 inch" --ebay-query '(snap-on,snapon,"snap on") (toolbox,"tool box","tool cart") (40,40in)'
 ```
 
-A name that sellers write in one way, such as "Strider 12 Sport", needs no variants. Say which wordings you searched. For "NOT searched", give the reason.
- If there are few results, tell the user before you search again with a shorter name or a wider radius.
+A name that sellers write in one way, such as "Strider 12 Sport", needs no variants. Say which wordings you searched. For "NOT searched", give the reason. If there are few results, tell the user before you search again with a shorter name or a wider radius.
 
-**What is new?** If the user asks what changed since an earlier search, read its place, radius, budget and wordings with `--show` on the saved file in `finds/`. Run it again with those and `--refresh`, which uses a request for each site. The script marks listings "not seen before" or "down from $X", shipping included. "Not seen before" can be an old listing, so give its date. Without a "Compared with" line, there was no earlier search: say so.
+**What is new?** If the user asks what changed since an earlier search, read its place, radius, budget and wordings with `--show` on the saved file in `finds/`. Run it again with those and `--refresh`, which uses a request for each site and each `--also`. The script marks listings "not seen before" or "down from $X", shipping included. "Not seen before" can be an old listing, so give its date. Without a "Compared with" line, there was no earlier search: say so.
 
 **City not known?** If Facebook has no location with that name, run it again with the `latitude,longitude` of the city center and say so. The failed request is free. If several cities have the name, ask for the state first.
 

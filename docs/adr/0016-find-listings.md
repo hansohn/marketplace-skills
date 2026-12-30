@@ -30,7 +30,7 @@ $181.85 shipping charge.
 - **Name variants are searched too.** Sellers write "Snap-on toolbox" and "Snapon tool cart".
   eBay takes the alternatives in one request. Facebook does not, so each wording is a request,
   and the skill adds two that cover every spelling. In one test, this raised the
-  Facebook results from 15 to 31, and the ones that state the correct size from 2 to 8.
+  Facebook results from 15 to 31, and the ones that state the correct size from 2 to 7.
 - **A saved search is used again for a day**, for each site, if the options are the same.
   With another wording, only that wording is fetched.
 - **A repeated search shows what changed.** The script compares the results with the

@@ -22,7 +22,10 @@ $181.85 shipping charge.
   budget and the order, unless the buyer can collect a Facebook item.
 - **The script ranks.** It compares what the buyer pays with the fair value for the grade. A
   condition that is missing or only "Pre-Owned" counts as Used (Good), and the output says so.
-- **The search area is a separate setting.** It is sent to CompSniper, so the user chooses
+- **A place is a point.** Facebook knows few city names, and rejected "irvine". The skill turns any town
+  into its latitude and longitude, and compares the places in the results with the town, because a
+  model can give a wrong point. A geocoding service was rejected: one more company would get the place.
+- **The search area is a separate setting.** Its coordinates are sent to CompSniper, so the user chooses
   how exact it is. It is never taken from the pickup location. It is not sent for eBay.
 - **Unclear listings are named, not ranked.** If the user named a model, a title without the
   brand, model or size can hide an item that is priced too low, or a cheaper product. The skill names two at most, without a

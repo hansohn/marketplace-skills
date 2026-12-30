@@ -104,7 +104,7 @@ function fromEbay(it) {
 }
 
 /** eBay replies give only the seller's country, so only Facebook can search near a place. */
-async function searchListings({ site, query, near, radiusMiles, maxPrice }, key, io) {
+async function searchListings({ site, query, near, radiusMiles, radiusKm, maxPrice }, key, io) {
   if (site === 'ebay') {
     const params = known({ keyword: query, sold: false, itemCondition: 'used', count: 60, maxPrice });
     const { items, remaining } = await requestItems('scrape', params, key, io);
@@ -116,7 +116,7 @@ async function searchListings({ site, query, near, radiusMiles, maxPrice }, key,
   // Many cities share a name, so do not guess by dropping the state.
   if (!latitude && near.includes(',')) throw new Error(`"${near.trim()}" is not a place that Facebook search takes. Use only the city name from its Marketplace address, or latitude,longitude.`);
   const place = latitude ? { latitude, longitude } : { location: near.trim().toLowerCase().replace(/\s+/g, '') };
-  const { items, remaining } = await requestItems('facebook/listings', known({ keyword: query, ...place, radiusMiles, maxPrice }), key, io);
+  const { items, remaining } = await requestItems('facebook/listings', known({ keyword: query, ...place, radiusMiles, radiusKm, maxPrice }), key, io);
   return { listings: items.map(fromFacebook), remaining };
 }
 

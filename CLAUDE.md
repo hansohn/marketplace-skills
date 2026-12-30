@@ -112,7 +112,7 @@ node scripts/ebay-draft-csv.js <md>=<category id>  # Seller Hub draft upload fil
 node scripts/thumbs.js <dir>        # small photo copies for review
 node scripts/score-trial.js <csv>   # native tool trial result
 node scripts/sold-comps.js "<item>" # save sold prices (price provider, or a page the user copies)
-node scripts/find-listings.js "<item>" --near <city> # search for items to buy
+node scripts/find-listings.js "<item>" --near <lat,lon> --place <town> # search for items to buy
 node scripts/find-listings.js --item <link> # save a listing that someone else sells
 node scripts/recalls.js "<brand>" "<product>" # US product recalls
 node scripts/offer.js --asking 85 --fair 65 # opening offer, target and maximum

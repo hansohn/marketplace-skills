@@ -69,7 +69,11 @@ test('parseArgs reads a search, and asks for a place before it spends a request'
   assert.deepStrictEqual([o.query, o.sites, o.near, o.radius, o.maxPrice], ['strider bike', ['facebook', 'ebay'], 'phoenix', 25, 80]);
   assert.deepStrictEqual(parseArgs(['x', '--site', 'ebay']).sites, ['ebay']);
   assert.throws(() => parseArgs(['x']), /--near/);
-  for (const bad of [['--site', 'craigslist'], ['--radius', '0'], ['--max-price', 'cheap']]) assert.throws(() => parseArgs(['x', '--near', 'p', ...bad]));
+  const radius = (r) => { const p = parseArgs(['x', '--near', '53.8,-1.55', '--place', 'Leeds, UK', '--radius', r]); return [p.radius, p.unit]; };
+  assert.deepStrictEqual(['40', '25mi', '1 mile', '40KM', '40 km'].map(radius), [[40, 'mi'], [25, 'mi'], [1, 'mi'], [40, 'km'], [40, 'km']]);
+  assert.throws(() => parseArgs(['x', '--near', 'leeds', '--place', 'Leeds, UK']), /--place names a point/);
+  assert.throws(() => parseArgs(['x', '--near', '-112.07,33.45', '--place', 'Phoenix, AZ']), /--place names a point/, 'longitude first');
+  for (const bad of [['--site', 'craigslist'], ['--radius', '0'], ['--radius', '40m'], ['--radius', '2.5'], ['--max-price', 'cheap']]) assert.throws(() => parseArgs(['x', '--near', 'p', ...bad]));
 });
 
 test('a shortlist counts shipping, and drops repeats, sold items and items over the limit', () => {
@@ -101,6 +105,23 @@ test('the search area goes to Facebook only, and a saved search is reused for th
   assert.deepStrictEqual(calls.slice(2).map((c) => c.site), ['facebook'], 'eBay does not depend on the place');
   await searchAll('Bike', { ...options(out, searcher(calls)), refresh: true });
   assert.strictEqual(calls.length, 5);
+}));
+
+test('a place is a point with a name, and nearly the same point is the same search', () => inTemp(async (out) => {
+  const calls = [];
+  const run = (o) => searchAll('Bike', { ...options(out, searcher(calls)), sites: ['facebook'], near: '53.80,-1.55', place: 'Leeds, UK', radius: 40, unit: 'km', ...o });
+  const [{ data }] = await run();
+  assert.deepStrictEqual(calls, [{ site: 'facebook', query: 'Bike', maxPrice: 80, near: '53.80,-1.55', place: 'Leeds, UK', radiusKm: 40 }]);
+  assert.match(formatSearch(data), /within 40 km of Leeds, UK \(53\.80,-1\.55\)/);
+  await run({ near: '53.7997,-1.5492', place: 'Leeds' });
+  assert.strictEqual(calls.length, 1, 'reused');
+  const [{ data: more }] = await run({ near: '53.7997,-1.5492', place: 'Leeds', also: ['Bicycle'] });
+  assert.deepStrictEqual([calls[1].query, calls[1].near, more.search.near, more.search.place], ['Bicycle', '53.80,-1.55', '53.80,-1.55', 'Leeds, UK'], 'another wording is searched at the same point');
+  await run({ near: '53.80,-1.62' });
+  await run({ near: '53.80,-1.62', unit: 'mi' });
+  assert.strictEqual(calls.length, 4, 'a town nearby or another unit is another search, also with the same name');
+  const [{ data: moved }] = await run({ refresh: true, unit: 'mi' });
+  assert.strictEqual(moved.comparedWith.sameOptions, false, 'the point changed');
 }));
 
 test('one site that fails does not lose the other, and is asked again', () => inTemp(async (out) => {

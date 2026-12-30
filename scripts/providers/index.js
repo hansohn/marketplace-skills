@@ -18,8 +18,8 @@ const { loadSettings, settingsFile } = require('../settings');
  *     Throw an Error without the key in it. Set err.fatal when later searches would fail too.
  *
  * Optional, for finding items to buy. The errors work the same way.
- *   searchListings({ site, query, near, radiusMiles, maxPrice }, key, { fetchFn, wait }) → { listings, remaining }
- *     site       'facebook' or 'ebay'. near is a city name or 'latitude,longitude'.
+ *   searchListings({ site, query, near, radiusMiles?, radiusKm?, maxPrice }, key, { fetchFn, wait }) → { listings, remaining }
+ *     site       'facebook' or 'ebay'. near is 'latitude,longitude' or a city name.
  *   fetchListing(link, key, { fetchFn, wait }) → { listing, remaining }
  *     listing    { site, id, url, title, price, photos: [url], previousPrice?, priceUnknown?, condition?,
  *                  status?, listedAt?, place?, pickup?, shipping?, acceptsOffers?,
@@ -30,6 +30,12 @@ const { loadSettings, settingsFile } = require('../settings');
 const PROVIDERS = {
   compsniper: require('./compsniper'),
 };
+
+/** 'latitude,longitude' → [latitude, longitude], or null for anything else. */
+function coordinates(text) {
+  const [, lat, lon] = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(text ?? '') || [];
+  return lat !== undefined && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [Number(lat), Number(lon)] : null;
+}
 
 function getProvider(id) {
   const key = (id || 'compsniper').toLowerCase();
@@ -50,4 +56,4 @@ function connect(outcome, settings = loadSettings()) {
     + `  3. Open the file and add this line: ${provider.keyName}=your-key`);
 }
 
-module.exports = { connect, getProvider, PROVIDERS };
+module.exports = { connect, coordinates, getProvider, PROVIDERS };

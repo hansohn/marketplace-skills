@@ -209,6 +209,9 @@ test('a Facebook search takes coordinates, and needs a place', async () => {
   const io = answer({ items: [] });
   await searchListings({ site: 'facebook', query: 'a', near: '33.45, -112.07' }, 'k', io);
   assert.deepStrictEqual(Object.fromEntries(io.calls[0].searchParams), { keyword: 'a', latitude: '33.45', longitude: '-112.07' });
+  const km = answer({ items: [] });
+  await searchListings({ site: 'facebook', query: 'a', near: '53.8,-1.55', place: 'Leeds, UK', radiusKm: 40 }, 'k', km);
+  assert.deepStrictEqual(Object.fromEntries(km.calls[0].searchParams), { keyword: 'a', latitude: '53.8', longitude: '-1.55', radiusKm: '40' }, 'the name of the place is not sent');
   for (const near of [undefined, '  ']) await assert.rejects(searchListings({ site: 'facebook', query: 'a', near }, 'k', io), /needs a place/);
   await assert.rejects(searchListings({ site: 'facebook', query: 'a', near: 'Phoenix, AZ' }, 'k', io), /only the city name/);
   await assert.rejects(searchListings({ site: 'craigslist', query: 'a', near: 'x' }, 'k', io), /does not cover/);

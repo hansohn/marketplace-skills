@@ -37,6 +37,8 @@ Use brand and model only. Each site uses one request of the user's monthly quota
 
 **What is new?** If the user asks what changed since an earlier search, read its place, radius and budget with `--show` on the saved file in `finds/`. Run it again with those and `--refresh`, which uses a request for each site. The script marks listings "not seen before" or "down from $X", shipping included. "Not seen before" can be an old listing, so give its date. Without a "Compared with" line, there was no earlier search: say so.
 
+**City not known?** If Facebook has no location with that name, run it again with the `latitude,longitude` of the city center and say so. The failed request is free. If several cities have the name, ask for the state first.
+
 If a site fails, use the other one and say so. If no API key is set, pass on the printed steps, and offer to rank listings that the user pastes.
 
 ### 2. Remove wrong items
@@ -55,11 +57,11 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
 
 If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`. If it fails, give `comps` the old file if there is one, else "none", and tell the user the reason.
 
-If they are several models, do this for the one or two that lead the list. Without used sales, rank by price and say that no fair value is known.
+If they are several models, do this for the one or two that lead the list. Without used sales, leave out `--prices` in step 4: the script then ranks by price. Say that no fair value is known.
 
 ### 4. Rank
 
-Give the item numbers from the links that you kept, without the unclear ones, because the fair value may not be theirs. Add the whole `JSON:` line of `price.js`:
+Give the item numbers from the links that you kept, without the unclear ones, because the fair value may not be theirs. Add the whole `JSON:` line of `price.js`, if there is a fair value:
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --rank 901,902,802 --prices '<JSON line>'

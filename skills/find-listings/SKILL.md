@@ -93,6 +93,8 @@ Then offer to run `/marketplace:evaluate-listing` on the ones that the user pick
 
 ## Output format
 
+Write headings and text in the language that the user writes in. Keep names, links and amounts as they are.
+
 ```markdown
 ## {Item}: {N} worth a look
 

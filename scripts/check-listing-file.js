@@ -13,7 +13,8 @@
 const fs = require('fs');
 const path = require('path');
 const { readListing } = require('./ebay-draft-csv');
-const { listingRegion, LISTING_DATA, money, parseAmount, leadingAmount } = require('./regions');
+const { inEnglish, labelProblems, isEnglish } = require('./language');
+const { listingRegion, listingValues, LISTING_DATA, money, parseAmount, leadingAmount } = require('./regions');
 
 const FB_TITLE_MAX = 100;
 const PRICE = /^\*\*Price:\*\* (.*\S)[ \t]*$/m;
@@ -26,7 +27,10 @@ function checkListing(file, photoFiles) {
   const add = (cond, msg) => { if (cond) errors.push(msg); };
   let region;
   try { region = listingRegion(file); } catch (err) { return [err.message]; }
-  const md = file.replace(LISTING_DATA, '');
+  const { lang, location: place, retail, quantity } = listingValues(file);
+  const translated = !isEnglish(lang);
+  errors.push(...labelProblems(file));
+  const md = inEnglish(file, { quotes: true }).replace(LISTING_DATA, '');
   /** The amount in a text, or NaN. */
   const amountOf = (text) => { try { return parseAmount(text, region); } catch { return NaN; } };
 
@@ -46,7 +50,11 @@ function checkListing(file, photoFiles) {
     add(!(amountOf(fb.match(PRICE)?.[1]) > 0), `Facebook block has no price in ${region.currency}`);
     add(title && title.length > FB_TITLE_MAX, `Facebook title is ${title?.length} characters; keep it under ${FB_TITLE_MAX}`);
     // Each country writes an address in its own way.
-    const location = region.country === 'US' ? /\p{Lu}[\p{L}.' -]*, [A-Z]{2} \d{5}/u : /Local pickup only — [\p{L}\d]/u;
+    if (translated) {
+      add(!place, 'the data line has no location. Run listing-fields.js with --location, and copy LISTING_DATA again');
+      add(place && !fb.includes(place), `Facebook block does not have the pickup location as it is in the data line: "${place}"`);
+    }
+    const location = translated ? /(?:)/ : region.country === 'US' ? /\p{Lu}[\p{L}.' -]*, [A-Z]{2} \d{5}/u : /Local pickup only — [\p{L}\d]/u;
     add(!location.test(fb), 'Facebook block has no pickup location');
   }
   if (ebay) {
@@ -57,6 +65,15 @@ function checkListing(file, photoFiles) {
     same(PRICE, 'price');
     same(/Retails new for (.+?)\.(?=\s|$)/m, 'retail price');
     same(/> \*\*Includes:\*\*\n((?:> - .*\n)+)/, 'included items');
+  }
+
+  if (translated) {
+    // The sentence is free, but the facts in it are not.
+    for (const [name, block] of [['Facebook', fb], ['eBay', ebay]]) {
+      if (!block) continue;
+      add(retail && !block.includes(money(retail, region)), `${name} block does not have the retail price as ${retail && money(retail, region)}`);
+      add(quantity > 1 && !new RegExp(`(?<!\\d)${quantity}(?!\\d)`).test(block), `${name} block does not say that ${quantity} are available`);
+    }
   }
 
   /** An amount can have a note after it. One that can't be read is an error, not a skipped check. */

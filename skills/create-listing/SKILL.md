@@ -7,7 +7,7 @@ description: Create a complete, ready-to-post listing file for a used item or a 
 
 Write one `{ITEM_PREFIX}-Listing.md` for each item, in the CSV's folder, or the current folder without a CSV. Relative photo paths start there too. The user reviews it and posts it.
 
-`/marketplace:create-listing [item name | items.csv] [--platforms=fb,ebay] [--location="City, ST ZIP"] [--country=GB]`
+`/marketplace:create-listing [item name | items.csv] [--platforms=fb,ebay] [--location="City, ST ZIP"] [--country=GB] [--lang=de]`
 
 ## When to use
 
@@ -19,6 +19,7 @@ The full listing. For one part of it use `/marketplace:comps` (price), `/marketp
 - **Photos**: the CSV `Photos` folder, else `./Photos/`.
 - **Location**: `--location`, else the saved setting "${user_config.location}", else a saved memory, else other `*-Listing.md` files here, else ask once and offer to remember it. Use only a place the user gave.
 - **Country**: `--country`, else the country of the place or link in the request, else the saved setting "${user_config.country}", else the country of the pickup location. Add it as `--country <two-letter code>` to `sold-comps.js` and `listing-fields.js`, not to the other scripts. If none of these tells it, leave it out: the scripts use the time zone and print the country. If they can't tell either, ask once.
+- **Language** of the listing: `--lang`, else the saved setting "${user_config.language}", else leave it out: `listing-fields.js` takes it from the country. Add it to that script as `--lang <code>`.
 - **Platforms**: the row's `Platforms`, else `--platforms`, else the saved setting "${user_config.platforms}", else a saved memory, else Facebook only. `fb` and `facebook` mean `fb-marketplace`.
 
 The first source that has a value wins, without a question. When something is missing, or the facts conflict, follow `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`: ask with options.
@@ -56,10 +57,12 @@ Each returns two labeled blocks. If you can't start agents, run the `comps` and 
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js <items.csv> --row <n> --msrp <MSRP row price> --list <final listing price>
-node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js --set 'Make=...' --set 'Model=...' --msrp ... --list ... [--country GB]
+node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js --set 'Make=...' --set 'Model=...' --msrp ... --list ... [--country DE --location '<pickup location>' --lang de]
 ```
 
 Pass `--msrp` only for a price that the maker or a store states as MSRP or list price. Use single quotes, and prices as plain numbers. Copy the output as printed, with the next text on a new line after a bare `>`; it is the same on every platform.
+
+If it prints `LANGUAGE`, read `${CLAUDE_PLUGIN_ROOT}/references/translation.md` and write the whole file in that language, including what the agents and scripts gave you in English. Always add `--location` then.
 
 ### 4. Write the copy
 
@@ -80,7 +83,7 @@ Fill `${CLAUDE_PLUGIN_ROOT}/templates/listing.md`:
 |---|---|
 | `{ITEM_DETAILS_BLOCK}` | `## Item Details`, the details table, then `### Condition Notes`: the CSV notes and the photo observations in one paragraph |
 | `{PRICING_ANALYSIS_BLOCK}`, `{PRICING_RECOMMENDATION_BLOCK}` | comps Block 1 and Block 2. If `PRICE_SOURCE` is the Asking column, set "Final listing price" to `FINAL_PRICE` and say that the seller chose it. Keep the list and drop rows |
-| `{LISTING_DATA}` | as printed by `listing-fields.js`: the other scripts read the currency from it |
+| `{LISTING_DATA}` | as printed by `listing-fields.js`, with its `labels` filled in if it has them: the other scripts read it |
 | `{PLATFORM_LISTINGS}` | the blocks from step 4 |
 | `{PHOTOS_BLOCK}` | curate-photos Block 1, or the shot list, under the heading `## Recommended Photos` |
 | `{RESEARCH_DATE}`, `{RESEARCH_NOTES}` | today as `Month D, YYYY`; one sentence naming the price and MSRP sources |
@@ -95,7 +98,7 @@ Done when it prints OK. Fix what it reports, and ask the user for values only th
 
 ### 6. Report
 
-For each item: file, list and drop price with confidence, photos used and skipped, and any judgment call (for example, `Asking` replaced the comps price). Say if there are no photos yet.
+Answer in the language of the user's request, also if the listing is in another one. For each item: file, list and drop price with confidence, photos used and skipped, and any judgment call (for example, `Asking` replaced the comps price). Say if there are no photos yet.
 
 - Facebook: if there are no offers in about a week, use Renew when Facebook shows it, then move to the drop price.
 - eBay: the price assumes that the buyer pays shipping. If comps gives an amount for free shipping, add it to the final price and report that too. Offer `/marketplace:ebay-draft`.
@@ -106,4 +109,5 @@ For each item: file, list and drop price with confidence, photos used and skippe
 - Each known defect appears in the copy and has its own photo slot. An expiration date appears in the condition text.
 - Integral parts are not listed as extras.
 - No location, home fact or payment term appears that the user didn't supply.
+- A listing in another language has the same facts, amounts and defects. If the user may not read that language, the report offers a translation.
 - Nothing was posted or published.

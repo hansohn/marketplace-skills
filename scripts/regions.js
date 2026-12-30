@@ -156,14 +156,13 @@ const fileSuffix = (country = 'US') => (country === 'US' ? '' : `.${country.toLo
 
 /** The hidden line in a listing file that says where its prices are from, and how to read it back. */
 const LISTING_DATA = /^<!-- marketplace (\{.*\}) -->[ \t]*$/m;
-const listingData = ({ country, currency }) => `<!-- marketplace ${JSON.stringify({ country, currency })} -->`;
-function listingRegion(markdown) {
+const listingData = ({ country, currency }, more) => `<!-- marketplace ${JSON.stringify({ country, currency, ...more }).replace(/>/g, '\\u003e')} -->`;
+function listingValues(markdown) {
   const [, json] = LISTING_DATA.exec(markdown) || [];
-  if (!json) return savedRegion();
-  let data;
-  try { data = JSON.parse(json); } catch { throw new Error('the "<!-- marketplace" line in the listing file is damaged. Copy LISTING_DATA from listing-fields.js again'); }
-  return regionOf(data);
+  if (!json) return {};
+  try { return JSON.parse(json); } catch { throw new Error('the "<!-- marketplace" line in the listing file is damaged. Copy LISTING_DATA from listing-fields.js again'); }
 }
+const listingRegion = (markdown) => savedRegion(listingValues(markdown));
 
 /** The eBay item number and site in a link, or null. Only real eBay sites count. */
 function ebayItem(link) {
@@ -171,4 +170,4 @@ function ebayItem(link) {
   return id && Object.values(EBAY).includes(site.toLowerCase()) ? { id, site: site.toLowerCase(), url: `https://www.${site.toLowerCase()}/itm/${id}` } : null;
 }
 
-module.exports = { leadingAmount, needCountry, regionOf, savedRegion, countryOfZone, describe, money, parseAmount, inSteps, fileSuffix, listingData, listingRegion, LISTING_DATA, ebayItem, CURRENCY, EBAY, STEP };
+module.exports = { leadingAmount, needCountry, regionOf, savedRegion, countryOfZone, describe, money, parseAmount, inSteps, fileSuffix, listingData, listingValues, listingRegion, LISTING_DATA, ebayItem, CURRENCY, EBAY, STEP };

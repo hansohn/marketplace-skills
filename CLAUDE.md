@@ -21,12 +21,14 @@ platforms/<name>.md          → one file per marketplace format (drives generat
 templates/listing.md         → output file skeleton with {PLACEHOLDER} slots
 references/placeholders.md    → how to write the listing copy fields (create-listing step 4)
 references/handling-ambiguity.md → how to ask when input is missing or conflicts
+references/translation.md      → how to write a listing in another language
 references/condition-inspection.md → how condition-inspector checks an item for sale
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
 docs/trials/                  → native listing tool trial and its decision rule
 scripts/providers/            → services for sold prices and listings, one file each (ADR 0013)
 scripts/regions.js            → currency, distance unit and eBay site of each country (ADR 0018)
+scripts/language.js           → language of a listing, and its labels for the scripts (ADR 0019)
 scripts/                      → skill helpers + validation + eval tooling (zero-dependency Node)
 examples/                     → sample input and output for buying and selling
 evals/cases/<skill>.json      → per-skill routing datasets (run-trigger-evals.js)
@@ -95,6 +97,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **API keys stay in `~/.config/marketplace-skills/.env`** or the environment. Never print,
   copy or commit one. See ADR 0013.
 - **Prices are never converted or mixed between currencies.** Write and read amounts with `regions.js`, never with a literal `$`. See ADR 0018.
+- **The scripts find values by English labels.** A translated listing maps its labels in the hidden data line. Read a listing file with `inEnglish` from `language.js`. See ADR 0019.
 - **Location resolves to a real user-supplied value**, never a placeholder city. The search area
   is a separate setting, because it is sent to CompSniper.
 - **Surface ambiguity with options, never guess.** On missing, conflicting, or

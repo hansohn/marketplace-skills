@@ -76,6 +76,8 @@ Take a small, stated markdown for a defect the condition grade doesn't cover: "$
 
 ## Output format
 
+If you answer in chat: write headings and text in the language that the user writes in. Keep names, links and amounts as they are. For another skill, use English.
+
 Return exactly these two blocks, each under its label. For the purpose `buy`, return Block 1, then the `JSON:` line that `price.js` printed, and nothing else. The skill that asked works out the offer. If there are no used comps, return Block 1 with the MSRP and the no-data warning, then `JSON: null`. Give no MSRP estimate as a used value.
 
 ### Block 1

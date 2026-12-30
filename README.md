@@ -96,7 +96,8 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 - **Facebook:** paste the copy yourself. Facebook has no public API for Marketplace listings.
 - **Buying:** vehicles and other items with an ownership title are not covered. Your distance limit applies to Facebook only, so eBay results can be anywhere in the country.
 - **Search cost:** each site uses one CompSniper request, and so does each listing link that you check. Sellers spell names differently ("Snap-on tool box", "Snapon toolbox"), so the plugin can also search Facebook for other spellings. Each one uses one more request.
-- **Other countries:** the plugin detects your country from your locations or time zone, and uses its currency, distance unit and eBay site. Each result names the country. To change it for one run, add `--country=GB`. Prices are never converted. The text is in English for now.
+- **Other countries:** the plugin detects your country from your locations or time zone, and uses its currency, distance unit and eBay site. Each result names the country. To change it for one run, add `--country=GB`. Prices are never converted.
+- **Other languages:** a listing is in the language of your country, and a reply is in the language of the buyer. To change it, add `--lang=fr`. Reports are in the language that you write in. No native speaker has checked the wording, so read a listing before you post it.
 - **More options:** [sold prices](docs/sold-prices.md) and the [eBay MCP server](docs/ebay-mcp.md).
 
 > [!NOTE]
@@ -127,13 +128,14 @@ with `/config`. Each one is optional.
 |---|---|---|
 | Pickup location | `City, ST ZIP` in every listing, or a town and postcode outside the US | You are asked once per run |
 | Country | A two-letter code such as `GB`, for the currency, the distance unit and the eBay site | Detected from your locations or time zone |
+| Language of listings | A language code such as `de` or `fr` | The language of your country |
 | Platforms | Which copy to write: `fb`, `ebay` or `fb,ebay` | Facebook only |
 | Home facts | A sentence such as "Smoke-free, pet-free home." | Nothing is added |
 | Pickup terms | A Facebook sentence such as "Cash or Venmo. No holds." | Nothing is added |
 | Search area for buying | A town such as "Phoenix, AZ" or "Leeds, UK", for Facebook searches. Its coordinates are sent to CompSniper | You are asked |
 | Search radius | How far to look on Facebook, for example `25mi` or `40km` | 25 miles, or 40 km where distances are in km |
 
-`--location`, `--platforms` and `--country` replace the settings for one run. The CSV `Platforms`
+`--location`, `--platforms`, `--country` and `--lang` replace the settings for one run. The CSV `Platforms`
 column replaces them for one row.
 
 ## Development

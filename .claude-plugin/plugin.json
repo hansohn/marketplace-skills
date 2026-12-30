@@ -23,6 +23,12 @@
       "description": "Two-letter code, for example US, GB or DE. It sets the currency, the distance unit and the eBay site. Leave empty to detect it from your locations or time zone.",
       "default": ""
     },
+    "language": {
+      "type": "string",
+      "title": "Language of listings",
+      "description": "Language code, for example de, fr or es. Leave empty to use the language of your country. Reports are in the language that you write in.",
+      "default": ""
+    },
     "platforms": {
       "type": "string",
       "title": "Platforms",

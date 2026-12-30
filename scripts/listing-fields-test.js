@@ -71,6 +71,14 @@ test('photo paths start at the CSV folder, and the newest comps copy wins', () =
 });
 
 test('another currency is written as in its country, and named for the other scripts', () => {
-  const f = fields({ Asking: '1.299,50', MSRP: '2000' }, { region: regionOf({ country: 'DE' }) });
+  const f = fields({ Asking: '1.299,50', MSRP: '2000' }, { region: regionOf({ country: 'DE' }), lang: 'en' });
   assert.deepStrictEqual([f.FINAL_PRICE, f.RETAIL_CALLOUT, f.LISTING_DATA], ['1299,50 €', 'Retails new for 2000 €. ', '<!-- marketplace {"country":"DE","currency":"EUR"} -->']);
+});
+
+test('conditions and names in other languages', () => {
+  assert.deepStrictEqual(['Gebraucht', 'Neu', 'Neu: Sonstige', 'Défectueux, pour pièces', 'Usato', 'Bon état'].map(ebayCondition), ['Used', 'New', 'New other (see details)', 'For parts or not working', 'Used', 'Used']);
+  assert.match(fields({ Condition: '中古' }, { region: regionOf({ country: 'JP' }) }).EBAY_CONDITION, /not known. Run this again/);
+  const f = (Make, Notes) => fields({ Make, Notes }, { region: regionOf({ country: 'DE' }) });
+  assert.strictEqual(f('Gemütlich Stühle').ITEM_PREFIX, 'Gemütlich-Stühle');
+  assert.deepStrictEqual([f('A', 'mit Helm').EXTRAS_IN_NOTES, f('A').EXTRAS_IN_NOTES], ['decide from the notes', 'no'], 'the word list is English');
 });

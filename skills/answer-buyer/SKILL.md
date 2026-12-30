@@ -7,7 +7,7 @@ description: Help a seller answer a message from a buyer about something they ar
 
 Draft one reply to a buyer, and tell the seller what to do. The seller sends it.
 
-`/marketplace:answer-buyer <the buyer's message or a screenshot> [--listing=<Item-Listing.md>] [--lowest=55]`
+`/marketplace:answer-buyer <the buyer's message or a screenshot> [--listing=<Item-Listing.md>] [--lowest=55] [--lang=de]`
 
 ## When to use
 
@@ -18,6 +18,7 @@ The user sells the item. If the user wants to buy it, use `/marketplace:evaluate
 - **The buyer's message**, and what the seller already answered
 - **The item**: its `*-Listing.md`. Without `--listing`, look in the current folder. If several fit, ask which one. With no file, ask for the listed price, and use only facts from the user.
 - **Country**: the scripts read it from the listing file. Without a file, add `--country <two-letter code>` from the request, else from the saved setting "${user_config.country}". If neither tells it, leave it out: the script uses the time zone and prints the country.
+- **Language** of the reply: `--lang`, else the one that the buyer wrote in. Everything else is in the language that the user writes in. If they differ, add a translation of the reply, so that the seller knows what they send.
 - **Lowest price**: `--lowest`, or what the user said, else the drop price in the listing file: say that you used it. Needed only for a price. With none of these, ask.
 
 If something is missing or conflicts, follow `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
@@ -71,6 +72,8 @@ For **Don't deal**, write only the first line and what to do now: no **Send this
 
 **Send this**
 > {the reply}
+
+**In {the user's language}:** {the same reply. Only if the two languages differ}
 
 **If they answer:** {what to do if they accept, and if they say no. Use only printed prices. For a new offer: "send it to me, and I calculate the next step", not a range to accept}
 **Check first:** {scam signs, a fact to fill in, or the drop price that you used as the lowest price. Leave out if there is nothing}

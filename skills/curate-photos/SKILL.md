@@ -47,6 +47,8 @@ Keep close-ups of wear out of positions 1–3. A short set of good photos beats 
 
 ## Output format
 
+If you answer in chat: write headings and text in the language that the user writes in. Keep names, links and amounts as they are. For another skill, use English.
+
 ### Block 1
 
 ```markdown

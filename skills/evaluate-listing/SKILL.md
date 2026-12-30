@@ -100,7 +100,7 @@ The first row that fits wins. For **Ask first**, tell the user which printed off
 
 ### 6. Report
 
-Use the format below. When the seller answers, run step 4 again and draft the reply:
+Use the format below. Write headings and text in the language that the user writes in. Keep names, links and amounts as they are. Write the message to the seller in the language of the listing. If that is another one, add a translation under it. When the seller answers, run step 4 again and draft the reply:
 
 - **Photos**: check them as in step 2, and leave out `--no-photos`.
 - **A price after your offer**: add `--offered <last offer> --counter <their price>`.

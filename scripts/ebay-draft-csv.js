@@ -21,7 +21,8 @@
 const fs = require('fs');
 const path = require('path');
 const { parseRows, toCsv } = require('./csv');
-const { listingRegion, leadingAmount } = require('./regions');
+const { listingRegion, listingValues, leadingAmount } = require('./regions');
+const { inEnglish } = require('./language');
 
 const ACTION = 'Action(SiteID=US|Country=US|Currency=USD|Version=1193|CC=UTF-8)';
 const COLUMNS = [ACTION, 'Custom label (SKU)', 'Category ID', 'Title', 'UPC', 'Price', 'Quantity',
@@ -64,6 +65,9 @@ function readListing(markdown, name = 'listing') {
   const fail = (why) => { throw new Error(`${name}: ${why}`); };
   markdown = markdown.replace(/\r\n?/g, '\n');
   const region = listingRegion(markdown);
+  const { quantity, labels } = listingValues(markdown);
+  // Only the labels: the description goes to eBay in the language of the listing.
+  markdown = inEnglish(markdown);
   const section = markdown.match(/^## eBay Listing\s*\n([\s\S]*?)(?=\n## |\n---\s*\n|$(?![\s\S]))/m)?.[1];
   if (!section) fail('no "## eBay Listing" section. Generate the listing with --platforms=ebay.');
   const unfinished = section.match(/\{[A-Z_]+\}|\[(?:NEEDS USER INPUT|YOUR_)[^\]]*\]/);
@@ -92,9 +96,9 @@ function readListing(markdown, name = 'listing') {
 
   return {
     title, conditionId, price, currency: region.currency,
-    quantity: Number(description.match(/\*\*(\d+) available\*\*/)?.[1] || 1),
+    quantity: quantity ?? Number(description.match(/\*\*(\d+) available\*\*/)?.[1] || 1),
     // The draft template has no condition description column, so it leads the description.
-    description: (conditionNote ? quoteToHtml(conditionNote.replace(/^>\s?/, '> **Condition:** ')) : '') + quoteToHtml(description),
+    description: (conditionNote ? quoteToHtml(conditionNote.replace(/^>\s?/, `> **${labels?.Condition ?? 'Condition'}:** `)) : '') + quoteToHtml(description),
   };
 }
 

@@ -198,7 +198,7 @@ test('a repeated search marks new listings and lower prices, and remembers earli
 
   const other = await search([['1', 35], ['9', 100]], { maxPrice: undefined });
   assert.deepStrictEqual(changes(other), { 1: undefined, 9: 'not seen before' });
-  assert.match(formatSearch(other), /which had another place, radius or budget: 1 not seen/);
+  assert.match(formatSearch(other), /which had another place, radius, budget or wording: 1 not seen/);
   const back = await search([['1', 35], ['2', 45]]);
   assert.deepStrictEqual(changes(back), { 1: undefined, 2: 'down from $50' }, 'other options do not lose the history');
 }));
@@ -231,4 +231,45 @@ test('dates are in the time zone of the user', () => {
   const run = (TZ) => require('node:child_process').spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', env: { ...process.env, TZ } }).stdout;
   assert.match(run('America/Los_Angeles'), /checked 2026-12-29:/);
   assert.match(run('UTC'), /checked 2026-12-30:/);
+});
+
+test('other wordings are merged, and only the missing ones are fetched', () => inTemp(async (out) => {
+  const asked = [];
+  const replies = { 'Snap-on tool box': ['1', '2'], 'Snapon toolbox': ['2', '3'], 'Snap on tool cart': ['4'], '(a,b)': ['9'] };
+  const provider = { name: 'Test', searchListings: async ({ query, site }) => {
+    asked.push(`${site} ${query}`);
+    if (!replies[query]) throw new Error('no reply');
+    return { listings: replies[query].map((id) => ({ site, id, title: `T${id}`, price: 10, pickup: true, photos: [], url: 'u' })), remaining: String(50 - asked.length) };
+  } };
+  const run = (extra) => searchAll('Snap-on tool box', { sites: ['facebook'], near: 'x', radius: 50, out, getProvider: () => ({ provider, key: 'k' }), ...extra });
+  await run();
+  const [r] = await run({ also: ['Snapon toolbox', 'Snap on tool cart', 'broken'] });
+  assert.deepStrictEqual(asked, ['facebook Snap-on tool box', 'facebook Snapon toolbox', 'facebook Snap on tool cart', 'facebook broken']);
+  assert.deepStrictEqual(r.data.listings.map((l) => l.id), ['1', '2', '3', '4']);
+  assert.ok(r.data.listings.every((l) => !l.change), 'another wording does not make a listing new');
+  assert.deepStrictEqual(r.failed, ['"broken": no reply']);
+  assert.match(formatSearch(r.data), /Wording Snapon toolbox: 2 found, 1 not in the wordings above/);
+  await run({ also: ['snapon  TOOLBOX'] });
+  assert.strictEqual(asked.length, 4, 'a saved wording is not fetched again');
+  await run({ also: ['Snapon toolbox', 'broken'] });
+  assert.strictEqual(asked.length, 5, 'a failed wording is fetched again');
+  const [noKey] = await run({ also: ['other'], getProvider: () => { throw new Error('no key'); } });
+  assert.strictEqual(noKey.data.listings.length, 4, 'saved results stay without a key');
+  assert.deepStrictEqual(noKey.failed, ['"other": no key']);
+  const [again] = await run({ also: ['Snapon toolbox'], refresh: true });
+  assert.strictEqual(asked.length, 7);
+  assert.strictEqual(again.data.comparedWith.sameOptions, true);
+  const [ebay] = await run({ sites: ['ebay'], ebayQuery: '(a,b)' });
+  assert.strictEqual(asked.at(-1), 'ebay (a,b)');
+  assert.match(formatSearch(ebay.data), /"Snap-on tool box"[\s\S]*Wording \(a,b\): 1 found/);
+}));
+
+test('wording options are checked', () => {
+  const near = ['x', '--near', 'y'];
+  assert.deepStrictEqual(parseArgs([...near, '--also', 'tool box', '--also', 'toolbox', '--also', 'Toolbox', '--also', 'X']).also, ['tool box', 'toolbox']);
+  assert.throws(() => parseArgs([...near, ...['a', 'b', 'c', 'd', 'e'].flatMap((w) => ['--also', w])]), /4 at most/);
+  assert.throws(() => parseArgs(['x', '--site', 'ebay', '--also', 'z']), /--ebay-query/);
+  assert.throws(() => parseArgs([...near, '--site', 'fb', '--ebay-query', 'z']), /site ebay/);
+  assert.throws(() => parseArgs([...near, '--also']), /needs a value/);
+  assert.throws(() => parseArgs(['--show', 'f', '--also', 'z']), /need an item/);
 });

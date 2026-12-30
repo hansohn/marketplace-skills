@@ -111,7 +111,8 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 
 | Country | Sold prices |
 |---|---|
-| US, UK, Canada, Australia, Germany, France, Italy, Spain | eBay sales in that country |
+| US, UK, Australia, Germany, France, Italy | eBay sales in that country |
+| Canada, Spain | eBay sales on that country's site, which can include sellers abroad |
 | All others | Web search, with low confidence |
 
 Facebook search works in any country that has Marketplace. eBay drafts outside the US need the

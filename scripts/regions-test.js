@@ -45,6 +45,7 @@ test('an amount that can be read in two ways is an error', () => {
 test('a note after an amount is ignored, but not another currency', () => {
   const read = (text, country = 'US') => leadingAmount(text, regionOf({ country }));
   assert.deepStrictEqual(['$70 OBO', '$70 (or best offer)', '70', '65 €', '65 EUR', '€65', 'none', undefined].map((t) => read(t)), [70, 70, 70, NaN, NaN, NaN, NaN, NaN]);
+  assert.deepStrictEqual(['$70 (was $90)', '$55 – $60', '$70 USD', '$64, firm', '$70 CAD', '65 €, VB'].map((t) => read(t)), [70, 55, 70, 64, NaN, NaN]);
   assert.deepStrictEqual(['70 € VB', '1 299,50 € (fest)', '$70'].map((t) => read(t, 'DE')), [70, 1299.5, NaN]);
 });
 

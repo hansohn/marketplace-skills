@@ -8,7 +8,7 @@ shows how to set the key.
 - Results are saved to `./comps/` and reused for 90 days.
 - If prices are saved under a similar name, a search for one item lists those files and fetches
   nothing. Add `--refresh` to fetch anyway.
-- Only the item name is sent.
+- Only the item name and the eBay site are sent.
 - An environment variable with the same name wins over the settings file.
 - Do not keep the key in a listing folder or in this repo.
 
@@ -25,7 +25,19 @@ node /path/to/marketplace-skills/scripts/sold-comps.js "Strider 12 Sport"  # one
 node /path/to/marketplace-skills/scripts/sold-comps.js inventory.csv       # every row
 ```
 
+## Other countries
+
+The prices come from the eBay site of your country, in its currency. The first output line names the
+country. Add `--country GB`, with any two-letter code, if it is wrong.
+
+- CompSniper covers eBay in the US, UK, Canada, Australia, Germany, France, Italy and Spain. Elsewhere,
+  the skills search the web, with low confidence.
+- For Canada and Spain, the results can include sellers abroad. Look for high shipping prices.
+- Each country has its own files, such as `strider-12-sport.gb.json`. Files without a country code are from the US.
+
 ## Copy the eBay page yourself
+
+This works for ebay.com only.
 
 Add `--copy` to the same command to work without a key. The script opens the search in your browser. Sign in,
 copy the page and press Enter.

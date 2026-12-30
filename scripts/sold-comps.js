@@ -208,7 +208,9 @@ function findSimilar(query, dirs, country) {
 /** A provider's sales → the saved rows. Rows without a title or price are dropped. Another currency is kept, but not used. */
 function toComps(sales, currency = 'USD') {
   return sales.filter((s) => s.title && s.price > 0).map(({ date, currency: own = currency, ...sale }, i) => ({
-    id: i + 1, date: displayDate(date), ...sale, ...(own !== currency && { currency: own, priceUnknown: `not in ${currency}` }), group: conditionGroup(sale.condition).replace('unknown', 'used'), // it asked for used items only
+    id: i + 1, date: displayDate(date), ...sale, ...(own !== currency && { currency: own, priceUnknown: `not in ${currency}` }),
+    // The search asks for used items only. Outside the US, the name can be in a language that is not known here.
+    group: currency === 'USD' ? conditionGroup(sale.condition) : conditionGroup(sale.condition).replace('unknown', 'used'),
   }));
 }
 

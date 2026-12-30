@@ -221,8 +221,9 @@ test('conditions are read in the languages of the eBay sites', () => {
     new: ['Brand New', 'Neu', 'Neu: Sonstige (siehe Artikelbeschreibung)', 'Neuf', 'Nuovo', 'Nuevo'],
   };
   for (const [group, names] of Object.entries(groups)) for (const name of names) assert.strictEqual(conditionGroup(name), group, name);
-  const [unknown] = toComps([{ title: 'T', price: 5, condition: 'Jak nowy' }]);
-  assert.strictEqual(unknown.group, 'used', 'the provider returns used items only');
+  const group = (condition, currency) => toComps([{ title: 'T', price: 5, condition }], currency)[0].group;
+  assert.strictEqual(group('Jak nowy', 'EUR'), 'used', 'the provider returns used items only');
+  assert.strictEqual(group('Graded', 'USD'), 'unknown', 'as before in the US');
 });
 
 test('an error from the service never shows the key', async () => {

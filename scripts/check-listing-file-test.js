@@ -129,6 +129,9 @@ test('a note after an amount does not switch off a check', () => {
   const final = (text) => checkListing(good.replace('\n---\n', `\n**Final listing price: ${text}**\n\n---\n`), ['a.HEIC']).join();
   assert.match(final('$999 (seller chose it)'), /is \$999, but the listed price is \$65/);
   assert.strictEqual(final('$65 (seller chose it)'), '');
+  const sentence = checkListing(good.replace('\n---\n', '\nFinal listing price follows this, not the $64 below.\n\n**Final listing price: $999**\n\n---\n'), ['a.HEIC']).join();
+  assert.match(sentence, /is \$999, but/, 'a sentence with these words is not the price line');
+  assert.doesNotMatch(sentence, /cannot read/);
   assert.match(final('65 €'), /cannot read the amount "65 €"/);
   assert.match(checkListing(good.replace('**$55**', '**$500 (from the seller)**'), ['a.HEIC']).join(), /drop price is higher/);
 });

@@ -55,10 +55,14 @@ function answer({ price, floor, offer, countered, final = false }) {
 /** The listed price and the drop price of a generated listing file. */
 function readPrices(md) {
   const region = listingRegion(md);
-  const numbers = (re) => [...new Set([...md.matchAll(re)].map((m) => leadingAmount(m[1], region)).filter((n) => n > 0))];
-  const prices = numbers(/^\*\*Price:\*\* (.*\d.*)$/gm);
+  const texts = [...md.matchAll(/^\*\*Price:\*\* (.*\d.*)$/gm)].map((m) => m[1]);
+  const prices = [...new Set(texts.map((t) => leadingAmount(t, region)))];
+  // Skipping it could hide that the file has two different prices.
+  const unread = texts.find((t) => !(leadingAmount(t, region) > 0));
+  if (unread) throw new Error(`cannot read the price "${unread}" in the listing file. Add --price with the one that the buyer saw`);
   if (prices.length > 1) throw new Error(`the listing file has different prices: ${prices.map((p) => money(p, region)).join(', ')}. Add --price with the one that the buyer saw`);
-  return { price: prices[0], floor: numbers(/^\| No bites in 7–10 days \| \*\*([^*\n]*\d[^*\n]*)\*\*/gm)[0] };
+  const drop = leadingAmount(md.match(/^\| No bites in 7–10 days \| \*\*([^*\n]*\d[^*\n]*)\*\*/m)?.[1], region);
+  return { price: prices[0], floor: drop > 0 ? drop : undefined };
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────────

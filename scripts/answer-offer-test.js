@@ -130,3 +130,8 @@ test('text after a price in the listing file is ignored', () => {
   assert.deepStrictEqual(readPrices('| No bites in 7–10 days | **$64 firm** | x |\n**Price:** $70 OBO\n'), { price: 70, floor: 64 });
   assert.deepStrictEqual(readPrices('| No bites in 7–10 days | **ask me in 2 weeks** | x |\n**Price:** $70 (or best offer)\n'), { price: 70, floor: undefined });
 });
+
+test('a second price that differs or is unreadable is an error', () => {
+  assert.throws(() => readPrices('**Price:** $70\n**Price:** $75, free shipping\n'), /different prices: \$70, \$75/);
+  assert.throws(() => readPrices('**Price:** $70\n**Price:** 75 €\n'), /cannot read the price "75 €".*Add --price/);
+});

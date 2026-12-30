@@ -124,9 +124,12 @@ function parseAmount(text, r) {
 function leadingAmount(text, r) {
   const words = String(text ?? '').trim().split(/\s+/);
   for (let n = words.length; n > 0; n--) {
-    // "65 €" is not 65 dollars.
-    if (/^\p{Sc}/u.test(words[n] ?? '') || Intl.supportedValuesOf('currency').includes(words[n])) return NaN;
-    try { return parseAmount(words.slice(0, n).join(' '), r); } catch { /* try a shorter part */ }
+    let amount;
+    try { amount = parseAmount(words.slice(0, n).join(' ').replace(/[,.;]$/, ''), r); } catch { continue; } // try a shorter part
+    // "65 €" is not 65 dollars, but "$65 USD" is.
+    const code = (words[n] ?? '').replace(/[^\p{L}\p{Sc}]/gu, '');
+    const foreign = /^\p{Sc}/u.test(words[n] ?? '') || (code !== r.currency && Intl.supportedValuesOf('currency').includes(code));
+    return foreign ? NaN : amount;
   }
   return NaN;
 }

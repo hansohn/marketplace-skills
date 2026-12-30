@@ -34,6 +34,22 @@ test('refuses unfinished or invalid listings', () => {
   bad('Steel frame', '[NEEDS USER INPUT: frame]', /unfinished value/);
 });
 
+test('the built-in template is for the US only, and a template of another site gives a note', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'draft-'));
+  const [file, template, out] = ['L.md', 't.csv', 'o.csv'].map((f) => path.join(dir, f));
+  const go = (...more) => spawnSync(process.execPath, [path.join(__dirname, 'ebay-draft-csv.js'), `${file}=177`, '--out', out, ...more], { encoding: 'utf8' });
+  try {
+    fs.writeFileSync(file, `<!-- marketplace {"country":"EC","currency":"USD"} -->\n${md}`);
+    assert.match(go().stderr, /is for EC, but the built-in template is for the US/);
+    fs.writeFileSync(file, `<!-- marketplace {"currency":"USD"} -->\n${md}`);
+    assert.strictEqual(spawnSync(process.execPath, [path.join(__dirname, 'ebay-draft-csv.js'), `${file}=177`, '--out', path.join(dir, 'utc.csv')], { env: { ...process.env, TZ: 'UTC' } }).status, 0, 'only the currency is known');
+    fs.writeFileSync(file, `<!-- marketplace {"country":"EC","currency":"USD"} -->\n${md}`);
+    fs.writeFileSync(template, 'Action(SiteID=US|Country=US|Currency=USD),Title,Price,Category ID,Condition ID,Description,Quantity,Format\n');
+    assert.match(go('--template', template).stdout, /NOTE: L\.md is for EC, but the template is for US[\s\S]*Wrote 1/);
+    assert.throws(() => templateColumns('Action(SiteID=Germany),Titel,Preis\n'), /only the English column names/);
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
 test('escapes HTML in descriptions', () => {
   assert.strictEqual(quoteToHtml('> a < b & c'), '<p>a &lt; b &amp; c</p>');
 });

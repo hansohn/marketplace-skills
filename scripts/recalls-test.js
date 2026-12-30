@@ -18,7 +18,7 @@ test('finds the product in the description and product names', () => {
 
 test('an empty result never says that the item is safe', () => {
   const text = format(rank([], 'Acme', 'bike'), 'Acme', 'bike');
-  assert.match(text, /None found.*not proof/);
+  assert.match(text, /None found in the US data.*not proof/);
 });
 
 test('searches titles and descriptions, and fails on a bad reply', async () => {

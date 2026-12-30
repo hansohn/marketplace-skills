@@ -49,8 +49,8 @@
     },
     "search_area": {
       "type": "string",
-      "title": "Search area for buying",
-      "description": "A town, for example Phoenix, AZ or Leeds, UK. Its coordinates are sent to CompSniper. Leave empty to be asked.",
+      "title": "Search area",
+      "description": "A town, for example Phoenix, AZ or Leeds, UK. Used to find items to buy, and for prices in countries whose eBay site is not covered. Its coordinates are sent to CompSniper. Leave empty to be asked.",
       "default": ""
     },
     "search_radius": {

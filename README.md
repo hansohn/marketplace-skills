@@ -103,7 +103,8 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 > [!NOTE]
 > Prices are estimates from eBay sales. Check them against the sales table in the listing file.
 > Retail prices come from web search, which works only in the US.
-> A recall search that finds nothing does not prove that an item is safe.
+> A recall search that finds nothing does not prove that an item is safe. Outside the US, recalls come from a web
+> search, and you get a link to the official site to check.
 >
 > CompSniper is a third-party service. Facebook's terms restrict automated data collection.
 > See [ADR 0015](docs/adr/0015-offer-math-and-listing-evaluation.md). Pasted text and screenshots avoid it.
@@ -114,7 +115,7 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 |---|---|
 | US, UK, Australia, Germany, France, Italy | eBay sales in that country |
 | Canada, Spain | eBay sales on that country's site, which can include sellers abroad |
-| All others | Web search, with low confidence |
+| All others | Last asking prices of Facebook listings marked as sold, or a web search. Both have low confidence |
 
 Facebook search works in any country that has Marketplace. eBay drafts outside the US need the
 draft template from your own Seller Hub, and are not tested.
@@ -132,7 +133,7 @@ with `/config`. Each one is optional.
 | Platforms | Which copy to write: `fb`, `ebay` or `fb,ebay` | Facebook only |
 | Home facts | A sentence such as "Smoke-free, pet-free home." | Nothing is added |
 | Pickup terms | A Facebook sentence such as "Cash or Venmo. No holds." | Nothing is added |
-| Search area for buying | A town such as "Phoenix, AZ" or "Leeds, UK", for Facebook searches. Its coordinates are sent to CompSniper | You are asked |
+| Search area | A town such as "Phoenix, AZ" or "Leeds, UK", for Facebook searches, and for prices in countries without covered eBay sales. Its coordinates are sent to CompSniper | You are asked |
 | Search radius | How far to look on Facebook, for example `25mi` or `40km` | 25 miles, or 40 km where distances are in km |
 
 `--location`, `--platforms`, `--country` and `--lang` replace the settings for one run. The CSV `Platforms`

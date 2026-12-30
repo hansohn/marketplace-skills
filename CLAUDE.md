@@ -22,6 +22,7 @@ templates/listing.md         → output file skeleton with {PLACEHOLDER} slots
 references/placeholders.md    → how to write the listing copy fields (create-listing step 4)
 references/handling-ambiguity.md → how to ask when input is missing or conflicts
 references/translation.md      → how to write a listing in another language
+references/recalls.md         → where to check recalls outside the US
 references/condition-inspection.md → how condition-inspector checks an item for sale
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
@@ -98,6 +99,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
   copy or commit one. See ADR 0013.
 - **Prices are never converted or mixed between currencies.** Write and read amounts with `regions.js`, never with a literal `$`. See ADR 0018.
 - **The scripts find values by English labels.** A translated listing maps its labels in the hidden data line. Read a listing file with `inEnglish` from `language.js`. See ADR 0019.
+- **Prices of Facebook listings marked as sold are last asking prices.** Never call them sale prices. See ADR 0020.
 - **Location resolves to a real user-supplied value**, never a placeholder city. The search area
   is a separate setting, because it is sent to CompSniper.
 - **Surface ambiguity with options, never guess.** On missing, conflicting, or
@@ -125,7 +127,7 @@ node scripts/answer-offer.js --price 70 --floor 55 --offer 40 # a seller's answe
 ```
 
 `make lint` runs `validate-skills.js` (structure), `check-location-leaks.js` (fails on
-any real "City, ST ZIP") and `run-trigger-evals.js --min-rank1 80` (routing tripwire).
+any real "City, ST ZIP" or UK or Canadian postcode) and `run-trigger-evals.js --min-rank1 80` (routing tripwire).
 CI runs the same two targets.
 
 `run-trigger-evals.js` scores each labeled query in `evals/cases/<skill>.json`
@@ -155,5 +157,5 @@ To approve the tools that the skills use while you work on the plugin, copy
   is personal and untracked; ship changes via `settings.example.json`. The only location
   string allowed in committed files is the placeholder `Phoenix, AZ 85016`;
   `check-location-leaks.js` scans the whole publishable tree (tracked + untracked-not-ignored)
-  and fails on any other `City, ST ZIP`. Run it before publishing.
+  and fails on any other `City, ST ZIP`, and on UK and Canadian postcodes. Run it before publishing.
 - Never let a skill's copy claim a platform that has no `platforms/<name>.md`.

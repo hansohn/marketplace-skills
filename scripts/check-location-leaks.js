@@ -6,12 +6,15 @@
  * local-pickup footer). Nothing personal should ever be committed — but the leak
  * vector is easy to miss: a bare zip like `12345` slips past a name/path grep.
  * This guard scans every file that would ship (tracked, or untracked and not ignored) for a
- * "City, ST ZIP" string and fails on any that isn't the documented placeholder.
+ * "City, ST ZIP" string, or a UK or Canadian postcode, and fails on any that isn't the documented placeholder.
  *
- *   Error (exit 1): any "City, ST ZIP" occurrence not in ALLOWED.
+ *   Error (exit 1): any "City, ST ZIP" or postcode that is not in ALLOWED.
  *
  * Scope & precision:
- *   - Only the "City, ST ZIP" shape is matched — the format the plugin emits.
+ *   - In the US, only the "City, ST ZIP" shape is matched — the format the plugin emits.
+ *     UK and Canadian postcodes have a shape of their own, so they match without a town,
+ *     in capitals and with the space. Other
+ *     countries use plain numbers, which can't be told from other numbers.
  *     That keeps false positives near zero: bare numbers (a 5-digit
  *     item number, a 2020 model year, a $129.99 price) never match, so the gate stays trusted.
  *   - A bare, context-free zip (e.g. `--location="12345"`) is NOT the plugin's
@@ -44,7 +47,7 @@ const EXCLUDE = /^scripts[\/\\]check-location-leaks/;
 // ─── Pure helper (unit-testable) ────────────────────────────────────────────────
 
 /**
- * Find "City, ST ZIP" occurrences in text that are not in `allowed`.
+ * Find "City, ST ZIP" strings and UK or Canadian postcodes in text that are not in `allowed`.
  * City may be multi-word (e.g. "San Francisco"); ZIP may carry a +4.
  * @param {string} text
  * @param {Set<string>} allowed  exact "City, ST ZIP" strings to permit
@@ -52,7 +55,11 @@ const EXCLUDE = /^scripts[\/\\]check-location-leaks/;
  */
 function findLocationLeaks(text, allowed = ALLOWED) {
   // City words start uppercase; ", ST " is a 2-letter state; then a 5-digit zip.
-  const re = /\b[A-Z][A-Za-z.'’-]*(?: [A-Z][A-Za-z.'’-]*)*, [A-Z]{2} \d{5}(?:-\d{4})?\b/g;
+  const us = "[A-Z][A-Za-z.'’-]*(?: [A-Z][A-Za-z.'’-]*)*, [A-Z]{2} \\d{5}(?:-\\d{4})?";
+  // "M2 8GB" and "T8 4FT" are products. The few real postcodes that end like this are missed.
+  const uk = '[A-Z]{1,2}\\d[A-Z\\d]? \\d(?!GB|TB|FT|AH|WD|HP|LB|XL|ND)[ABD-HJLNP-UW-Z]{2}';
+  const ca = '[ABCEGHJ-NPRSTVXY]\\d[ABCEGHJ-NPRSTV-Z] \\d[ABCEGHJ-NPRSTV-Z]\\d';
+  const re = new RegExp(`\\b(?:${us}|${uk}|${ca})\\b`, 'g');
   const hits = [];
   text.split(/\r?\n/).forEach((line, i) => {
     re.lastIndex = 0;

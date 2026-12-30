@@ -95,7 +95,7 @@ function readListing(markdown, name = 'listing') {
   const conditionNote = quote('Condition Description');
 
   return {
-    title, conditionId, price, currency: region.currency,
+    title, conditionId, price, currency: region.currency, country: region.country,
     quantity: quantity ?? Number(description.match(/\*\*(\d+) available\*\*/)?.[1] || 1),
     // The draft template has no condition description column, so it leads the description.
     description: (conditionNote ? quoteToHtml(conditionNote.replace(/^>\s?/, `> **${labels?.Condition ?? 'Condition'}:** `)) : '') + quoteToHtml(description),
@@ -109,8 +109,8 @@ function templateColumns(text) {
   const columns = rows[at].map((c) => c.trim());
   const missing = ['Title', 'Category ID', 'Condition ID', 'Description', 'Quantity', 'Format'].filter((c) => !columns.includes(c));
   if (!columns.some((c) => c === 'Price' || c === 'Start price')) missing.push('Price');
-  if (missing.length) throw new Error(`the template has no column named ${missing.join(', ')}`);
-  return { info: rows.slice(0, at), columns, currency: /\bCurrency=([A-Z]{3})/.exec(columns[0])?.[1] };
+  if (missing.length) throw new Error(`the template has no column named ${missing.join(', ')}. This script knows only the English column names. If Seller Hub can show English, download the template again in English`);
+  return { info: rows.slice(0, at), columns, currency: /\bCurrency=([A-Z]{3})/.exec(columns[0])?.[1], country: /\bCountry=([A-Z]{2})/.exec(columns[0])?.[1] };
 }
 
 function draftRow(columns, { sku, categoryId, listing, photos }) {
@@ -145,10 +145,14 @@ function parseArgs(argv) {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const { info, columns, currency } = opts.template ? templateColumns(fs.readFileSync(opts.template, 'utf8')) : { info: INFO, columns: COLUMNS, currency: 'USD' };
+  const { info, columns, currency, country } = opts.template ? templateColumns(fs.readFileSync(opts.template, 'utf8')) : { info: INFO, columns: COLUMNS, currency: 'USD', country: 'US' };
   const rows = opts.items.map(({ file, categoryId }) => {
     const listing = readListing(fs.readFileSync(file, 'utf8'), path.basename(file));
     if (listing.currency !== currency) throw new Error(`${path.basename(file)} has its price in ${listing.currency}, but the ${opts.template ? 'template' : 'built-in template'} is for ${currency ?? 'an unknown currency'}. Download the draft template from your own Seller Hub and add --template <file>`);
+    // A few other countries use US dollars too.
+    if (!opts.template && listing.country && listing.country !== 'US') throw new Error(`${path.basename(file)} is for ${listing.country}, but the built-in template is for the US. Download the draft template from your own Seller Hub and add --template <file>`);
+    // The seller's own template can be for another site on purpose.
+    if (country && listing.country && country !== listing.country) console.log(`NOTE: ${path.basename(file)} is for ${listing.country}, but the template is for ${country}. Check that this is right.`);
     return draftRow(columns, { categoryId, sku: path.basename(file).replace(/(-Listing)?\.md$/i, ''), listing, photos: opts.photos });
   });
   const pad = (r) => [...r, ...Array(Math.max(0, columns.length - r.length)).fill('')];

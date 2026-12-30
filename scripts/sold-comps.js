@@ -14,12 +14,16 @@
  *          --country <code>  the eBay site to use, for example GB. Default: from the time zone
  *          --refresh         fetch again even if the saved prices are under 90 days old, or if
  *                            prices are saved under a similar name
+ *          --near <point>    latitude,longitude of a town. Only for a country whose eBay site is not
+ *                            covered: it uses the last asking prices of Facebook listings near there
+ *                            that are marked as sold. The point is sent to the provider
+ *          --radius <n>      how far around it, for example 100km (the default) or 60mi
  *          --copy            copy the page yourself
  *          --file <page.txt> read saved page text ("-" = stdin)
  *
  * Output: <out>/<slug>.json, or <slug>.gb.json and so on outside the US. An eBay Product Research page is saved as <slug>.txt instead,
- * for the comps skill to read, because its table layout is not parsed here. --copy and --file read
- * pages of ebay.com only.
+ * for the comps skill to read, because its table layout is not parsed here. So are the pages of all
+ * eBay sites outside the US, which are in other languages.
  */
 
 'use strict';
@@ -48,8 +52,8 @@ function slugify(s) {
   return [slug, createHash('sha256').update(name).digest('hex').slice(0, 6)].filter(Boolean).join('-');
 }
 
-const soldUrl = (query) =>
-  `https://www.ebay.com/sch/i.html?${new URLSearchParams({ _nkw: query, LH_Complete: 1, LH_Sold: 1, _sop: 13 })}`;
+const soldUrl = (query, site = 'ebay.com') =>
+  `https://www.${site}/sch/i.html?${new URLSearchParams({ _nkw: query, LH_Complete: 1, LH_Sold: 1, _sop: 13 })}`;
 
 /** eBay names the condition in the language of the site: English, German, French, Italian or Spanish. */
 const PARTS = /parts|not working|ersatzteil|defekt|pièces|ricambio|non funzionante|piezas|no funciona|desguace/i;
@@ -103,24 +107,33 @@ const isBlocked = (text) => /pardon our interruption|checking your browser/i.tes
 const isProductResearch = (text) =>
   /avg\.? sold price/i.test(text) && /(total sold|sell-through|date last sold)/i.test(text);
 
+/** Whether the text has at least two prices, as every results page does. An error page has none. */
+function hasPrices(text, { currency, locale }) {
+  const sign = (currencyDisplay) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay }).formatToParts(1).find((p) => p.type === 'currency').value;
+  const signs = ['symbol', 'narrowSymbol', 'code'].map((d) => sign(d).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return (text.match(new RegExp(`(?:${signs})\\s?\\d|\\d\\s?(?:${signs})`, 'g')) || []).length >= 2;
+}
+
 /** Classify page text and build what gets saved. */
-function readPage(text) {
+function readPage(text, region = savedRegion()) {
   if (isBlocked(text)) return { kind: 'blocked' };
+  if (region.country !== 'US') return { kind: hasPrices(text, region) ? 'research' : 'empty' };
   if (isProductResearch(text)) return { kind: 'research' };
   const comps = parseSoldPage(text);
   return comps.length ? { kind: 'sold', comps } : { kind: 'empty' };
 }
 
+const ASKING = 'Facebook listings marked as sold: each price is the LAST ASKING PRICE, and each date is when it was listed. The sale price and date are not known.';
 const shippingText = ({ shipping }, region) => (shipping === undefined ? '' : shipping === 0 ? ' free shipping' : ` + ${money(shipping, region)} shipping`);
 
-/** The plain link of an eBay sale, or "no link": rows from a copied page have none. */
-const saleLink = (url) => ebayItem(url)?.url ?? 'no link';
+/** The plain link of a sale, or "no link": rows from a copied page have none. */
+const saleLink = (url) => ebayItem(url)?.url ?? (/^https:\/\/www\.facebook\.com\/marketplace\/item\/\d+\/$/.test(url ?? '') ? url : 'no link');
 
-function formatRows({ format, query, capturedAt, country, currency, comps }) {
+function formatRows({ format, query, capturedAt, country, currency, asking, comps }) {
   const region = savedRegion({ country, currency });
   const rows = comps.map((c) =>
     `${c.id} | ${c.date} | ${c.condition} | ${money(c.price, { ...region, currency: c.currency || region.currency })}${shippingText(c, { ...region, currency: c.currency || region.currency })}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title} | ${saleLink(c.url)}`);
-  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows${format === FORMAT ? '' : ' — OLD FORMAT without free shipping, fetch it again'}`, describe(region), 'id | sold | condition | price | title | link', ...rows].join('\n');
+  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows${format === FORMAT ? '' : ' — OLD FORMAT without free shipping, fetch it again'}`, describe(region), ...(asking ? [ASKING] : []), `id | ${asking ? 'listed' : 'sold'} | condition | price | title | link`, ...rows].join('\n');
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────────
@@ -159,11 +172,11 @@ function save(query, text, page, outDir, { country, currency } = savedRegion()) 
   const base = path.join(outDir, slugify(query) + fileSuffix(country));
   if (page.kind === 'research') {
     fs.writeFileSync(`${base}.txt`, text);
-    return `Saved the Product Research page to ${base}.txt`;
+    return `Saved the ${country === 'US' ? 'Product Research page' : 'page text'} to ${base}.txt`;
   }
-  const data = { format: FORMAT, query, source: page.source || 'eBay sold listings', country, currency, capturedAt: new Date().toISOString(), comps: page.comps };
+  const data = { format: FORMAT, query, source: page.source || 'eBay sold listings', country, currency, ...(page.asking && { asking: true }), capturedAt: new Date().toISOString(), comps: page.comps };
   fs.writeFileSync(`${base}.json`, JSON.stringify(data, null, 2) + '\n');
-  return `Saved ${page.comps.length} sold listings to ${base}.json`;
+  return `Saved ${page.comps.length} ${page.asking ? 'Facebook listings marked as sold, with their last asking price,' : 'sold listings'} to ${base}.json`;
 }
 
 const hasUsedPrice = (comps) => comps.some((c) => c.group === 'used' && !c.priceUnknown);
@@ -215,14 +228,39 @@ function toComps(sales, currency = 'USD') {
 }
 
 /** " (3 sales found: 2 not in EUR, 1 not used)" */
-function whyNone(comps) {
+function whyNone(comps, asking) {
+  const what = asking ? 'listings' : 'sales';
   const why = {};
   for (const c of comps) { const k = c.priceUnknown || 'not used'; why[k] = (why[k] || 0) + 1; }
-  return comps.length ? ` (${comps.length} sales found: ${Object.entries(why).map(([k, n]) => `${n} ${k}`).join(', ')})` : ' (no sales at all)';
+  return comps.length ? ` (${comps.length} ${what} found: ${Object.entries(why).map(([k, n]) => `${n} ${k}`).join(', ')})` : ` (no ${what} at all)`;
+}
+
+/** "100km" or "60mi" → the radius option of the provider. */
+function radiusOption(text = '100km') {
+  const [, n, unit] = /^(\d+(?:\.\d+)?)\s*(km|mi)$/i.exec(text.trim()) || [];
+  if (!(n > 0)) throw new Error(`--radius "${text}" is not a distance. Write 100km or 60mi`);
+  return { [unit.toLowerCase() === 'km' ? 'radiusKm' : 'radiusMiles']: Number(n) };
+}
+
+/** Sales on the eBay site of the country, or where that is not covered, Facebook listings marked as sold. */
+async function fetchPrices(provider, query, key, { region, near, radius, ...io }) {
+  try {
+    const ebaySite = ebaySiteFor(provider, region);
+    return { ...await provider.fetchSold(query, key, { ebaySite, ...io }), source: `${region.country === 'US' ? 'eBay' : region.ebay} sold listings` };
+  } catch (err) {
+    if (!err.notCovered || !provider.searchListings) throw err;
+    if (!near) throw Object.assign(new Error(`${err.message}.\nFor the last asking prices of Facebook listings that are marked as sold, add --near <latitude,longitude of a town>. The point is sent to ${provider.name}`), { fatal: true });
+  }
+  const { listings, remaining } = await provider.searchListings({ site: 'facebook', query, near, ...radiusOption(radius), sold: true }, key, io);
+  return {
+    // The service says which are sold. Never take an open listing for a sold one.
+    sales: listings.filter((l) => l.status === 'sold').map(({ title, price, currency, priceUnknown, listedAt, url }) => ({ date: listedAt, title, condition: 'Used', price, currency, ...(priceUnknown && { priceUnknown }), url })),
+    remaining, asking: true, source: 'Facebook listings marked as sold, last asking price',
+  };
 }
 
 /** Fetch and save every item. @returns {Promise<string[]>} the items that have no prices */
-async function fetchAll(queries, { out, dirs = [out], refresh, region = savedRegion(), provider, key, fetchFn, wait, log = console.log }) {
+async function fetchAll(queries, { out, dirs = [out], refresh, near, radius, region = savedRegion(), provider, key, fetchFn, wait, log = console.log }) {
   const failed = [];
   let stopped = false;
   for (const query of queries) {
@@ -230,11 +268,11 @@ async function fetchAll(queries, { out, dirs = [out], refresh, region = savedReg
     if (saved && !saved.old) { log(`${query}: using ${saved.file}`); continue; }
     if (stopped) { failed.push(query); continue; }
     try {
-      const { sales, remaining } = await provider.fetchSold(query, key, { ebaySite: ebaySiteFor(provider, region), fetchFn, wait });
+      const { sales, remaining, asking, source } = await fetchPrices(provider, query, key, { region, near, radius, fetchFn, wait });
       const comps = toComps(sales, region.currency);
-      if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used sales with a known price found${whyNone(comps)}. Try a shorter name.`); continue; }
+      if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used ${asking ? 'listings marked as sold' : 'sales'} with a known price found${whyNone(comps, asking)}. Try a shorter name.`); continue; }
       const left = remaining === null || remaining === undefined ? '' : ` (${remaining} searches left this month)`;
-      log(`${query}: ${save(query, '', { kind: 'sold', comps, source: `${region.country === 'US' ? 'eBay' : region.ebay} sold listings, by ${provider.name}` }, out, region)}${left}`);
+      log(`${query}: ${save(query, '', { kind: 'sold', comps, asking, source: `${source}, by ${provider.name}` }, out, region)}${left}`);
     } catch (err) {
       log(`${query}: ${err.message}`);
       failed.push(query);
@@ -249,8 +287,8 @@ const PROBLEM = {
   empty: 'No sold listings found in that text. Select the whole page before you copy it.',
 };
 
-async function capture(query, outDir, ask) {
-  const url = soldUrl(query);
+async function capture(query, outDir, ask, region) {
+  const url = soldUrl(query, region.ebay);
   let previous = readClipboard();
   console.log(`\n${query}\n  ${url}`);
   openBrowser(url);
@@ -260,16 +298,16 @@ async function capture(query, outDir, ask) {
     const text = readClipboard();
     if (text === previous) { console.log('  The clipboard has not changed.'); continue; }
     previous = text;
-    const page = readPage(text);
+    const page = readPage(text, region);
     if (PROBLEM[page.kind]) { console.log(`  ${PROBLEM[page.kind]}`); continue; }
-    return console.log(`  ${save(query, text, page, outDir)}`);
+    return console.log(`  ${save(query, text, page, outDir, region)}`);
   }
 }
 
 function parseArgs(argv) {
   const opts = { out: 'comps' };
   const switches = { '--copy': 'copy', '--refresh': 'refresh' };
-  const flags = { '--file': 'file', '--out': 'out', '--show': 'show', '--country': 'country' };
+  const flags = { '--file': 'file', '--out': 'out', '--show': 'show', '--country': 'country', '--near': 'near', '--radius': 'radius' };
   for (let i = 0; i < argv.length; i++) {
     const key = flags[argv[i]];
     if (key) {
@@ -286,15 +324,16 @@ function parseArgs(argv) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.show) return console.log(formatRows(JSON.parse(fs.readFileSync(opts.show, 'utf8'))));
-  if (!opts.target) throw new Error('usage: sold-comps.js "<item name>" | <items.csv> [--copy | --file <page.txt>] [--refresh] [--out <dir>] [--country <code>]');
+  if (!opts.target) throw new Error('usage: sold-comps.js "<item name>" | <items.csv> [--copy | --file <page.txt>] [--refresh] [--out <dir>] [--country <code>] [--near <lat,lon>]');
 
   const region = regionOf({ country: opts.country });
-  if ((opts.file || opts.copy) && region.country !== 'US') throw new Error('--copy and --file read pages of ebay.com only. Leave them out, or add --country US');
+  if (opts.copy && !region.ebay) throw new Error(`eBay has no site for ${region.name ?? 'this country'}, so --copy has no page to open`);
+  radiusOption(opts.radius); // before a request is used
   if (opts.file) {
     const text = fs.readFileSync(opts.file === '-' ? 0 : opts.file, 'utf8');
-    const page = readPage(text);
+    const page = readPage(text, region);
     if (PROBLEM[page.kind]) throw new Error(PROBLEM[page.kind]);
-    return console.log(save(opts.target, text, page, opts.out));
+    return console.log(save(opts.target, text, page, opts.out, region));
   }
 
   const isCsv = /\.csv$/i.test(opts.target);
@@ -318,7 +357,7 @@ async function main() {
     try {
       if (!allSaved) ({ provider, key } = connect('no prices were fetched'));
     } catch (err) {
-      throw new Error(`${err.message}\nOr add --copy to copy the eBay page yourself.`);
+      throw new Error(`${err.message}${region.ebay ? '\nOr add --copy to copy the eBay page yourself.' : ''}`);
     }
     const failed = await fetchAll(queries, { ...opts, region, provider, key, dirs });
     if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);
@@ -335,7 +374,7 @@ async function main() {
     rl.once('close', onClose);
     rl.question(q, (a) => { rl.off('close', onClose); resolve(a); });
   });
-  for (const q of queries) await capture(q, opts.out, ask);
+  for (const q of queries) await capture(q, opts.out, ask, region);
   rl.close();
 }
 

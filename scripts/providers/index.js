@@ -19,8 +19,9 @@ const { loadSettings, settingsFile } = require('../settings');
  *     Throw an Error without the key in it. Set err.fatal when later searches would fail too.
  *
  * Optional, for finding items to buy. The errors work the same way.
- *   searchListings({ site, ebaySite, query, near, radiusMiles?, radiusKm?, maxPrice }, key, { fetchFn, wait }) → { listings, remaining }
+ *   searchListings({ site, ebaySite, query, near, radiusMiles?, radiusKm?, maxPrice, sold? }, key, { fetchFn, wait }) → { listings, remaining }
  *     site       'facebook' or 'ebay'. near is 'latitude,longitude' or a city name.
+ *     sold       true for used Facebook items that the seller marked as sold. Their price is the last asking price.
  *   fetchListing(link, key, { fetchFn, wait }) → { listing, remaining }
  *     listing    { site, id, url, title, price, currency, photos: [url], previousPrice?, priceUnknown?, condition?,
  *                  status?, listedAt?, place?, pickup?, shipping?, acceptsOffers?,
@@ -60,7 +61,7 @@ function connect(outcome, settings = loadSettings()) {
 /** The eBay site to search for a region. Throws, before a request is used, if there is none. */
 function ebaySiteFor(provider, { name, ebay }) {
   const why = !ebay ? `eBay has no site for ${name ?? 'this country'}` : !provider.ebaySites?.includes(ebay) ? `${provider.name} does not cover ${ebay}` : null;
-  if (why) throw Object.assign(new Error(`${why}. ${provider.name} covers: ${(provider.ebaySites || []).join(', ')}`), { fatal: true });
+  if (why) throw Object.assign(new Error(`${why}. ${provider.name} covers: ${(provider.ebaySites || []).join(', ')}`), { fatal: true, notCovered: true });
   return ebay;
 }
 

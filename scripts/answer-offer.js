@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+/**
+ * answer-offer.js — how a seller answers a buyer's offer, by formula (docs/adr/0017).
+ *
+ *   node answer-offer.js --price 70 --floor 55 --offer 40              the first offer
+ *   node answer-offer.js --price 70 --floor 55 --offer 50 --countered 65   after your counteroffer
+ *   node answer-offer.js --price 70 --floor 55 --offer 58 --final      the buyer won't go higher
+ *   node answer-offer.js --listing Item-Listing.md --offer 40          price and floor from the file
+ *
+ * --floor is the lowest price that the seller accepts. With --listing it is the drop price, unless
+ * --floor is given. offer.js is the same for a buyer.
+ */
+
+'use strict';
+
+const fs = require('fs');
+
+const TOO_LOW = 0.5; // of the asking price, as in offer.js
+const SMALL_GAP = 0.05; // of the listed price: not worth another message
+const LAST_STEP = 0.1; // of the listed price: end the talk, instead of ever smaller steps
+
+/** Whole dollars, and steps of $5 for larger prices, never rounded down. */
+const tidy = (x) => { const step = x >= 50 ? 5 : 1; return Math.ceil(x / step - 1e-9) * step; };
+
+function answer({ price, floor, offer, countered, final = false }) {
+  const ask = countered ?? price; // what the buyer can have now
+  const near = LAST_STEP * price;
+  const last = { verdict: 'counter', price: floor, last: true, why: 'this is your lowest price, so make it the last one' };
+  if (offer > price + near) return { verdict: 'check', price, why: 'the offer is far above the listed price, which is a common scam sign' };
+  if (offer >= ask) return { verdict: 'accept', price: ask, why: 'the buyer meets your price. Don\'t take more than it' };
+  if (offer >= floor) {
+    if (final) return { verdict: 'accept', price: offer, why: 'it is the last offer of the buyer, and not below your lowest price' };
+    const small = countered === undefined ? SMALL_GAP * price : near; // don't haggle on after a counteroffer
+    if (ask - offer <= Math.max(2, small)) return { verdict: 'accept', price: offer, why: 'the remaining gap is small' };
+  } else {
+    if (final) return ask > floor && floor - offer <= near ? last : { verdict: 'decline', price: ask, why: 'the last offer of the buyer is too far below your lowest price' };
+    if (ask <= floor) return { verdict: 'hold', price: ask, why: 'you are already at your lowest price' };
+    if (offer < TOO_LOW * price) return { verdict: 'hold', price: ask, why: 'the offer is under half of the listed price, so repeat your price and don\'t lower it' };
+    if (countered !== undefined && ask - floor <= near) return last;
+  }
+  const canTake = offer >= floor;
+  // Halfway to the buyer, but never more than halfway to the floor, so that one reply can't reveal it.
+  const middle = Math.max((ask + offer) / 2, (ask + floor) / 2);
+  const next = tidy(middle) < ask ? tidy(middle) : Math.ceil(middle - 1e-9);
+  if (next >= ask) return canTake ? { verdict: 'accept', price: offer, why: 'the remaining gap is small' } : last; // cheap items: no whole dollar in between
+  return { verdict: 'counter', price: next, canTake, why: 'there is room to meet the buyer' };
+}
+
+/** The listed price and the drop price of a generated listing file. */
+function readPrices(md) {
+  const numbers = (re) => [...new Set([...md.matchAll(re)].map((m) => Number(m[1].replace(/,/g, ''))))];
+  const prices = numbers(/^\*\*Price:\*\* \$(\d[\d,]*(?:\.\d+)?)/gm);
+  if (prices.length > 1) throw new Error(`the listing file has different prices: $${prices.join(', $')}. Add --price with the one that the buyer saw`);
+  return { price: prices[0], floor: numbers(/^\| No bites in 7–10 days \| \*\*\$(\d[\d,]*(?:\.\d+)?)/gm)[0] };
+}
+
+// ─── CLI ─────────────────────────────────────────────────────────────────────────
+
+const VALUES = { '--price': 'price', '--floor': 'floor', '--offer': 'offer', '--countered': 'countered' };
+
+function parseArgs(argv) {
+  const opts = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--final') { opts.final = true; continue; }
+    if (a === '--listing') {
+      if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error('--listing needs a file');
+      opts.listing = argv[++i];
+      continue;
+    }
+    if (!VALUES[a]) throw new Error(`unknown option ${a}`);
+    const text = String(argv[++i] ?? '').replace(/^\$/, '').replace(/,(?=\d{3})/g, '');
+    if (!/^(\d+\.?\d*|\.\d+)$/.test(text) || !(Number(text) > 0)) throw new Error(`${a} needs an amount above 0, for example ${a} 40`);
+    opts[VALUES[a]] = Number(text);
+  }
+  return opts;
+}
+
+function check(opts) {
+  const { price, floor, offer, countered } = opts;
+  if (!price) throw new Error('no listed price. Add --price');
+  if (!floor) throw new Error('no lowest price. Ask the seller, then add --floor');
+  if (!offer) throw new Error('no offer. Add --offer');
+  if (floor > price) throw new Error('--floor is above the listed price');
+  if (countered > price) throw new Error('--countered is above the listed price');
+  // The seller already offered this price, so it is the lowest one now.
+  return countered < floor ? { ...opts, floor: countered, lowered: true } : opts;
+}
+
+function main() {
+  const { listing, ...given } = parseArgs(process.argv.slice(2));
+  const md = listing ? fs.readFileSync(listing, 'utf8') : '';
+  const saved = readPrices(given.price ? md.replace(/^\*\*Price:.*$/gm, '') : md);
+  const opts = check({ ...saved, ...given });
+  const r = answer(opts);
+  console.log(`Verdict: ${r.verdict.toUpperCase()} — ${r.why}`);
+  console.log(`${{ check: 'Listed price', accept: 'Sell for', counter: 'Counteroffer', hold: 'Your price stays', decline: 'Your price stays' }[r.verdict]}: $${r.price}${r.last ? ' (last)' : ''}`);
+  if (r.canTake) console.log(`If the buyer says no, you can still take $${opts.offer}. It is not below your lowest price.`);
+  console.log(`Lowest price, private: $${opts.floor}${opts.lowered ? ' (the price that you already gave)' : listing && given.floor === undefined ? ' (the drop price in the listing file)' : ''}`);
+  console.log(`JSON: ${JSON.stringify(r)}`);
+}
+
+module.exports = { answer, readPrices, parseArgs, check };
+
+if (require.main === module) {
+  try { main(); } catch (err) { console.error(`ERROR: ${err.message}`); process.exit(1); }
+}

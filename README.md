@@ -22,7 +22,8 @@
 
 **To sell,** give the plugin an item name or a CSV of items. It writes one listing file
 per item with pricing analysis, listing copy for each platform and a recommended
-photo order. You review the file and post it yourself.
+photo order. You review the file and post it yourself. When a buyer writes, it drafts
+your reply and works out a counteroffer.
 
 **To buy,** tell it what you want, or give it a listing. It searches Facebook near you and
 eBay, checks the price, condition and recalls, then
@@ -35,7 +36,8 @@ recommends an offer. You write to the seller and pay.
 - **Honest condition notes** // Known defects are disclosed in the copy and shown in the photo order
 - **Photo ordering** // Picks the main photo and says which ones to skip
 - **Offers with a limit** // An opening offer, a target and a maximum from real sales and a fixed formula
-- **You stay in control** // The plugin never posts a listing, messages a seller, makes an offer or pays
+- **Counteroffers with a floor** // You set your lowest price, and the first reply does not give it away
+- **You stay in control** // The plugin never posts a listing, sends a message, makes an offer or pays
 
 ## Prerequisites
 
@@ -86,6 +88,7 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 | `/marketplace:comps <item>` | Prices an item from sold prices |
 | `/marketplace:curate-photos <folder>` | Orders a folder of photos and lists the ones to skip |
 | `/marketplace:ebay-draft` | Turns finished listings into a draft file that you upload in Seller Hub |
+| `/marketplace:answer-buyer <message>` | Drafts your reply to a buyer, says whether to accept, counter or hold, and flags scams |
 | `/marketplace:find-listings <item> --near=<city>` | Finds used items for sale and ranks them by price against real sales. Run it again to see what is new |
 | `/marketplace:evaluate-listing <link, text or screenshots>` | Checks an item you want to buy, asks about known faults of the model and recommends an offer |
 

@@ -8,7 +8,7 @@
     {
       "name": "marketplace",
       "source": "./",
-      "description": "Pricing research, photo review and listing copy for Facebook Marketplace and eBay, plus checks and offers for items you want to buy."
+      "description": "Pricing research, photo review and listing copy for Facebook Marketplace and eBay, replies to buyers, plus checks and offers for items you want to buy."
     }
   ]
 }

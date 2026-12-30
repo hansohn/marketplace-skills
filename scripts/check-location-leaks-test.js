@@ -35,8 +35,8 @@ test('reports correct line numbers across multiple lines', () => {
 });
 
 test('ignores bare numbers that are not locations', () => {
-  // the 25 KB scrape cap, a model year, and a price — none are "City, ST ZIP"
-  const text = 'substring(0, 25000) for a 2020 model that retails for $129.99';
+  // a 5-digit number, a model year, and a price — none are "City, ST ZIP"
+  const text = 'Item 25000 is a 2020 model that retails for $129.99';
   assert.deepEqual(findLocationLeaks(text), []);
 });
 

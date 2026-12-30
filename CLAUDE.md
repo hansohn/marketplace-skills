@@ -3,7 +3,7 @@
 A Claude Code plugin for selling and buying secondhand items. To sell, it generates a
 complete listing file — pricing analysis, listing copy per enabled platform, and
 a recommended photo order — from an item name or a CSV row, and can optionally
-create an eBay draft. To buy, it finds listings, checks one and recommends an offer.
+create an eBay draft. It also drafts replies to buyers. To buy, it finds listings, checks one and recommends an offer.
 
 > **Scope:** this file configures agents working on the plugin **itself**. The
 > reusable assets are the skills in `skills/`. The plugin is named `marketplace`
@@ -27,6 +27,7 @@ docs/adr/                     → architecture decision records (why non-obvious
 docs/trials/                  → native listing tool trial and its decision rule
 scripts/providers/            → services for sold prices and listings, one file each (ADR 0013)
 scripts/                      → skill helpers + validation + eval tooling (zero-dependency Node)
+examples/                     → sample input and output for selling and buying
 evals/cases/<skill>.json      → per-skill routing datasets (run-trigger-evals.js)
 evals/<case>/                 → behavior cases for `claude plugin eval`
 evals/workspace/              → skill-creator eval run outputs (gitignored)
@@ -37,7 +38,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 
 - **create-listing** — orchestrator. Gathers item details, delegates to `comps` and
   `curate-photos`, renders one copy block per enabled platform, writes
-  `{ItemPrefix}-Listing.md`, and optionally chains into `ebay-draft`.
+  `{ItemPrefix}-Listing.md`, and offers `ebay-draft`.
 - **comps** — pricing research only (eBay sold listings, else web search).
 - **curate-photos** — reviews a photo folder, returns a ranked order + condition notes.
 - **ebay-draft** — writes a Seller Hub draft upload (CSV) from a listing. The eBay MCP is an optional helper.
@@ -51,7 +52,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **Skill anatomy.** Every `SKILL.md` has YAML frontmatter (`name` matching the
   directory, `description` ≤1024 chars stating *what* + *when to use*), then these
   sections in order: **When to use → Required inputs → Process → [Output format] →
-  Verification → Notes**. The `Verification` section is a checklist of the skill's
+  Verification**. The `Verification` section is a checklist of the skill's
   hard invariants (e.g. ebay-draft's "never publish").
 - **`skills/` holds only skills.** Every directory under `skills/` must contain a
   `SKILL.md`. Eval outputs, snapshots, and scratch do **not** belong here — that is
@@ -107,6 +108,7 @@ make test                          # unit tests (scripts/*-test.js)
 node scripts/price.js <prices...>  # resale pricing calculator (used by the comps skill)
 node scripts/listing-fields.js <csv> # fixed listing fields for a CSV row
 node scripts/check-listing-file.js <md>  # problems in a generated listing
+node scripts/ebay-draft-csv.js <md>=<category id>  # Seller Hub draft upload file
 node scripts/thumbs.js <dir>        # small photo copies for review
 node scripts/score-trial.js <csv>   # native tool trial result
 node scripts/sold-comps.js "<item>" # save sold prices (price provider, or a page the user copies)

@@ -7,7 +7,8 @@
  * Each argument is <listing file>=<eBay category id>. Options:
  *   --out <file>       default ebay-drafts.csv
  *   --photos <url,..>  public https photo URLs (one listing only)
- *   --template <file>  the draft template downloaded from Seller Hub; its columns are used
+ *   --template <file>  the draft template downloaded from Seller Hub; its columns are used. Needed
+ *                      outside the US, because its header names the eBay site and the currency
  *
  * Upload the file in Seller Hub > Reports > Uploads. Every row uses the "Draft" action,
  * so nothing goes live until the seller completes the draft.
@@ -20,6 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parseRows, toCsv } = require('./csv');
+const { listingRegion, leadingAmount } = require('./regions');
 
 const ACTION = 'Action(SiteID=US|Country=US|Currency=USD|Version=1193|CC=UTF-8)';
 const COLUMNS = [ACTION, 'Custom label (SKU)', 'Category ID', 'Title', 'UPC', 'Price', 'Quantity',
@@ -61,6 +63,7 @@ function quoteToHtml(quote) {
 function readListing(markdown, name = 'listing') {
   const fail = (why) => { throw new Error(`${name}: ${why}`); };
   markdown = markdown.replace(/\r\n?/g, '\n');
+  const region = listingRegion(markdown);
   const section = markdown.match(/^## eBay Listing\s*\n([\s\S]*?)(?=\n## |\n---\s*\n|$(?![\s\S]))/m)?.[1];
   if (!section) fail('no "## eBay Listing" section. Generate the listing with --platforms=ebay.');
   const unfinished = section.match(/\{[A-Z_]+\}|\[(?:NEEDS USER INPUT|YOUR_)[^\]]*\]/);
@@ -81,14 +84,14 @@ function readListing(markdown, name = 'listing') {
   if (/^[=+\-@]/.test(title)) fail(`title starts with "${title[0]}", which a spreadsheet reads as a formula`);
   const condition = field('Condition') || fail('no condition');
   const conditionId = CONDITION_IDS[condition.toLowerCase()] || fail(`"${condition}" is not an eBay condition`);
-  const priceText = field('Price') || markdown.match(/\*\*Final listing price: \$([\d,.]+)\*\*/)?.[1] || fail('no price');
-  const price = Number(priceText.replace(/[$,]/g, ''));
-  if (!(price > 0)) fail(`cannot read the price "${priceText}"`);
+  const priceText = field('Price') || markdown.match(/\*\*Final listing price: ([^*\n]+)\*\*/)?.[1] || fail('no price');
+  const price = leadingAmount(priceText, region);
+  if (!(price > 0)) fail(`cannot read the price "${priceText}" in ${region.currency}`);
   const description = quote('Description') || fail('no description');
   const conditionNote = quote('Condition Description');
 
   return {
-    title, conditionId, price,
+    title, conditionId, price, currency: region.currency,
     quantity: Number(description.match(/\*\*(\d+) available\*\*/)?.[1] || 1),
     // The draft template has no condition description column, so it leads the description.
     description: (conditionNote ? quoteToHtml(conditionNote.replace(/^>\s?/, '> **Condition:** ')) : '') + quoteToHtml(description),
@@ -103,7 +106,7 @@ function templateColumns(text) {
   const missing = ['Title', 'Category ID', 'Condition ID', 'Description', 'Quantity', 'Format'].filter((c) => !columns.includes(c));
   if (!columns.some((c) => c === 'Price' || c === 'Start price')) missing.push('Price');
   if (missing.length) throw new Error(`the template has no column named ${missing.join(', ')}`);
-  return { info: rows.slice(0, at), columns };
+  return { info: rows.slice(0, at), columns, currency: /\bCurrency=([A-Z]{3})/.exec(columns[0])?.[1] };
 }
 
 function draftRow(columns, { sku, categoryId, listing, photos }) {
@@ -138,17 +141,16 @@ function parseArgs(argv) {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const { info, columns } = opts.template ? templateColumns(fs.readFileSync(opts.template, 'utf8')) : { info: INFO, columns: COLUMNS };
-  const rows = opts.items.map(({ file, categoryId }) => draftRow(columns, {
-    categoryId,
-    sku: path.basename(file).replace(/(-Listing)?\.md$/i, ''),
-    listing: readListing(fs.readFileSync(file, 'utf8'), path.basename(file)),
-    photos: opts.photos,
-  }));
+  const { info, columns, currency } = opts.template ? templateColumns(fs.readFileSync(opts.template, 'utf8')) : { info: INFO, columns: COLUMNS, currency: 'USD' };
+  const rows = opts.items.map(({ file, categoryId }) => {
+    const listing = readListing(fs.readFileSync(file, 'utf8'), path.basename(file));
+    if (listing.currency !== currency) throw new Error(`${path.basename(file)} has its price in ${listing.currency}, but the ${opts.template ? 'template' : 'built-in template'} is for ${currency ?? 'an unknown currency'}. Download the draft template from your own Seller Hub and add --template <file>`);
+    return draftRow(columns, { categoryId, sku: path.basename(file).replace(/(-Listing)?\.md$/i, ''), listing, photos: opts.photos });
+  });
   const pad = (r) => [...r, ...Array(Math.max(0, columns.length - r.length)).fill('')];
   // wx: never replace a file the seller may have edited.
   fs.writeFileSync(opts.out, toCsv([...info.map(pad), columns, ...rows]), { flag: 'wx' });
-  console.log(`Wrote ${rows.length} draft(s) to ${opts.out}`);
+  console.log(`Wrote ${rows.length} draft(s) in ${currency} to ${opts.out}`);
 }
 
 module.exports = { readListing, quoteToHtml, templateColumns, draftRow, parseArgs, COLUMNS };

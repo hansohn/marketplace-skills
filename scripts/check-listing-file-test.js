@@ -113,3 +113,25 @@ test('accepts accented cities, code-formatted file names and links', () => {
   const ok = good.replace('Phoenix, AZ', 'Peñasco, AZ').replace('a.HEIC', '`a.HEIC`').replace('hero', '[Confirmed MSRP](https://example.com)');
   assert.deepStrictEqual(checkListing(ok, ['a.HEIC']), []);
 });
+
+test('a listing in another currency is checked the same way', () => {
+  const german = good.replace('\n\n', '\n\n<!-- marketplace {"country":"DE","currency":"EUR"} -->\n\n').replace(/\$([\d.]+\d)/g, (_, n) => `${n.replace('.', ',')} €`).replace('Phoenix, AZ 85016', 'Beispielstadt');
+  assert.deepStrictEqual(checkListing(german, ['a.HEIC']), []);
+  assert.match(checkListing(german.replace('**55 €**', '**75 €**')).join(), /drop price is higher/);
+  assert.match(checkListing(german.replace('**Price:** 65 €', '**Price:** 66 €')).join(), /price differs/);
+  assert.match(checkListing(german.replace('new for 129,99 €', 'new for 99,99 €')).join(), /retail price differs/);
+  assert.match(checkListing(german.replace(/Beispielstadt/, '')).join(), /no pickup location/);
+  assert.match(checkListing(german.replace(/<!--.*-->/, '')).join(), /no price in USD/, 'without its data line, a file is from the US');
+  assert.match(checkListing(german.replace('"DE"', 'DE')).join(), /damaged/);
+});
+
+test('a note after an amount does not switch off a check', () => {
+  const final = (text) => checkListing(good.replace('\n---\n', `\n**Final listing price: ${text}**\n\n---\n`), ['a.HEIC']).join();
+  assert.match(final('$999 (seller chose it)'), /is \$999, but the listed price is \$65/);
+  assert.strictEqual(final('$65 (seller chose it)'), '');
+  const sentence = checkListing(good.replace('\n---\n', '\nFinal listing price follows this, not the $64 below.\n\n**Final listing price: $999**\n\n---\n'), ['a.HEIC']).join();
+  assert.match(sentence, /is \$999, but/, 'a sentence with these words is not the price line');
+  assert.doesNotMatch(sentence, /cannot read/);
+  assert.match(final('65 €'), /cannot read the amount "65 €"/);
+  assert.match(checkListing(good.replace('**$55**', '**$500 (from the seller)**'), ['a.HEIC']).join(), /drop price is higher/);
+});

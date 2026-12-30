@@ -1,11 +1,13 @@
 'use strict';
+process.env.TZ = 'America/Phoenix'; // a user in the US
 const test = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
 const { connect, getProvider, PROVIDERS } = require('./providers');
 const { loadSettings, settingsFile } = require('./settings');
-const { conditionGroup, fetchAll, findSaved, findSimilar, parseArgs, slugify, toComps } = require('./sold-comps');
+const { conditionGroup, fetchAll, findSaved, findSimilar, formatRows, parseArgs, slugify, toComps } = require('./sold-comps');
 const { selectComps } = require('./price');
+const { regionOf } = require('./regions');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -36,8 +38,9 @@ test('converts sales, and uses the accepted price of a best offer only when it i
 test('sends the key only as a header, and refuses redirects', async () => {
   let call;
   await fetchSold('Strider 12"', 'cs_live_x', { fetchFn: async (url, opts) => { call = { url, opts }; return reply(200, { items: [] }); } });
-  assert.match(call.url, /^https:\/\/api\.compsniper\.com\/v1\/scrape\?keyword=Strider\+12%22&itemCondition=used/);
+  assert.match(call.url, /^https:\/\/api\.compsniper\.com\/v1\/scrape\?keyword=Strider\+12%22&ebaySite=ebay\.com&itemCondition=used/);
   assert.ok(!call.url.includes('cs_live_x'));
+  assert.ok(!call.url.includes('sellerCountry'), 'a US search stays as it was');
   assert.strictEqual(call.opts.headers.Authorization, 'Bearer cs_live_x');
   assert.strictEqual(call.opts.redirect, 'error');
 });
@@ -95,7 +98,7 @@ test('prices saved under a similar name are pointed out, not reused or fetched a
     assert.deepStrictEqual(names('KitchenAid Artisan mixer'), ['kitchenaid-artisan'], 'a Product Research page counts too');
     assert.strictEqual(findSimilar('Strider 12 Sport red', [comps, path.relative('.', comps)]).length, 1, 'one folder is listed once');
     assert.deepStrictEqual(findSimilar('a b', [path.join(dir, 'missing')]), []);
-    const env = { PATH: process.env.PATH, XDG_CONFIG_HOME: dir };
+    const env = { PATH: process.env.PATH, TZ: process.env.TZ, XDG_CONFIG_HOME: dir };
     const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, 'sold-comps.js'), ...args], { cwd: dir, env, encoding: 'utf8' });
     const similar = run('Strider 12 Sport balance bike');
     assert.strictEqual(similar.status, 0, similar.stderr);
@@ -183,6 +186,46 @@ test('settings come from the private file, and an environment variable wins', ()
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
 
+test('each country uses its own eBay site, currency and file', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  const urls = [];
+  const items = [item({ condition: 'Gebraucht | Privat', soldCurrency: 'GBP', shippingType: 'paid', shippingPrice: '4.99' }), item({ soldCurrency: 'USD' }), item({ soldCurrency: 'GBP', bestOfferAccepted: true, acceptedOfferPriceStatus: 'found', acceptedOfferPrice: '60.00', acceptedOfferPriceCurrency: 'USD' })];
+  const get = (country, extra) => fetchAll(['Strider'], { out: dir, region: regionOf({ country }), provider, key: 'k', fetchFn: async (url) => { urls.push(new URL(url)); return reply(200, { items }); }, log: () => {}, ...extra });
+  try {
+    await get('GB');
+    assert.deepStrictEqual(['ebaySite', 'sellerCountry'].map((k) => urls[0].searchParams.get(k)), ['ebay.co.uk', 'GB']);
+    assert.deepStrictEqual(fs.readdirSync(dir), ['strider.gb.json']);
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, 'strider.gb.json'), 'utf8'));
+    assert.deepStrictEqual([saved.country, saved.currency, saved.source], ['GB', 'GBP', 'ebay.co.uk sold listings, by CompSniper']);
+    assert.strictEqual(saved.comps[0].condition, 'Gebraucht');
+    assert.deepStrictEqual(saved.comps.map((c) => c.priceUnknown), [undefined, 'not in GBP', 'best offer accepted']);
+    assert.match(formatRows(saved), /£99\.99 \+ £4\.99 shipping[\s\S]*\$99\.99 free shipping \(not in GBP\)/);
+    assert.ok(findSaved('Strider', [dir], 'GB'));
+    assert.strictEqual(findSaved('Strider', [dir]), null, 'British prices never price an item in the US');
+    assert.strictEqual(findSimilar('Strider Sport 12', [dir], 'US').length, 0);
+    const lines = [];
+    for (const [country, why] of [['AT', /does not cover ebay\.at/], ['BR', /no site for Brazil/]]) {
+      assert.deepStrictEqual(await get(country, { log: (l) => lines.push(l) }), ['Strider']);
+      assert.match(lines.at(-1), why);
+    }
+    assert.strictEqual(urls.length, 1, 'a country that is not covered uses no request');
+    await get('DE', { log: (l) => lines.push(l) });
+    assert.match(lines.at(-1), /3 sales found: 3 not in EUR/);
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('conditions are read in the languages of the eBay sites', () => {
+  const groups = {
+    parts: ['For parts or not working', 'Als Ersatzteil / defekt', 'Pour pièces détachées', 'Per parti di ricambio', 'Para piezas o no funciona'],
+    used: ['Pre-Owned', 'Gebraucht', 'Neuwertig', 'Occasion', 'Comme neuf', 'Usato', 'Come nuovo', 'Usado', 'De segunda mano', 'Generalüberholt'],
+    new: ['Brand New', 'Neu', 'Neu: Sonstige (siehe Artikelbeschreibung)', 'Neuf', 'Nuovo', 'Nuevo'],
+  };
+  for (const [group, names] of Object.entries(groups)) for (const name of names) assert.strictEqual(conditionGroup(name), group, name);
+  const group = (condition, currency) => toComps([{ title: 'T', price: 5, condition }], currency)[0].group;
+  assert.strictEqual(group('Jak nowy', 'EUR'), 'used', 'the provider returns used items only');
+  assert.strictEqual(group('Graded', 'USD'), 'unknown', 'as before in the US');
+});
+
 test('an error from the service never shows the key', async () => {
   await assert.rejects(fetchSold('a', 'cs_live_secret', { fetchFn: async () => reply(400, { code: 'bad_request', error: 'bad cs_live_secret' }) }),
     (e) => /bad_request/.test(e.message) && !e.message.includes('cs_live_secret'));
@@ -199,8 +242,8 @@ test('a Facebook search sends the place and filters, and drops the seller', asyn
   assert.strictEqual(io.calls[0].pathname, '/v1/facebook/listings');
   assert.deepStrictEqual(Object.fromEntries(io.calls[0].searchParams), { keyword: 'strider', location: 'sanfrancisco', radiusMiles: '25', maxPrice: '150' });
   assert.strictEqual(remaining, '90');
-  assert.deepStrictEqual(listings[0], { site: 'facebook', id: '123', url: 'https://www.facebook.com/marketplace/item/123/', title: 'Strider bike', price: 40, previousPrice: 55, status: 'available', listedAt: '2026-12-12T18:32:36.000Z', place: 'Phoenix, AZ', pickup: true, photos: ['https://example.com/1.jpg'] });
-  assert.deepStrictEqual(listings.slice(1, 3).map((l) => l.priceUnknown), ['free, or the seller wants a message', 'not in USD']);
+  assert.deepStrictEqual(listings[0], { site: 'facebook', id: '123', url: 'https://www.facebook.com/marketplace/item/123/', title: 'Strider bike', price: 40, currency: 'USD', previousPrice: 55, status: 'available', listedAt: '2026-12-12T18:32:36.000Z', place: 'Phoenix, AZ', pickup: true, photos: ['https://example.com/1.jpg'] });
+  assert.deepStrictEqual(listings.slice(1, 3).map((l) => [l.priceUnknown, l.currency]), [['free, or the seller wants a message', 'USD'], [undefined, 'CAD']]);
   assert.strictEqual(listings[3].pickup, false);
   assert.ok(!('previousPrice' in listings[3]));
 });
@@ -241,6 +284,9 @@ test('fetchListing reads both sites from a link', async () => {
   ({ listing } = await fetchListing('https://www.ebay.com/itm/some-title/456?hash=x', 'k', io));
   assert.strictEqual(`${io.calls[0].pathname}${io.calls[0].search}`, '/v1/items/details?itemId=456');
   assert.deepStrictEqual([listing.price, listing.status, listing.details, listing.seller], [50, 'available', { Brand: 'Strider' }, undefined]);
+  io = answer({ itemId: '456', title: 'Strider', price: '50.00', currency: 'EUR' });
+  ({ listing } = await fetchListing('https://www.ebay.de/itm/456', 'k', io));
+  assert.deepStrictEqual([listing.currency, listing.url], ['EUR', 'https://www.ebay.de/itm/456']);
 });
 
 test('no seller name, id or link is ever returned', async () => {

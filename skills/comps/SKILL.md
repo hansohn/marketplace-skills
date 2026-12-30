@@ -15,6 +15,7 @@ Pricing only. For a full listing use `/marketplace:create-listing`. Not for new 
 
 - **Item**: make, model and model number if known
 - **Condition**: New, Open Box, Used (Like New / Good / Fair) or For parts
+- **Country**: `--country`, else the country of the place or link in the request, else the saved setting "${user_config.country}", else the country of a place the user named earlier. Add it as `--country <two-letter code>` to `sold-comps.js` and `price.js`. If none of these tells it, leave it out: the scripts use the time zone and print the country. If they can't tell either, ask once.
 - **Known MSRP** (optional)
 - **Purpose** (optional): `sell`, the default, or `buy` when another skill checks someone else's asking price
 
@@ -26,16 +27,16 @@ Ask for a missing item or condition. Offer options, per `${CLAUDE_PLUGIN_ROOT}/r
 
 Look for a saved file whose name matches the item in `./comps/` or `comps/` beside the CSV:
 
-- **`.json`**: sold listings. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
+- **`.json`**: sold listings. Outside the US, the name ends in the country, such as `.gb.json`. Never use prices from another country. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
 - **`.txt`**: a copied eBay Product Research page. Read the sold prices, shipping, dates and titles from it.
 
 If there is no file, it is over 90 days old, or `--show` says OLD FORMAT, fetch the prices. Skip this if another skill gave you a file or "none": it already tried to fetch. Use the file, even if it is old, and give its date. For "none", use web search.
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
+node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--country GB]
 ```
 
-It gets used sales from the price service and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it lists saved prices with a similar name, use that file if it is the same model and size, else add `--refresh`. If it finds nothing, try one shorter name.
+It gets used sales from the price service and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it lists saved prices with a similar name, use that file if it is the same model and size, else add `--refresh`. If it finds nothing, try one shorter name. If it says that the eBay site is not covered, use web search for prices in that country.
 
 If it fails, use the old file if there is one, and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. A web price counts only if it is the price of one real listing or sale of this item, with a link. An opinion, an estimate or "they go for about $X", in a forum or a price guide, is not a price: never give it to `price.js` or show it in the table. Give the reason in the report. When it says that no API key is set, pass on its setup steps. Never ask for the key or print it.
 
@@ -64,6 +65,8 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --comps <f
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" 74.99+0 50+23 59  # .txt page: price+shipping, 0 = free
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --web 60 75      # prices from web search
 ```
+
+The `.json` file has its own currency. For the other two, add `--country`. Never convert an amount or mix currencies. Copy amounts with the currency as printed: the `$` in the formats below stands for it.
 
 Use its numbers as printed. If it warns that the condition is not known, run it again with the listed grade that fits, or say that it was priced as Good. It leaves out new items, and "best offer accepted" rows whose real price is unknown. The price is without shipping, so it fits local pickup and eBay with the buyer paying shipping. If the script says the result can include shipping, say so and leave "without shipping" out of the range label. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
 
@@ -122,4 +125,5 @@ If you answer in chat and not in a listing file, show the 3 to 5 closest rows wi
 - The range, median, list and drop prices match the `price.js` output, apart from a stated defect markdown.
 - Each comp has its link, or has none because the script printed "no link".
 - The date shown is when the comps were collected.
+- All amounts are in one currency, and none was converted.
 - You opened no eBay or Facebook page.

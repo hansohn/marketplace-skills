@@ -7,7 +7,7 @@ description: Help a buyer check someone else's listing before they buy - is the 
 
 Tell the user whether to buy one used item, and what to offer.
 
-`/marketplace:evaluate-listing <listing link | saved listing | pasted text | screenshot files> [--budget=80] [--resale]`
+`/marketplace:evaluate-listing <listing link | saved listing | pasted text | screenshot files> [--budget=80] [--resale] [--country=GB]`
 
 ## When to use
 
@@ -19,6 +19,7 @@ The user may buy an item. To price one they own, use `/marketplace:comps`. To se
 - **Asking price** and **stated condition**: from the listing, else ask
 - **Purpose**: personal use, unless the user wants to resell it. Resale needs the least profit they want, and the selling fees.
 - **Budget, travel cost**: only if the user gives them
+- **Country**: `--country`, else the country of the place or link in the request, else the saved setting "${user_config.country}", else the country of the search area "${user_config.search_area}". Add it as `--country <two-letter code>` to `sold-comps.js` and `offer.js`, not to the other scripts. If none of these tells it, leave it out: the scripts use the time zone and print the country. If they can't tell either, ask once.
 
 If something is missing or conflicts, follow `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
 
@@ -44,12 +45,12 @@ Find the exact make, model and size **before** you search prices. Look at the ph
 Save sold prices first. It reuses a fresh file. If it lists a file with a similar name, take that one if it is the same model and size, else add `--refresh`. If it fails, use its old file if there is one, else "none", and give the reason in the report. When it says that no API key is set, pass on its setup steps. Don't price from the file yourself: comps-researcher reads it, and returns the links.
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
+node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--country GB]
 ```
 
 Then start the agents in the background, in one message:
 
-- **comps-researcher**: item, condition, comps file path or "none", purpose `buy`.
+- **comps-researcher**: item, condition, country code, comps file path or "none", purpose `buy`.
 - **condition-inspector** (if there are photos): photo folder or image files, the listing text, the item.
 
 Meanwhile check recalls:
@@ -58,7 +59,7 @@ Meanwhile check recalls:
 node ${CLAUDE_PLUGIN_ROOT}/scripts/recalls.js "<brand>" "<product words>"
 ```
 
-A match needs the same model, serial number and dates. Look at the results under another name too. For child car seats, send the user to nhtsa.gov/recalls. If the check failed, say that recalls were not checked.
+The database is American. Outside the US, still check it, and say that recalls of the user's own country were not checked. A match needs the same model, serial number and dates. Look at the results under another name too. For child car seats, send the user to nhtsa.gov/recalls. If the check failed, say that recalls were not checked.
 
 If you can't start agents, run the `comps` skill with purpose `buy`, and follow `${CLAUDE_PLUGIN_ROOT}/references/condition-inspection.md` yourself. Do the same for images that are only in the chat.
 
@@ -73,8 +74,10 @@ A known fault is about the model, not this item. It changes no grade, repair cos
 Take `--fair` from `dropByGrade` in the `JSON:` line. Use the grade that the evidence supports, which can be lower than the seller's. Without enough evidence, use the seller's grade and say so. If `mayIncludeShipping` is true, say that the fair value can be too high.
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/offer.js --asking 85 --fair 65 [--budget 80] [--repairs 10] [--travel 5] [--no-photos]
+node ${CLAUDE_PLUGIN_ROOT}/scripts/offer.js --asking 85 --fair 65 [--budget 80] [--repairs 10] [--travel 5] [--no-photos] [--country GB]
 ```
+
+All amounts must be in one currency. If the listing and the fair value have different ones, give no offer and say so. Copy amounts with the currency as printed: the `$` in the format below stands for it.
 
 - **No photo shows this item**: add `--no-photos`. If the listing can have photos that you don't have (pasted text, a failed download), first ask the user in the report for screenshots.
 - **Shipped item**: add `--shipping <charge>`, 0 when free, and `--typical-shipping <typicalShipping from the JSON line>`. If that is `null`, leave it out and call the maximum cautious. For pickup, use neither.

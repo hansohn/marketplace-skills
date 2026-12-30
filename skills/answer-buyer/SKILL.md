@@ -17,6 +17,7 @@ The user sells the item. If the user wants to buy it, use `/marketplace:evaluate
 
 - **The buyer's message**, and what the seller already answered
 - **The item**: its `*-Listing.md`. Without `--listing`, look in the current folder. If several fit, ask which one. With no file, ask for the listed price, and use only facts from the user.
+- **Country**: the scripts read it from the listing file. Without a file, add `--country <two-letter code>` from the request, else from the saved setting "${user_config.country}". If neither tells it, leave it out: the script uses the time zone and prints the country.
 - **Lowest price**: `--lowest`, or what the user said, else the drop price in the listing file: say that you used it. Needed only for a price. With none of these, ask.
 
 If something is missing or conflicts, follow `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
@@ -36,11 +37,11 @@ With a strong sign, the verdict is **Don't deal**: name the sign, and advise the
 
 ### 2. Calculate the price
 
-If the buyer names a price, run one of these. Use the numbers as printed, and never choose another one:
+If the buyer names a price, run one of these. Use the amounts as printed, with their currency, and never choose another one:
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/answer-offer.js --listing <Item-Listing.md> --offer 40 [--floor 55]
-node ${CLAUDE_PLUGIN_ROOT}/scripts/answer-offer.js --price 70 --floor 55 --offer 40
+node ${CLAUDE_PLUGIN_ROOT}/scripts/answer-offer.js --price 70 --floor 55 --offer 40 [--country GB]
 ```
 
 - **The seller already named a lower price**: add `--countered <the last price the seller gave>`.

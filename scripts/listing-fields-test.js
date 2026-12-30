@@ -1,9 +1,11 @@
 'use strict';
+process.env.TZ = 'America/Phoenix'; // a user in the US
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { fields, hasExtras, ebayCondition, parseSpecifics, parseArgs } = require('./listing-fields');
+const { regionOf } = require('./regions');
 
 const CSV = path.join(__dirname, '..', 'examples', 'selling', 'inventory.csv');
 const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, 'listing-fields.js'), ...args], { encoding: 'utf8' });
@@ -21,7 +23,7 @@ test('maps conditions to eBay values', () => {
 test('the CSV MSRP and Asking win over researched values', () => {
   const f = fields({ Make: 'A', Model: 'B', MSRP: '$1,299', Asking: '65' }, { msrp: '100', list: '80' });
   assert.strictEqual(f.RETAIL_CALLOUT, 'Retails new for $1299. ');
-  assert.strictEqual(f.FINAL_PRICE, '65');
+  assert.strictEqual(f.FINAL_PRICE, '$65');
   assert.match(f.PRICE_SOURCE, /Asking/);
 });
 
@@ -45,7 +47,7 @@ test('bad values are refused, not guessed', () => {
 });
 
 test('CLI lists rows and prints one row', () => {
-  assert.match(run(CSV).stdout, /^1 \| Strider Sport Balance Bike \| fb \|.*comps: none/);
+  assert.match(run(CSV).stdout, /^1 \| Strider Sport Balance Bike \| fb \|.*comps: none/m);
   const r = run(CSV, '--row', '2', '--msrp', '969.99');
   assert.match(r.stdout, /ITEM_PREFIX: UPPAbaby-Vista-V2\n/);
   assert.match(r.stdout, /EXTRAS_IN_NOTES: yes/);
@@ -66,4 +68,9 @@ test('photo paths start at the CSV folder, and the newest comps copy wins', () =
     assert.ok(out.includes(`photos: ${path.join(dir, 'Photos', 'Z')}`), out);
     assert.match(out, /zz-test\.txt/);
   } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('another currency is written as in its country, and named for the other scripts', () => {
+  const f = fields({ Asking: '1.299,50', MSRP: '2000' }, { region: regionOf({ country: 'DE' }) });
+  assert.deepStrictEqual([f.FINAL_PRICE, f.RETAIL_CALLOUT, f.LISTING_DATA], ['1299,50 €', 'Retails new for 2000 €. ', '<!-- marketplace {"country":"DE","currency":"EUR"} -->']);
 });

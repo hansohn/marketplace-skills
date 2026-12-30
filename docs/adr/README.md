@@ -36,3 +36,4 @@ Format is lightweight — Status / Context / Decision / Consequences.
 | [0015](0015-offer-math-and-listing-evaluation.md) | Calculate offers with a formula, and check listings without contacting sellers | Accepted |
 | [0016](0016-find-listings.md) | Search for items to buy with CompSniper | Accepted |
 | [0017](0017-answer-buyers.md) | Calculate a seller's counteroffer with a formula, and keep the lowest price private | Accepted |
+| [0018](0018-countries-and-currencies.md) | Detect the country, and never convert a price | Accepted |

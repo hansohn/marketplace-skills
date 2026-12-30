@@ -25,6 +25,8 @@
 
 'use strict';
 
+const { regionOf, savedRegion, describe, money, parseAmount } = require('./regions');
+
 // Multiplicative condition adjustment applied to the list/drop percentiles. Baseline
 // is "good used," which is what most sold comps are. Keys are lowercased; CSV and eBay
 // condition strings both map here, and so do Facebook's ("Used - Good").
@@ -109,7 +111,6 @@ function confidenceTier({ n, dispersion, heterogeneous }) {
   return tier;
 }
 
-const round = (x) => Math.round(x);
 const round2 = (x) => Math.round(x * 100) / 100;
 
 /**
@@ -122,7 +123,9 @@ function analyze(rawPrices, opts = {}) {
     heterogeneous = false,
     listPct = DEFAULT_LIST_PCT,
     dropPct = DEFAULT_DROP_PCT,
+    step = 1,
   } = opts;
+  const round = (x) => Math.round(x / step) * step;
 
   const sorted = toSortedNums(rawPrices);
   if (sorted.length === 0) return { error: 'no usable prices' };
@@ -207,19 +210,24 @@ function removeShipping(comps) {
   return { prices, typical, corrected: correct ? free.length - tooLow.length : 0, tooLow: tooLow.length, uncorrected, mixed: uncorrected > comps.length / 4 };
 }
 
-function shippingNotes({ typical, corrected, tooLow, uncorrected, mixed }) {
+function shippingNotes({ typical, corrected, tooLow, uncorrected, mixed }, region) {
   const notes = [];
-  if (corrected) notes.push(`${corrected} free-shipping price(s) lowered by $${typical}, the typical charge.`);
-  if (tooLow) notes.push(`${tooLow} free-shipping sale(s) left out: the price is not above the typical charge of $${typical}.`);
+  if (corrected) notes.push(`${corrected} free-shipping price(s) lowered by ${money(typical, region)}, the typical charge.`);
+  if (tooLow) notes.push(`${tooLow} free-shipping sale(s) left out: the price is not above the typical charge of ${money(typical, region)}.`);
   if (uncorrected) notes.push(`${uncorrected} price(s) not corrected, because the shipping is free or not known.${mixed ? ' THE RESULT CAN INCLUDE SHIPPING AND BE TOO HIGH.' : ''}`);
   return notes.map((n) => `Shipping: ${n}`);
 }
 
 /** "74.99+0" is a sale with free shipping, "50+23" one with $23 shipping. */
-function parseSale(text) {
-  const [, price, shipping] = /^(\d+\.?\d*|\.\d+)(?:\+(\d+\.?\d*|\.\d+))?$/.exec(String(text).replace(/[$,]/g, '')) || [];
-  if (price === undefined) throw new Error(`"${text}" is not a price. Write 50, 50+23 (price+shipping) or 74.99+0 (free shipping), without spaces.`);
-  return shipping === undefined ? { price: Number(price) } : { price: Number(price), shipping: Number(shipping) };
+function parseSale(text, region = savedRegion()) {
+  let numbers;
+  try {
+    numbers = String(text).split('+').map((part) => parseAmount(part, region));
+    if (numbers.length > 2) throw new Error();
+  } catch (err) {
+    throw new Error(`"${text}" is not a price${/: write/.test(err.message) ? ` (${err.message})` : ''}. Write 50, 50+23 (price+shipping) or 74.99+0 (free shipping), without spaces.`);
+  }
+  return numbers.length === 1 ? { price: numbers[0] } : { price: numbers[0], shipping: numbers[1] };
 }
 
 function parseIds(list) {
@@ -236,6 +244,8 @@ function parseArgs(argv) {
     else if (a === '--heterogeneous') opts.heterogeneous = true;
     else if (a === '--web') opts.web = true;
     else if (a === '--comps') opts.comps = argv[++i];
+    else if (a === '--country') opts.country = argv[++i];
+    else if (a === '--currency') opts.currency = argv[++i];
     else if (a === '--exclude') opts.exclude = parseIds(argv[++i]);
     else if (a === '--list-pct') opts.listPct = Number(argv[++i]);
     else if (a === '--drop-pct') opts.dropPct = Number(argv[++i]);
@@ -256,28 +266,35 @@ function readStdin() {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  let sales;
+  let sales, region;
   if (opts.comps) {
-    const { comps } = JSON.parse(require('fs').readFileSync(opts.comps, 'utf8'));
+    const { comps, country, currency } = JSON.parse(require('fs').readFileSync(opts.comps, 'utf8'));
+    region = savedRegion({ country, currency }); // the file knows it best
     const { kept, skipped } = selectComps(comps, opts.exclude);
     sales = kept;
     const why = Object.entries(skipped).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(', ');
     console.log(`Using ${kept.length} of ${comps.length} rows${why ? ` (left out: ${why})` : ''}`);
     if (kept.length === 0) throw new Error('no used comps with a known sale price are left');
   } else if (opts.prices.length === 0) {
-    // accept prices piped on stdin (whitespace/comma/$ separated)
-    opts.prices = readStdin().split(/[\s,]+/).map((s) => s.replace(/[$,]/g, '')).filter(Boolean);
+    // accept prices piped on stdin, with whitespace or a comma and a space between them
+    opts.prices = readStdin().split(/,?\s+/).filter(Boolean);
+    // 100,200 is a list for one person and an amount for another. Only a decimal comma is clear.
+    const unclear = opts.prices.find((p) => p.includes(',') && !/^[^,]*,\d{1,2}\D*$/.test(p));
+    if (unclear) throw new Error(`"${unclear}" can be a list or one amount. Put a space between piped prices, and leave out thousands marks`);
   }
-  sales ??= opts.prices.map(parseSale).filter((s) => s.price > 0);
+  region ??= regionOf(opts);
+  opts.step = region.step;
+  sales ??= opts.prices.map((p) => parseSale(p, region)).filter((s) => s.price > 0);
   if (sales.length === 0) {
-    console.error('usage: price.js [--condition "Used (Good)"] [--heterogeneous] [--web] [--list-pct 0.75] [--drop-pct 0.50] (--comps <file.json> [--exclude 3,7] | <price>[+<shipping>] ...)');
+    console.error('usage: price.js [--condition "Used (Good)"] [--heterogeneous] [--web] [--list-pct 0.75] [--drop-pct 0.50] [--country GB] [--currency EUR] (--comps <file.json> [--exclude 3,7] | <price>[+<shipping>] ...)');
     process.exit(2);
   }
 
   // Web results are mostly asking prices, which run above sale prices, so aim lower.
   if (opts.web) { opts.listPct ??= 0.5; opts.dropPct ??= 0.25; }
   const shipping = removeShipping(sales);
-  shippingNotes(shipping).forEach((n) => console.log(n));
+  console.log(describe(region));
+  shippingNotes(shipping, region).forEach((n) => console.log(n));
   const r = analyze(shipping.prices, opts);
   if (shipping.mixed && r.confidence === 'high') r.confidence = 'medium';
   // Search-result prices have no reliable date, condition or sold status.
@@ -289,17 +306,18 @@ function main() {
 
   const outliers = r.removed.length ? `, ${r.removed.length} outlier(s) removed [${r.removed.join(', ')}]` : '';
   console.log(`${opts.web ? 'Web prices' : 'Sold comps'}: ${r.n} in${outliers ? '' : ' set'} → ${r.cleanedN} after Tukey filter${outliers}`);
-  console.log(`Cleaned range: $${r.min} – $${r.max}   Q1 $${r.q1} · Median $${r.median} · Q3 $${r.q3}  (IQR $${r.iqr})`);
+  const m = (n) => money(n, region);
+  console.log(`Cleaned range: ${m(r.min)} – ${m(r.max)}   Q1 ${m(r.q1)} · Median ${m(r.median)} · Q3 ${m(r.q3)}  (IQR ${m(r.iqr)})`);
   console.log(`Condition factor: ×${r.conditionFactor}`);
   const warning = conditionWarning(opts.condition);
   if (warning) console.log(warning);
   console.log('');
-  console.log(`  List price:  $${r.list}   (condition-adjusted P${Math.round(r.listPct * 100)}; sits at ~P${r.listPercentile} of comps)`);
-  console.log(`  Drop price:  $${r.drop}   (condition-adjusted P${Math.round(r.dropPct * 100)} — no bites in 7–10 days)`);
-  if (shipping.typical !== null && !shipping.mixed) console.log(`  The buyer pays shipping or picks up. For free shipping on eBay, add about $${round(shipping.typical)} to the final price.`);
+  console.log(`  List price:  ${m(r.list)}   (condition-adjusted P${Math.round(r.listPct * 100)}; sits at ~P${r.listPercentile} of comps)`);
+  console.log(`  Drop price:  ${m(r.drop)}   (condition-adjusted P${Math.round(r.dropPct * 100)} — no bites in 7–10 days)`);
+  if (shipping.typical !== null && !shipping.mixed) console.log(`  The buyer pays shipping or picks up. For free shipping on eBay, add about ${m(Math.round(shipping.typical / region.step) * region.step)} to the final price.`);
   console.log('');
   console.log(`Confidence: ${r.confidence.toUpperCase()}  (${r.cleanedN} comps, dispersion ${r.dispersion})`);
-  console.log(`JSON: ${JSON.stringify({ list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, dropByGrade: r.dropByGrade, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
+  console.log(`JSON: ${JSON.stringify({ country: region.country, currency: region.currency, list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, dropByGrade: r.dropByGrade, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
 }
 
 module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, conditionWarning, confidenceTier, analyze, selectComps, removeShipping, parseSale, CONDITION_FACTORS };

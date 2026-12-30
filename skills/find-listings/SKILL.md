@@ -7,7 +7,7 @@ description: Search Facebook Marketplace near the user and eBay for a secondhand
 
 Find used items that match what the user wants, and rank the best ones. The user contacts sellers.
 
-`/marketplace:find-listings <item> [--near=<town, country>] [--radius=25mi] [--max-price=80] [--site=fb,ebay]`
+`/marketplace:find-listings <item> [--near=<town, country>] [--radius=25mi] [--max-price=80] [--site=fb,ebay] [--country=GB]`
 
 ## When to use
 
@@ -17,7 +17,8 @@ The user wants to buy something and has no listing yet. For one listing that the
 
 - **Item**: brand and model work best. For a broad item ("a stroller"), ask for the models, or the needs and size.
 - **Search area** (Facebook only): `--near`, else the saved setting "${user_config.search_area}", else ask. Any town works, such as "Phoenix, AZ" or "Leeds, UK": you turn it into a point in step 1. If several towns have the name, ask which one. Never use the pickup location instead: the point is sent to CompSniper.
-- **Radius**: `--radius`, else "${user_config.search_radius}", else 25 miles. Miles, or with a unit: `25mi`, `40km`.
+- **Radius**: `--radius`, else "${user_config.search_radius}", else leave it out: the script uses 25 miles, or 40 km. Without a unit, it is in the unit of the country.
+- **Country**: `--country`, else the country of the place or link in the request, else the saved setting "${user_config.country}", else the country of the search area. Add it as `--country <two-letter code>` to `find-listings.js` and `sold-comps.js`. If none of these tells it, leave it out: the scripts use the time zone and print the country. If they can't tell either, ask once.
 - **Budget and must-haves** (optional): size, color, condition, latest date.
 
 If something is missing, ask once with options, as in `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`. Vehicles and other titled items aren't covered.
@@ -32,6 +33,8 @@ Run each script as its own command, in the user's folder: don't `cd`, because sa
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js "<item>" --near 33.45,-112.07 --place "Phoenix, AZ" --radius 25mi --max-price 80
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --show <finds/search-....json>   # a saved search
 ```
+
+Outside the US, add `--country` here and to `sold-comps.js`. Copy amounts with the currency as printed: the `$` in the format below stands for it. A price "not in GBP" is in another currency: never convert it, and if most are, the country is wrong.
 
 **Place.** Give `--near` the latitude and longitude of the town center, which you know, and `--place` its name. If you don't know the point of a small town, use the nearest city that you know and say so. Then look at the places in the results: towns around it are right. If most are too far away for the radius, the point is wrong: say so, ask for a larger city nearby, and don't rank those results.
 
@@ -66,7 +69,7 @@ If the items are one model, save its sold prices, then follow the `comps` skill 
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
 ```
 
-If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`. If it fails, give `comps` the old file if there is one, else "none", and tell the user the reason.
+If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`. If it fails, or the country has no eBay site, give `comps` the old file if there is one, else "none", and tell the user the reason.
 
 If they are several models, do this for the one or two that lead the list. Without used sales, leave out `--prices` in step 4: the script then ranks by price. Say that no fair value is known.
 

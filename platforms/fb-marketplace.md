@@ -15,7 +15,7 @@
 
 **Title:** {MAKE} {MODEL} – {COLOR} ({MODEL_NUMBER}) | {KEY_DIFFERENTIATOR}
 
-**Price:** ${FINAL_PRICE}
+**Price:** {FINAL_PRICE}
 
 **Body:**
 > {ONE_SENTENCE_VALUE_HOOK}

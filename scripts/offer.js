@@ -9,14 +9,20 @@
  *   node offer.js --asking 85 --fair 65 --no-photos                           no photo shows the item
  *   node offer.js --asking 85 --fair 65 --offered 50 --counter 75             the seller answered
  *
+ * Options: --country <code>, --currency <code>   the currency of the amounts. Default: from the time zone.
+ *
  * --fair is the "drop" value of price.js: the median sale, adjusted for condition, without shipping.
  */
 
 'use strict';
 
+const { regionOf, describe, money, parseAmount, inSteps } = require('./regions');
+
 const TARGET = 0.8; // of the asking price
 const PAY_ASKING = 0.7; // of the maximum. Below this, haggling risks losing a good deal.
 const TOO_LOW = 0.5; // of the asking price. A lower first offer rarely leads anywhere.
+
+// The formulas are for dollars. For a currency such as yen, inSteps() scales the amounts.
 
 /** Whole dollars, and steps of $5 for larger prices, never rounded up. */
 const tidy = (x) => { const step = x >= 50 ? 5 : 1; return Math.floor(x / step + 1e-9) * step; };
@@ -73,34 +79,42 @@ function decide(opts) {
 // ─── CLI ─────────────────────────────────────────────────────────────────────────
 
 const VALUES = { '--asking': 'asking', '--fair': 'fair', '--budget': 'budget', '--repairs': 'repairs', '--travel': 'travel', '--shipping': 'shipping', '--typical-shipping': 'typicalShipping', '--fees': 'fees', '--profit': 'profit', '--offered': 'offered', '--counter': 'counter' };
+const AMOUNTS = Object.values(VALUES);
+const REGION = { '--country': 'country', '--currency': 'currency' };
 const SWITCHES = { '--resale': 'resale', '--firm': 'firm', '--no-photos': 'noPhotos' };
 
 function parseArgs(argv) {
   const opts = {};
+  const given = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (SWITCHES[a]) { opts[SWITCHES[a]] = true; continue; }
-    if (!VALUES[a]) throw new Error(`unknown option ${a}`);
-    const text = String(argv[++i] ?? '').replace(/^\$/, '').replace(/,(?=\d{3})/g, '');
-    if (!/^(\d+\.?\d*|\.\d+)$/.test(text)) throw new Error(`${a} needs an amount, for example ${a} 40`);
-    opts[VALUES[a]] = Number(text);
+    if (!VALUES[a] && !REGION[a]) throw new Error(`unknown option ${a}`);
+    if (argv[i + 1] === undefined || argv[i + 1].startsWith('-')) throw new Error(`${a} needs ${REGION[a] ? 'a code, for example GB or GBP' : `an amount, for example ${a} 40`}`);
+    given[a] = argv[++i];
+  }
+  const region = regionOf({ country: given['--country'], currency: given['--currency'] });
+  for (const [a, text] of Object.entries(given)) {
+    if (VALUES[a]) try { opts[VALUES[a]] = parseAmount(text, region); } catch (err) { throw new Error(`${a} needs an amount, for example ${a} 40. ${err.message}`); }
   }
   if (!(opts.asking > 0) || !(opts.fair > 0)) throw new Error('--asking and --fair are needed, and must be above 0');
   if (opts.resale && opts.profit === undefined) throw new Error('--resale needs --profit, the least you want to make');
   if (!opts.resale && (opts.profit !== undefined || opts.fees !== undefined)) throw new Error('--profit and --fees need --resale');
   if ((opts.counter === undefined) !== (opts.offered === undefined)) throw new Error('--offered and --counter go together');
-  return opts;
+  return { ...opts, region };
 }
 
 function main() {
-  const opts = parseArgs(process.argv.slice(2));
-  const r = decide(opts);
+  const { region, ...opts } = parseArgs(process.argv.slice(2));
+  const r = inSteps(decide, opts, AMOUNTS, region);
+  const m = (n) => money(n, region);
+  console.log(describe(region));
   console.log(`Verdict: ${r.verdict.toUpperCase()} — ${r.why}`);
-  if (r.opening) console.log(`Opening offer: $${r.opening}\nTarget: $${r.target}`);
-  if ([r.verdict, r.then].includes('pay asking')) console.log(`Pay: $${opts.asking}`);
-  if (r.next) console.log(`Next offer: $${r.next}${r.final ? ' (final)' : ''}`);
-  if (r.max > 0) console.log(`Maximum: $${r.max}${opts.shipping ? `, plus $${opts.shipping} shipping` : ''}`);
-  if (r.worthAnOfferAt) console.log(`Worth an offer if the price drops to about $${r.worthAnOfferAt}`);
+  if (r.opening) console.log(`Opening offer: ${m(r.opening)}\nTarget: ${m(r.target)}`);
+  if ([r.verdict, r.then].includes('pay asking')) console.log(`Pay: ${m(opts.asking)}`);
+  if (r.next) console.log(`Next offer: ${m(r.next)}${r.final ? ' (final)' : ''}`);
+  if (r.max > 0) console.log(`Maximum: ${m(r.max)}${opts.shipping ? `, plus ${m(opts.shipping)} shipping` : ''}`);
+  if (r.worthAnOfferAt) console.log(`Worth an offer if the price drops to about ${m(r.worthAnOfferAt)}`);
   console.log(`JSON: ${JSON.stringify(r)}`);
 }
 

@@ -11,13 +11,15 @@
  * only when you are signed in. The script never requests an eBay page.
  *
  * Options: --out <dir>       default ./comps
+ *          --country <code>  the eBay site to use, for example GB. Default: from the time zone
  *          --refresh         fetch again even if the saved prices are under 90 days old, or if
  *                            prices are saved under a similar name
  *          --copy            copy the page yourself
  *          --file <page.txt> read saved page text ("-" = stdin)
  *
- * Output: <out>/<slug>.json. An eBay Product Research page is saved as <slug>.txt instead,
- * for the comps skill to read, because its table layout is not parsed here.
+ * Output: <out>/<slug>.json, or <slug>.gb.json and so on outside the US. An eBay Product Research page is saved as <slug>.txt instead,
+ * for the comps skill to read, because its table layout is not parsed here. --copy and --file read
+ * pages of ebay.com only.
  */
 
 'use strict';
@@ -28,7 +30,8 @@ const { createHash } = require('crypto');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 const { parseCsv } = require('./csv');
-const { connect } = require('./providers');
+const { connect, ebaySiteFor } = require('./providers');
+const { regionOf, savedRegion, describe, money, fileSuffix, ebayItem } = require('./regions');
 
 const DATE = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}, \\d{4}';
 const SOLD_LINE = new RegExp(`^Sold\\s+(${DATE})$`);
@@ -48,11 +51,15 @@ function slugify(s) {
 const soldUrl = (query) =>
   `https://www.ebay.com/sch/i.html?${new URLSearchParams({ _nkw: query, LH_Complete: 1, LH_Sold: 1, _sop: 13 })}`;
 
+/** eBay names the condition in the language of the site: English, German, French, Italian or Spanish. */
+const PARTS = /parts|not working|ersatzteil|defekt|pièces|ricambio|non funzionante|piezas|no funciona|desguace/i;
+const USED_ABROAD = /gebraucht|neuwertig|überholt|sehr gut|^gut|akzeptabel|occasion|comme neuf|reconditionné|usato|come nuovo|ricondizionato|usado|segunda mano|como nuevo|reacondicionado/i;
+
 function conditionGroup(condition) {
   const c = condition.toLowerCase();
-  if (/parts/.test(c)) return 'parts';
-  if (/pre-owned|used|refurbished|like new|very good|^good|acceptable/.test(c)) return 'used';
-  if (/new|open box/.test(c)) return 'new';
+  if (PARTS.test(c)) return 'parts';
+  if (/pre-owned|used|refurbished|like new|very good|^good|acceptable/.test(c) || USED_ABROAD.test(c)) return 'used';
+  if (/new|open box|\bneu\b|\bneuf\b|\bnuovo\b|\bnuevo\b/.test(c)) return 'new';
   return 'unknown';
 }
 
@@ -104,18 +111,16 @@ function readPage(text) {
   return comps.length ? { kind: 'sold', comps } : { kind: 'empty' };
 }
 
-const shippingText = ({ shipping }) => (shipping === undefined ? '' : shipping === 0 ? ' free shipping' : ` + $${shipping.toFixed(2)} shipping`);
+const shippingText = ({ shipping }, region) => (shipping === undefined ? '' : shipping === 0 ? ' free shipping' : ` + ${money(shipping, region)} shipping`);
 
 /** The plain link of an eBay sale, or "no link": rows from a copied page have none. */
-function saleLink(url) {
-  const [, id] = /^https:\/\/(?:www\.)?ebay\.com\/itm\/(?:[^/?#]+\/)?(\d+)(?:[/?#]|$)/.exec(url || '') || [];
-  return id ? `https://www.ebay.com/itm/${id}` : 'no link';
-}
+const saleLink = (url) => ebayItem(url)?.url ?? 'no link';
 
-function formatRows({ format, query, capturedAt, comps }) {
+function formatRows({ format, query, capturedAt, country, currency, comps }) {
+  const region = savedRegion({ country, currency });
   const rows = comps.map((c) =>
-    `${c.id} | ${c.date} | ${c.condition} | $${c.price.toFixed(2)}${shippingText(c)}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title} | ${saleLink(c.url)}`);
-  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows${format === FORMAT ? '' : ' — OLD FORMAT without free shipping, fetch it again'}`, 'id | sold | condition | price | title | link', ...rows].join('\n');
+    `${c.id} | ${c.date} | ${c.condition} | ${money(c.price, { ...region, currency: c.currency || region.currency })}${shippingText(c, { ...region, currency: c.currency || region.currency })}${c.priceUnknown ? ` (${c.priceUnknown})` : ''} | ${c.title} | ${saleLink(c.url)}`);
+  return [`${query} — saved ${new Date(capturedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} — ${comps.length} rows${format === FORMAT ? '' : ' — OLD FORMAT without free shipping, fetch it again'}`, describe(region), 'id | sold | condition | price | title | link', ...rows].join('\n');
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────────
@@ -149,24 +154,24 @@ function displayDate(iso) {
   return month ? `${month} ${Number(d)}, ${y}` : 'Unknown';
 }
 
-function save(query, text, page, outDir) {
+function save(query, text, page, outDir, { country, currency } = savedRegion()) {
   fs.mkdirSync(outDir, { recursive: true });
-  const base = path.join(outDir, slugify(query));
+  const base = path.join(outDir, slugify(query) + fileSuffix(country));
   if (page.kind === 'research') {
     fs.writeFileSync(`${base}.txt`, text);
     return `Saved the Product Research page to ${base}.txt`;
   }
-  const data = { format: FORMAT, query, source: page.source || 'eBay sold listings', capturedAt: new Date().toISOString(), comps: page.comps };
+  const data = { format: FORMAT, query, source: page.source || 'eBay sold listings', country, currency, capturedAt: new Date().toISOString(), comps: page.comps };
   fs.writeFileSync(`${base}.json`, JSON.stringify(data, null, 2) + '\n');
   return `Saved ${page.comps.length} sold listings to ${base}.json`;
 }
 
 const hasUsedPrice = (comps) => comps.some((c) => c.group === 'used' && !c.priceUnknown);
 
-/** The newest saved file that can price this item, or null. @returns {{file: string, old: boolean}|null} */
-function findSaved(query, dirs) {
+/** The newest saved file that can price this item in this country, or null. @returns {{file: string, old: boolean}|null} */
+function findSaved(query, dirs, country) {
   const found = [...new Set(dirs.map((d) => path.normalize(d)))].flatMap((d) => ['json', 'txt'].flatMap((ext) => {
-    const file = path.join(d, `${slugify(query)}.${ext}`);
+    const file = path.join(d, `${slugify(query)}${fileSuffix(country)}.${ext}`);
     try {
       if (ext === 'txt') return [{ file, at: fs.statSync(file).mtimeMs }];
       const data = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -181,46 +186,55 @@ function findSaved(query, dirs) {
  * "Strider 12 Sport" and "Strider 12 Sport balance bike". Only the caller can tell whether they
  * are the same model ("iPhone 13" and "iPhone 13 Pro" are not), so nothing reuses them silently.
  */
-function findSimilar(query, dirs) {
+function findSimilar(query, dirs, country) {
   const words = (s) => new Set(slugify(s).split('-'));
   const mine = words(query);
   return [...new Map(dirs.map((d) => [path.resolve(d), path.normalize(d)])).values()].flatMap((d) => {
     let files = [];
-    try { files = fs.readdirSync(d).filter((f) => /\.(json|txt)$/.test(f)); } catch { /* no folder */ }
+    try { files = fs.readdirSync(d).filter((f) => /^[^.]+(\.[a-z]{2})?\.(json|txt)$/.exec(f)?.[1] === (fileSuffix(country) || undefined)); } catch { /* no folder */ }
     return files.flatMap((f) => {
       const file = path.join(d, f);
       try {
         // A Product Research page is saved as plain text, so only its file name says what it is.
-        const name = f.endsWith('.txt') ? path.basename(f, '.txt') : JSON.parse(fs.readFileSync(file, 'utf8')).query;
+        const name = f.endsWith('.txt') ? path.basename(f, `${fileSuffix(country)}.txt`) : JSON.parse(fs.readFileSync(file, 'utf8')).query;
         const [few, many] = [mine, words(name)].sort((a, b) => a.size - b.size);
-        const saved = few.size > 1 && [...few].every((w) => many.has(w)) && findSaved(name, [d]);
+        const saved = few.size > 1 && [...few].every((w) => many.has(w)) && findSaved(name, [d], country);
         return saved && !saved.old && saved.file === file ? [{ file, name }] : [];
       } catch { return []; } // damaged, or saved without a name
     });
   });
 }
 
-/** A provider's sales → the saved rows. Rows without a title or price are dropped. */
-function toComps(sales) {
-  return sales.filter((s) => s.title && s.price > 0).map(({ date, ...sale }, i) => ({
-    id: i + 1, date: displayDate(date), ...sale, group: conditionGroup(sale.condition),
+/** A provider's sales → the saved rows. Rows without a title or price are dropped. Another currency is kept, but not used. */
+function toComps(sales, currency = 'USD') {
+  return sales.filter((s) => s.title && s.price > 0).map(({ date, currency: own = currency, ...sale }, i) => ({
+    id: i + 1, date: displayDate(date), ...sale, ...(own !== currency && { currency: own, priceUnknown: `not in ${currency}` }),
+    // The search asks for used items only. Outside the US, the name can be in a language that is not known here.
+    group: currency === 'USD' ? conditionGroup(sale.condition) : conditionGroup(sale.condition).replace('unknown', 'used'),
   }));
 }
 
+/** " (3 sales found: 2 not in EUR, 1 not used)" */
+function whyNone(comps) {
+  const why = {};
+  for (const c of comps) { const k = c.priceUnknown || 'not used'; why[k] = (why[k] || 0) + 1; }
+  return comps.length ? ` (${comps.length} sales found: ${Object.entries(why).map(([k, n]) => `${n} ${k}`).join(', ')})` : ' (no sales at all)';
+}
+
 /** Fetch and save every item. @returns {Promise<string[]>} the items that have no prices */
-async function fetchAll(queries, { out, dirs = [out], refresh, provider, key, fetchFn, wait, log = console.log }) {
+async function fetchAll(queries, { out, dirs = [out], refresh, region = savedRegion(), provider, key, fetchFn, wait, log = console.log }) {
   const failed = [];
   let stopped = false;
   for (const query of queries) {
-    const saved = refresh ? null : findSaved(query, dirs);
+    const saved = refresh ? null : findSaved(query, dirs, region.country);
     if (saved && !saved.old) { log(`${query}: using ${saved.file}`); continue; }
     if (stopped) { failed.push(query); continue; }
     try {
-      const { sales, remaining } = await provider.fetchSold(query, key, { fetchFn, wait });
-      const comps = toComps(sales);
-      if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used sales with a known price found. Try a shorter name.`); continue; }
+      const { sales, remaining } = await provider.fetchSold(query, key, { ebaySite: ebaySiteFor(provider, region), fetchFn, wait });
+      const comps = toComps(sales, region.currency);
+      if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used sales with a known price found${whyNone(comps)}. Try a shorter name.`); continue; }
       const left = remaining === null || remaining === undefined ? '' : ` (${remaining} searches left this month)`;
-      log(`${query}: ${save(query, '', { kind: 'sold', comps, source: `eBay sold listings, by ${provider.name}` }, out)}${left}`);
+      log(`${query}: ${save(query, '', { kind: 'sold', comps, source: `${region.country === 'US' ? 'eBay' : region.ebay} sold listings, by ${provider.name}` }, out, region)}${left}`);
     } catch (err) {
       log(`${query}: ${err.message}`);
       failed.push(query);
@@ -255,7 +269,7 @@ async function capture(query, outDir, ask) {
 function parseArgs(argv) {
   const opts = { out: 'comps' };
   const switches = { '--copy': 'copy', '--refresh': 'refresh' };
-  const flags = { '--file': 'file', '--out': 'out', '--show': 'show' };
+  const flags = { '--file': 'file', '--out': 'out', '--show': 'show', '--country': 'country' };
   for (let i = 0; i < argv.length; i++) {
     const key = flags[argv[i]];
     if (key) {
@@ -272,8 +286,10 @@ function parseArgs(argv) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.show) return console.log(formatRows(JSON.parse(fs.readFileSync(opts.show, 'utf8'))));
-  if (!opts.target) throw new Error('usage: sold-comps.js "<item name>" | <items.csv> [--copy | --file <page.txt>] [--refresh] [--out <dir>]');
+  if (!opts.target) throw new Error('usage: sold-comps.js "<item name>" | <items.csv> [--copy | --file <page.txt>] [--refresh] [--out <dir>] [--country <code>]');
 
+  const region = regionOf({ country: opts.country });
+  if ((opts.file || opts.copy) && region.country !== 'US') throw new Error('--copy and --file read pages of ebay.com only. Leave them out, or add --country US');
   if (opts.file) {
     const text = fs.readFileSync(opts.file === '-' ? 0 : opts.file, 'utf8');
     const page = readPage(text);
@@ -288,22 +304,23 @@ async function main() {
   const queries = [...new Map(names.map((n) => [slugify(n), n])).values()];
   if (!queries.length) throw new Error('no items found. The CSV needs Make and Model columns.');
   if (!opts.copy) {
+    console.log(describe(region));
     const dirs = [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')];
     // Saved prices need no key.
-    const similar = isCsv || opts.refresh || findSaved(opts.target, dirs) ? [] : findSimilar(opts.target, dirs);
+    const similar = isCsv || opts.refresh || findSaved(opts.target, dirs, region.country) ? [] : findSimilar(opts.target, dirs, region.country);
     if (similar.length) {
       console.log(`Nothing was fetched. Saved prices with a similar name:\n${similar.map((s) => `  ${s.file} (${s.name})`).join('\n')}`);
       console.log('If one is the same model and size, use that file. If not, run this command again with --refresh.');
       return;
     }
-    const allSaved = !opts.refresh && queries.every((q) => { const s = findSaved(q, dirs); return s && !s.old; });
+    const allSaved = !opts.refresh && queries.every((q) => { const s = findSaved(q, dirs, region.country); return s && !s.old; });
     let provider, key;
     try {
       if (!allSaved) ({ provider, key } = connect('no prices were fetched'));
     } catch (err) {
       throw new Error(`${err.message}\nOr add --copy to copy the eBay page yourself.`);
     }
-    const failed = await fetchAll(queries, { ...opts, provider, key, dirs });
+    const failed = await fetchAll(queries, { ...opts, region, provider, key, dirs });
     if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);
     return;
   }
@@ -322,7 +339,7 @@ async function main() {
   rl.close();
 }
 
-module.exports = { fetchAll, findSaved, findSimilar, toComps, parseSoldPage, readPage, conditionGroup, slugify, soldUrl, formatRows, parseArgs };
+module.exports = { fetchAll, findSaved, findSimilar, toComps, parseSoldPage, readPage, conditionGroup, PARTS, slugify, soldUrl, formatRows, parseArgs };
 
 if (require.main === module) {
   main().catch((err) => {

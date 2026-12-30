@@ -14,7 +14,13 @@
     "location": {
       "type": "string",
       "title": "Pickup location",
-      "description": "City, ST ZIP shown in listings, for example Phoenix, AZ 85016. Leave empty to be asked.",
+      "description": "Place shown in listings, for example Phoenix, AZ 85016, or the town and postcode as written in your country. Leave empty to be asked.",
+      "default": ""
+    },
+    "country": {
+      "type": "string",
+      "title": "Country",
+      "description": "Two-letter code, for example US, GB or DE. It sets the currency, the distance unit and the eBay site. Leave empty to detect it from your locations or time zone.",
       "default": ""
     },
     "platforms": {
@@ -44,7 +50,7 @@
     "search_radius": {
       "type": "string",
       "title": "Search radius",
-      "description": "How far from the search area to look on Facebook, for example 25mi or 40km. Leave empty for 25 miles.",
+      "description": "How far from the search area to look on Facebook, for example 25mi or 40km. Leave empty for 25 miles, or 40 km where distances are in km.",
       "default": ""
     }
   }

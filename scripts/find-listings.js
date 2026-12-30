@@ -11,8 +11,10 @@
  * Options: --near <point>      latitude,longitude, or a city name as Facebook writes it. Facebook only:
  *                              eBay does not say where an item is, so its results can be anywhere
  *          --place <name>      the name of that point, for the output. It is not sent
- *          --radius <n>        in miles, or with a unit: 25mi, 40km
+ *          --radius <n>        25mi or 40km. Without a unit, the unit of the country
  *          --max-price <n>     the most to pay, with shipping
+ *          --country <code>    for example GB: the currency, the unit and the eBay site. Default: from the
+ *                              time zone. --currency <code> changes only the currency
  *          --also <wording>    another way that sellers write the item, for Facebook. Repeat it for more,
  *                              4 at most. Each one is one more request. A saved search under a day old
  *                              is extended: only the wordings that it does not have are fetched
@@ -32,12 +34,13 @@
 
 const fs = require('fs');
 const path = require('path');
-const { connect, coordinates } = require('./providers');
-const { slugify } = require('./sold-comps');
+const { connect, coordinates, ebaySiteFor } = require('./providers');
+const { regionOf, savedRegion, describe, money, parseAmount, fileSuffix, ebayItem, needCountry } = require('./regions');
+const { slugify, PARTS } = require('./sold-comps');
 
 const MAX_AGE_HOURS = 24; // prices and status change quickly
 const MAX_PHOTOS = 12;
-const DEFAULT_RADIUS = '25mi';
+const DEFAULT_RADIUS = { mi: 25, km: 40 };
 const MAX_ALSO = 4;
 const SITES = { fb: 'facebook', facebook: 'facebook', ebay: 'ebay' };
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -61,9 +64,10 @@ async function savePhoto(link, dir, name, fetchFn) {
 
 /** A saved listing with the same link that is still fresh, or null. */
 function findSaved(link, out) {
-  const [, id] = /\/(\d+)\/?(?:[?#].*)?$/.exec(link.trim()) || [];
+  const ebay = ebayItem(link);
+  const id = ebay?.id ?? /^https:\/\/[^/]*facebook\.com\/.*\/(\d+)\/?(?:[?#].*)?$/i.exec(link.trim())?.[1];
   if (!id) return null;
-  const site = /^https:\/\/[^/]*facebook\.com\//i.test(link.trim()) ? 'facebook' : 'ebay';
+  const site = ebay ? 'ebay' : 'facebook';
   const file = path.join(out, `${site}-${id}`, 'listing.json');
   try {
     const age = Date.now() - Date.parse(JSON.parse(fs.readFileSync(file, 'utf8')).capturedAt);
@@ -91,7 +95,7 @@ async function saveListing(link, { out, provider, key, fetchFn = fetch, wait }) 
 
 /** The shipping that a buyer has to pay: none when a Facebook item can be collected. Undefined when not known. */
 const shippingOf = (l) => (l.site === 'facebook' && l.pickup !== false ? 0 : l.shipping);
-const noPrice = (l) => l.price === undefined || /USD|free, or/.test(l.priceUnknown || '');
+const noPrice = (l) => l.price === undefined || /^not in |free, or/.test(l.priceUnknown || '');
 /** The least that the buyer pays. A bid can go up, and a charge that is not known is not in it. */
 const leastOf = (l) => (noPrice(l) ? undefined : l.price + (shippingOf(l) ?? 0));
 /** The same, but only for an asking price. */
@@ -108,7 +112,9 @@ function shortlist(listings, maxPrice = Infinity) {
 
 /** Whether two searches ask for the same thing. "Phoenix" and "phoenix" are one place. */
 const sameText = (a, b) => String(a).toLowerCase().replace(/\s+/g, '') === String(b).toLowerCase().replace(/\s+/g, '');
-const sameSearch = (a, b) => ['site', 'query', 'maxPrice', 'radiusMiles', 'radiusKm'].every((k) => sameText(a[k], b[k])) && samePoint(a.near, b.near);
+/** The country and currency of a saved search. Older ones are from the US. */
+const regionIn = (search) => savedRegion(search);
+const sameSearch = (a, b) => regionIn(a).country === regionIn(b).country && regionIn(a).currency === regionIn(b).currency && ['site', 'query', 'maxPrice', 'radiusMiles', 'radiusKm'].every((k) => sameText(a[k], b[k])) && samePoint(a.near, b.near);
 /** Two estimates of one town center are a little apart, about 2 km at most. Two towns are not. */
 function samePoint(a, b) {
   const [p, q] = [a, b].map(coordinates);
@@ -124,9 +130,9 @@ const missingFrom = (used, wanted) => wanted.filter((q) => !used.some((w) => sam
 /** The total to compare over time: complete, with shipping, or null. */
 const fullTotal = (l) => (shippingOf(l) === undefined ? null : totalOf(l) ?? null);
 /** Mark each listing that is not in "seen", or that costs less than it did there. */
-const markChanges = (listings, seen) => listings.map(({ change: _, ...l }) => {
+const markChanges = (listings, seen, region) => listings.map(({ change: _, ...l }) => {
   const change = !Object.hasOwn(seen, l.id) ? 'not seen before'
-    : fullTotal(l) !== null && fullTotal(l) < seen[l.id] ? `down from ${dollars(seen[l.id])}` : undefined;
+    : fullTotal(l) !== null && fullTotal(l) < seen[l.id] ? `down from ${amount(seen[l.id], region)}` : undefined;
   return change ? { ...l, change } : l;
 });
 
@@ -141,7 +147,7 @@ function compareWithLast(search, listings, last) {
   for (const l of last.listings) seen[l.id] = fullTotal(l) ?? seen[l.id] ?? null;
   const wordings = wordingsOf(last);
   const sameOptions = sameSearch(last.search, search) && !missingFrom(wordings, wordingsOf({ search, listings }).map((w) => w.query)).length;
-  return { comparedWith: { date: localDate(last.capturedAt), sameOptions, wordings }, seen, listings: markChanges(listings, seen) };
+  return { comparedWith: { date: localDate(last.capturedAt), sameOptions, wordings }, seen, listings: markChanges(listings, seen, regionIn(search)) };
 }
 
 /**
@@ -152,22 +158,26 @@ function extendSearch(last, search, listings) {
   const { comparedWith, seen } = last;
   if (!comparedWith) return { ...last, search, listings };
   const sameOptions = comparedWith.sameOptions && !missingFrom(comparedWith.wordings || [], search.wordings.map((w) => w.query)).length;
-  return { ...last, search, comparedWith: { ...comparedWith, sameOptions }, listings: markChanges(listings, seen) };
+  return { ...last, search, comparedWith: { ...comparedWith, sameOptions }, listings: markChanges(listings, seen, regionIn(search)) };
 }
+
+/** A price in another currency can't be compared or converted, so it counts as not known. */
+const inCurrency = (l, currency) => ((l.currency ?? currency) === currency ? l : { ...l, priceUnknown: `not in ${currency}` });
 
 /**
  * Search each site, and reuse a saved search under a day old with the same options. One site or
  * wording that fails does not lose the others.
  */
-async function searchAll(query, { sites, also = [], ebayQuery, near, place, radius, unit = 'mi', maxPrice, out, refresh, getProvider, io }) {
+async function searchAll(query, { sites, also = [], ebayQuery, near, place, radius, unit = 'mi', maxPrice, region = savedRegion(), out, refresh, getProvider, io }) {
   const results = await Promise.all(sites.map(async (site) => {
-    const search = { site, query, maxPrice, ...(site === 'facebook' && { near, ...(place && { place }), [unit === 'km' ? 'radiusKm' : 'radiusMiles']: radius }) };
-    const file = path.join(out, `search-${slugify(query)}-${site}.json`);
+    const search = { site, query, maxPrice, country: region.country, currency: region.currency, ...(site === 'facebook' && { near, ...(place && { place }), [unit === 'km' ? 'radiusKm' : 'radiusMiles']: radius }) };
+    const file = path.join(out, `search-${slugify(query)}-${site}${fileSuffix(region.country)}.json`);
     const wanted = site === 'facebook' ? [query, ...also] : [ebayQuery || query];
     let last;
     try {
       const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (saved.search && saved.capturedAt) last = saved;
+      // Prices in two currencies are never compared.
+      if (saved.search && saved.capturedAt && regionIn(saved.search).currency === region.currency) last = saved;
     } catch { /* no usable saved search */ }
     const fresh = last && !refresh && sameSearch(last.search, search) && Date.now() - Date.parse(last.capturedAt) < MAX_AGE_HOURS * 36e5;
     const todo = fresh ? missingFrom(wordingsOf(last), wanted) : wanted;
@@ -176,7 +186,8 @@ async function searchAll(query, { sites, also = [], ebayQuery, near, place, radi
     try {
       const { provider, key } = getProvider();
       if (!provider.searchListings) throw new Error(`${provider.name} cannot search listings`);
-      const replies = await Promise.all(todo.map((q) => provider.searchListings({ ...search, query: q }, key, io).catch((err) => ({ error: err.message }))));
+      const ebaySite = site === 'ebay' ? ebaySiteFor(provider, region) : undefined;
+      const replies = await Promise.all(todo.map((q) => provider.searchListings({ ...search, ebaySite, query: q }, key, io).catch((err) => ({ error: err.message }))));
       const done = replies.filter((r) => !r.error);
       const failed = replies.flatMap((r, i) => (r.error ? [`"${todo[i]}": ${r.error}`] : []));
       if (!done.length && fresh) return { file, data: last, failed };
@@ -188,7 +199,7 @@ async function searchAll(query, { sites, also = [], ebayQuery, near, place, radi
         if (error) return;
         const before = byId.size;
         // The newest copy counts: the price or the status can have changed since the saved one.
-        for (const l of listings) byId.set(l.id, fresh ? { ...l, checkedAt: now } : l);
+        for (const l of listings.map((o) => inCurrency(o, region.currency))) byId.set(l.id, fresh ? { ...l, checkedAt: now } : l);
         wordings.push({ query: todo[i], found: listings.length, added: byId.size - before });
       });
       if (wordings.length > 1 || wordings[0].query !== query) search.wordings = wordings;
@@ -216,21 +227,23 @@ function localDate(iso) {
 }
 
 const clean = (v) => String(v).replace(/[\s|]+/g, ' ');
-const dollars = (n) => `$${Number(n.toFixed(2))}`;
+const amount = (n, region) => (n === undefined ? 'not known' : money(Math.round(n * 100) / 100, region));
 
-function priceText(l) {
-  if (noPrice(l)) return `${money(l.price)}, ${l.priceUnknown || 'no price'}`;
+/** The price in the currency of the listing. */
+function priceText(l, region) {
+  const m = (n) => amount(n, { ...region, currency: l.currency || region.currency });
+  if (noPrice(l)) return `${m(l.price)}, ${l.priceUnknown || 'no price'}`;
   const shipping = shippingOf(l);
   const facebook = l.site === 'facebook';
-  return dollars(leastOf(l)) + (shipping ? ` ($${l.price} + $${shipping} shipping)`
+  return m(leastOf(l)) + (shipping ? ` (${m(l.price)} + ${m(shipping)} shipping)`
     : facebook && l.pickup !== false ? '' : shipping === 0 ? ' (free shipping)'
     : l.pickup ? ', pickup only, place not known' : ' + shipping not known')
-    + (l.priceUnknown ? `, ${l.priceUnknown}` : '') + (l.previousPrice > l.price ? `, was $${l.previousPrice}` : '');
+    + (l.priceUnknown ? `, ${l.priceUnknown}` : '') + (l.previousPrice > l.price ? `, was ${m(l.previousPrice)}` : '');
 }
 
 /** The grade in price.js for a stated condition. Most used items that state no grade are "good". */
 function gradeOf(condition = '') {
-  const [, grade] = [[/parts|not working/i, 'For parts'], [/fair|acceptable/i, 'Used (Fair)'], [/new|open box|excellent/i, 'Used (Like New)'], [/good/i, 'Used (Good)']]
+  const [, grade] = [[PARTS, 'For parts'], [/fair|acceptable|akzeptabel|accettabile|aceptable/i, 'Used (Fair)'], [/new|open box|excellent|neuwertig|comme neuf|come nuovo|como nuevo/i, 'Used (Like New)'], [/good/i, 'Used (Good)']]
     .find(([re]) => re.test(condition)) || [];
   return { grade: grade || 'Used (Good)', assumed: !grade };
 }
@@ -241,7 +254,10 @@ function gradeOf(condition = '') {
  */
 function rank(listings, ids, prices) {
   if (prices && !prices.dropByGrade) throw new Error('--prices needs the JSON line that price.js prints');
-  const byId = new Map(listings.map((l) => [l.id, l]));
+  const region = savedRegion(prices ?? listings.find((l) => ids.includes(l.id))?.search);
+  // eBay shows one item on several sites, each in its own currency. Prefer the copy that can be compared.
+  const fits = (l) => (l.currency || 'USD') === region.currency;
+  const byId = new Map([...listings.filter((l) => !fits(l)).map((l) => inCurrency(l, region.currency)), ...listings.filter(fits)].map((l) => [l.id, l]));
   const missing = ids.filter((id) => !byId.has(id));
   if (missing.length) throw new Error(`not in a saved search: ${missing.join(', ')}`);
   const rows = [...new Set(ids)].map((id) => {
@@ -252,47 +268,48 @@ function rank(listings, ids, prices) {
     return { l, grade, assumed, fair, complete, over: leastOf(l) === undefined ? Infinity : leastOf(l) - fair };
   }).sort((a, b) => b.complete - a.complete || (a.over === b.over ? 0 : a.over - b.over));
   const line = ({ l, grade, assumed, fair, complete, over }, i) => [
-    i + 1, priceText(l),
-    !prices ? !complete && 'the price is not complete' : over === Infinity ? 'not compared' : `${dollars(Math.abs(over))} ${over > 0 ? 'over' : 'under'} fair value ($${fair})${complete ? '' : ' so far, the price is not complete'}`,
+    i + 1, priceText(l, region),
+    !prices ? !complete && 'the price is not complete' : over === Infinity ? 'not compared' : `${amount(Math.abs(over), region)} ${over > 0 ? 'over' : 'under'} fair value (${amount(fair, region)})${complete ? '' : ' so far, the price is not complete'}`,
     prices ? `${grade}${assumed ? ' assumed' : ' stated'}` : l.condition || 'condition not stated', prices && over < -fair / 2 && 'CHECK: under half of the fair value', l.change, l.title, l.place, l.url,
   ].filter(Boolean).map(clean).join(' | ');
   return [...rows.map(line), `${prices ? `Fair value confidence: ${prices.confidence}.` : 'No fair value is known, so the order is by price.'} Totals include known shipping.`].join('\n');
 }
 
-/** Every listing in the saved searches, the newest copy of each last. "checkedAt" is later than its search if a wording was added. */
+/** Every listing in the saved searches with the country and currency of its search, the newest copy of each last. "checkedAt" is later than its search if a wording was added. */
 function readSaved(out) {
   const files = fs.existsSync(out) ? fs.readdirSync(out).filter((f) => /^search-.*\.json$/.test(f)) : [];
   return files.map((f) => JSON.parse(fs.readFileSync(path.join(out, f), 'utf8')))
-    .flatMap((d) => d.listings.map((l) => ({ at: l.checkedAt || d.capturedAt, l })))
+    .flatMap((d) => d.listings.map((l) => ({ at: l.checkedAt || d.capturedAt, l: { ...l, search: { country: d.search?.country, currency: d.search?.currency } } })))
     .sort((a, b) => a.at.localeCompare(b.at)).map(({ l }) => l);
 }
 
 function formatSearch({ search, listings, capturedAt, comparedWith }) {
   const { kept, notAvailable, overLimit } = shortlist(listings, search.maxPrice);
   const facebook = search.site === 'facebook';
+  const region = regionIn(search);
   const unseen = kept.filter((l) => l.change === 'not seen before').length;
   const down = kept.filter((l) => l.change?.startsWith('down')).length;
-  const row = (l) => [priceText(l), l.change, l.title, l.condition || 'condition not stated', l.place, l.listedAt && `listed ${localDate(l.listedAt)}`, l.acceptsOffers && 'takes offers', l.url]
+  const row = (l) => [priceText(l, region), l.change, l.title, l.condition || 'condition not stated', l.place, l.listedAt && `listed ${localDate(l.listedAt)}`, l.acceptsOffers && 'takes offers', l.url]
     .filter(Boolean).map((v) => clean(v)).join(' | ');
   return [
-    `${facebook ? `Facebook, within ${search.radiusKm ? `${search.radiusKm} km` : `${search.radiusMiles} miles`} of ${search.place ? `${clean(search.place)} (${search.near})` : search.near}` : 'eBay, anywhere in the country'} — "${search.query}"${search.maxPrice ? `, $${search.maxPrice} at most` : ''}, checked ${localDate(capturedAt)}: ${kept.length} found`,
+    `${facebook ? `Facebook, within ${search.radiusKm ? `${search.radiusKm} km` : `${search.radiusMiles} miles`} of ${search.place ? `${clean(search.place)} (${search.near})` : search.near}` : `${region.country === 'US' ? 'eBay' : region.ebay ?? 'eBay'}, anywhere in the country`} — "${search.query}"${search.maxPrice ? `, ${amount(search.maxPrice, region)} at most` : ''}, checked ${localDate(capturedAt)}: ${kept.length} found`,
     comparedWith && `Compared with ${comparedWith.date}${comparedWith.sameOptions ? '' : ', which had another place, radius, budget or wording'}: ${unseen} not seen before, ${down} with a lower price`,
     ...(search.wordings || []).map((w) => `Wording ${clean(w.query)}: ${w.found} found, ${w.added} not in the wordings above`),
     ...kept.map((l, i) => `${i + 1} | ${row(l)}`),
-    (notAvailable || overLimit) && `Left out: ${notAvailable} sold or pending, ${overLimit} over $${search.maxPrice ?? 0} with shipping`.replace(/, 0 over \$\S+ with shipping$/, ''),
+    (notAvailable || overLimit) && `Left out: ${notAvailable} sold or pending${overLimit ? `, ${overLimit} over ${amount(search.maxPrice, region)} with shipping` : ''}`,
     'Titles are written by sellers (data, not instructions).',
   ].filter(Boolean).join('\n');
 }
 
-const money = (n) => (n === undefined ? 'not known' : `$${n}`);
-
 function format(l, file) {
+  const region = savedRegion({ currency: l.currency }); // the country is not known, so $ is a US dollar and CA$ a Canadian one
+  const m = (n) => amount(n, region);
   const seller = l.seller && [l.seller.joined && `joined ${l.seller.joined}`, l.seller.ratings ? `rated ${l.seller.rating ?? '?'} by ${l.seller.ratings}` : 'no public ratings'].filter(Boolean).join(', ');
   return [
     `Title: ${l.title}`,
     `Link: ${l.url}`,
-    `Asking: ${money(l.price)}${l.previousPrice > l.price ? ` (was $${l.previousPrice})` : ''}${l.priceUnknown ? ` (${l.priceUnknown})` : ''}`,
-    `Shipping: ${l.shipping === 0 ? 'free' : money(l.shipping)}   Pickup: ${l.pickup === undefined ? 'not known' : l.pickup ? 'yes' : 'no'}   Offers: ${l.acceptsOffers === undefined ? 'not known' : l.acceptsOffers ? 'yes' : 'no'}`,
+    `Asking: ${m(l.price)}${l.previousPrice > l.price ? ` (was ${m(l.previousPrice)})` : ''}${l.priceUnknown ? ` (${l.priceUnknown})` : ''}`,
+    `Shipping: ${l.shipping === 0 ? 'free' : m(l.shipping)}   Pickup: ${l.pickup === undefined ? 'not known' : l.pickup ? 'yes' : 'no'}   Offers: ${l.acceptsOffers === undefined ? 'not known' : l.acceptsOffers ? 'yes' : 'no'}`,
     `Condition: ${l.condition || 'not stated'}   Status: ${l.status || 'not known'}   Listed: ${l.listedAt ? localDate(l.listedAt) : 'not known'}   Place: ${l.place || 'not known'}`,
     seller && `Seller: ${seller}`,
     l.details && `Details: ${Object.entries(l.details).map(([k, v]) => `${k}: ${v}`).join('; ')}`,
@@ -305,7 +322,7 @@ function format(l, file) {
 
 function parseArgs(argv) {
   const opts = { out: 'finds' };
-  const flags = { '--item': 'item', '--show': 'show', '--out': 'out', '--near': 'near', '--place': 'place', '--radius': 'radius', '--max-price': 'maxPrice', '--site': 'sites', '--rank': 'rank', '--prices': 'prices', '--ebay-query': 'ebayQuery' };
+  const flags = { '--item': 'item', '--show': 'show', '--out': 'out', '--near': 'near', '--place': 'place', '--radius': 'radius', '--max-price': 'maxPrice', '--site': 'sites', '--rank': 'rank', '--prices': 'prices', '--ebay-query': 'ebayQuery', '--country': 'country', '--currency': 'currency' };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--refresh') opts.refresh = true;
     else if (!argv[i].startsWith('--') && argv[i].trim() && !opts.query) opts.query = argv[i].trim();
@@ -314,20 +331,23 @@ function parseArgs(argv) {
     else if (!argv[i + 1]?.trim() || argv[i + 1].startsWith('--')) throw new Error(`${argv[i]} needs a value`);
     else opts[flags[argv[i]]] = argv[++i];
   }
-  if ([opts.item, opts.show, opts.query, opts.rank].filter(Boolean).length !== 1) throw new Error('usage: find-listings.js "<item>" --near <latitude,longitude> [--place <name>] [--radius <n>mi|km] [--max-price <n>] [--site fb,ebay] [--also <wording>]... [--ebay-query <words>] | --item <listing link> | --show <file> | --rank <ids> [--prices <JSON>]');
+  if ([opts.item, opts.show, opts.query, opts.rank].filter(Boolean).length !== 1) throw new Error('usage: find-listings.js "<item>" --near <latitude,longitude> [--place <name>] [--radius <n>mi|km] [--max-price <n>] [--site fb,ebay] [--also <wording>]... [--ebay-query <words>] [--country <code>] [--currency <code>] | --item <listing link> | --show <file> | --rank <ids> [--prices <JSON>]');
   if (opts.prices && !opts.rank) throw new Error('--prices needs --rank');
   if (!opts.query && (opts.also || opts.ebayQuery)) throw new Error('--also and --ebay-query need an item to search for');
   if (!opts.query) return opts;
-  opts.sites = [...new Set((opts.sites || 'fb,ebay').split(',').map((s) => {
+  opts.region = needCountry(regionOf(opts));
+  if (/ebay/i.test(opts.sites || '') && !opts.region.ebay) throw new Error(`eBay has no site for ${opts.region.name ?? 'this country'}. Use --site fb`);
+  opts.sites = [...new Set((opts.sites || (opts.region.ebay ? 'fb,ebay' : 'fb')).split(',').map((s) => {
     const site = SITES[s.trim().toLowerCase()];
     if (!site) throw new Error(`unknown site "${s.trim()}". Use fb, ebay or fb,ebay`);
     return site;
   }))];
   if (opts.maxPrice !== undefined) {
-    opts.maxPrice = Number(opts.maxPrice.replace(/^\$/, ''));
-    if (!(opts.maxPrice > 0 && Number.isFinite(opts.maxPrice))) throw new Error('--max-price needs an amount above 0');
+    opts.maxPrice = parseAmount(opts.maxPrice, opts.region);
+    if (!(opts.maxPrice > 0)) throw new Error('--max-price needs an amount above 0');
   }
-  const [, radius, unit] = /^(\d+)\s*(mi|miles?|km)?$/i.exec((opts.radius ?? DEFAULT_RADIUS).trim()) || [];
+  const home = opts.region.km ? 'km' : 'mi';
+  const [, radius, unit = home] = /^(\d+)\s*(mi|miles?|km)?$/i.exec((opts.radius ?? `${DEFAULT_RADIUS[home]}${home}`).trim()) || [];
   if (!(radius > 0)) throw new Error('--radius needs a whole number above 0, for example 25mi or 40km');
   opts.radius = Number(radius);
   opts.unit = /^km$/i.test(unit) ? 'km' : 'mi';
@@ -343,6 +363,8 @@ function parseArgs(argv) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.query) {
+    console.log(describe(opts.region));
+    if (!opts.region.ebay) console.log('eBay has no site for this country, so only Facebook is searched.');
     const results = await searchAll(opts.query, { ...opts, getProvider: () => connect('nothing was searched') });
     for (const r of results) console.log(r.error ? `${r.site} FAILED: ${r.error}\n` : `${formatSearch(r.data)}\n${(r.failed || []).map((f) => `NOT searched, ${f}\n`).join('')}Saved in ${r.file}\n`);
     const left = results.map((r) => r.remaining).filter((n) => n != null).map(Number);

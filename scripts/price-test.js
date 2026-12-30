@@ -1,4 +1,5 @@
 'use strict';
+process.env.TZ = 'America/Phoenix'; // a user in the US
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -162,7 +163,7 @@ test('selectComps and the CLI refuse input that would price the wrong rows', () 
   assert.equal(r.status, 1);
   assert.match(r.stderr, /unknown option --exlude/);
   const { parseSale } = require('./price.js');
-  assert.deepEqual(['$1,074.99+0', '50+23.5', '59'].map(parseSale), [{ price: 1074.99, shipping: 0 }, { price: 50, shipping: 23.5 }, { price: 59 }]);
+  assert.deepEqual(['$1,074.99+0', '50+23.5', '59'].map((s) => parseSale(s)), [{ price: 1074.99, shipping: 0 }, { price: 50, shipping: 23.5 }, { price: 59 }]);
   for (const bad of ['98+free', '98+?', '70+-5', '70+', '+', '+20', 'USD', '1+2+3']) assert.throws(() => parseSale(bad), /is not a price/, bad);
 });
 
@@ -184,4 +185,24 @@ test('a condition without a factor is priced as good, with a warning', () => {
 
 test('Facebook condition names count the same as the CSV names', () => {
   for (const grade of ['Like New', 'Good', 'Fair']) assert.strictEqual(conditionFactor(`Used - ${grade}`), conditionFactor(`Used (${grade})`));
+});
+
+test('prices are printed in the currency of the sales, and rounded to its steps', () => {
+  const run = (...args) => require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), ...args], { encoding: 'utf8' });
+  const jpy = run('--country', 'JP', '6480', '7120', '6990', '7530').stdout;
+  assert.match(jpy, /Japan, JPY[\s\S]*List price:  ¥7200 [\s\S]*Drop price:  ¥7100 [\s\S]*"country":"JP","currency":"JPY","list":7200/);
+  assert.match(run('--country', 'DE', '12,50', '1.299').stdout, /12,50 € – 1299 €/);
+  const file = require('path').join(require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'price-')), 'a.gb.json');
+  const comps = (extra) => require('fs').writeFileSync(file, JSON.stringify({ ...extra, comps: [60, 70, 80].map((price, i) => ({ id: i + 1, group: 'used', price, shipping: 5 })) }));
+  comps({ country: 'GB', currency: 'GBP' });
+  assert.match(run('--comps', file).stdout, /Median £70/);
+  comps({});
+  assert.match(run('--comps', file, '--country', 'DE').stdout, /Median \$70/, 'a file from before this change is from the US');
+  require('fs').rmSync(require('path').dirname(file), { recursive: true });
+});
+
+test('piped prices need a space between them', () => {
+  const pipe = (input) => require('node:child_process').spawnSync(process.execPath, [require.resolve('./price')], { encoding: 'utf8', input });
+  assert.match(pipe('100, 200 300\n').stdout, /Sold comps: 3 in/);
+  for (const bad of ['100,200,300', '50,60,70', '100,200']) assert.match(pipe(bad).stderr, /Put a space between/, bad);
 });

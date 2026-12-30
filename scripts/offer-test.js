@@ -1,4 +1,5 @@
 'use strict';
+process.env.TZ = 'America/Phoenix'; // a user in the US
 const test = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
@@ -87,8 +88,9 @@ test('answers a counteroffer', () => {
   assert.strictEqual(respond({ ...base, offered: 95, counter: 97 }).verdict, 'stop');
 });
 
+const args = (argv) => { const { region, ...opts } = parseArgs(argv); return opts; };
 test('parseArgs reads amounts and refuses incomplete input', () => {
-  assert.deepStrictEqual(parseArgs(['--asking', '$1,200', '--fair', '900.50', '--firm']), { asking: 1200, fair: 900.5, firm: true });
+  assert.deepStrictEqual(args(['--asking', '$1,200', '--fair', '900.50', '--firm']), { asking: 1200, fair: 900.5, firm: true });
   for (const [args, why] of [[['--asking', '5'], /--fair/], [['--asking', 'x', '--fair', '5'], /amount/], [['--asking', '5', '--fair', '5', '--resale'], /--profit/], [['--asking', '5', '--fair', '5', '--profit', '5'], /--resale/], [['--asking', '5', '--fair', '5', '--counter', '4'], /together/], [['--ask', '5'], /unknown/], [['--asking', '-5', '--fair', '5'], /amount/]]) {
     assert.throws(() => parseArgs(args), why);
   }
@@ -112,4 +114,13 @@ test('rounding never takes the opening offer below half of the asking price', ()
 
 test('a counteroffer far below the maximum is accepted', () => {
   assert.strictEqual(respond({ asking: 100, fair: 150, offered: 60, counter: 90 }).verdict, 'accept');
+});
+
+test('other currencies keep the same proportions, in round steps', () => {
+  const print = (...args) => require('node:child_process').spawnSync(process.execPath, [require.resolve('./offer'), ...args], { encoding: 'utf8' }).stdout;
+  assert.match(print('--asking', '85', '--fair', '65'), /Opening offer: \$45\n/);
+  const yen = print('--asking', '8500', '--fair', '6500', '--country', 'JP');
+  assert.match(yen, /Japan, JPY, km\n[\s\S]*Opening offer: ¥4500\nTarget: ¥6500\nMaximum: ¥6500\n/);
+  assert.match(print('--asking', '1.250,50 €', '--fair', '1.100', '--country', 'DE'), /Germany[\s\S]*Maximum: 1100 €/);
+  assert.throws(() => parseArgs(['--asking', '1,299', '--fair', '5', '--country', 'DE']), /write 1299 or 1\.29/);
 });

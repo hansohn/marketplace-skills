@@ -166,6 +166,9 @@ test('rank compares what the buyer pays, and puts incomplete prices last', () =>
   assert.match(byPrice, /No fair value is known, so the order is by price/);
   const totals = byPrice.split('\n').filter((l) => /^\d/.test(l) && !/not complete/.test(l)).map((l) => Number(/\$([\d.]+)/.exec(l)[1]));
   assert.deepStrictEqual(totals, [...totals].sort((a, b) => a - b));
+  const done = byPrice.split('\n').filter((l) => /^\d/.test(l)).map((l) => !/not complete/.test(l));
+  assert.deepStrictEqual(done, [...done].sort((a, b) => b - a), 'incomplete prices are last');
+  assert.ok(done.includes(false));
 });
 
 test('a repeated search marks new listings and lower prices, and remembers earlier ones', () => inTemp(async (out) => {

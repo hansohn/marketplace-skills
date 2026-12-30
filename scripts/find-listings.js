@@ -252,7 +252,7 @@ function parseArgs(argv) {
     else if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new Error(`${argv[i]} needs a value`);
     else opts[flags[argv[i]]] = argv[++i];
   }
-  if ([opts.item, opts.show, opts.query, opts.rank].filter(Boolean).length !== 1) throw new Error('usage: find-listings.js "<item>" --near <place> [--radius <miles>] [--max-price <n>] [--site fb,ebay] | --item <listing link> | --show <file> | --rank <ids> --prices <JSON>');
+  if ([opts.item, opts.show, opts.query, opts.rank].filter(Boolean).length !== 1) throw new Error('usage: find-listings.js "<item>" --near <place> [--radius <miles>] [--max-price <n>] [--site fb,ebay] | --item <listing link> | --show <file> | --rank <ids> [--prices <JSON>]');
   if (opts.prices && !opts.rank) throw new Error('--prices needs --rank');
   if (!opts.query) return opts;
   opts.sites = [...new Set((opts.sites || 'fb,ebay').split(',').map((s) => {

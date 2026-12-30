@@ -29,7 +29,7 @@ Look for a saved file whose name matches the item in `./comps/` or `comps/` besi
 - **`.json`**: sold listings. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
 - **`.txt`**: a copied eBay Product Research page. Read the sold prices, shipping, dates and titles from it.
 
-If there is no file, it is over 90 days old, or `--show` says OLD FORMAT, fetch the prices. Skip this if you were given "none" as the file: the fetch already failed, so use web search.
+If there is no file, it is over 90 days old, or `--show` says OLD FORMAT, fetch the prices. Skip this if another skill gave you a file or "none": it already tried to fetch. Use the file, even if it is old, and give its date. For "none", use web search.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"

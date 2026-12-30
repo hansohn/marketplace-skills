@@ -51,7 +51,7 @@ Under `examples/`, Git ignores saved prices (`comps/`), saved searches (`finds/`
 
 ```
 /marketplace:create-listing examples/selling/inventory.csv --platforms=fb --location="Phoenix, AZ 85016"
-/marketplace:find-listings Strider 12 Sport --near=phoenix --max-price=80
+/marketplace:find-listings Strider 12 Sport --near="Phoenix, AZ" --max-price=80
 /marketplace:evaluate-listing examples/buying/listing.txt
 ```
 

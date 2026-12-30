@@ -162,7 +162,8 @@ cat > finds/search-strider-12-sport-facebook.json <<EOF
   "site": "facebook",
   "query": "Strider 12 Sport",
   "maxPrice": 60,
-  "near": "phoenix",
+  "near": "33.45,-112.07",
+  "place": "Phoenix, AZ",
   "radiusMiles": 25
  },
  "listings": [

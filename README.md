@@ -74,7 +74,7 @@ recommends an offer. You write to the seller and pay.
    Or find and check something you want to buy:
 
    ```text
-   /marketplace:find-listings Strider 12 Sport --near=phoenix --max-price=60
+   /marketplace:find-listings Strider 12 Sport --near="Phoenix, AZ" --max-price=60
    /marketplace:evaluate-listing https://www.facebook.com/marketplace/item/<number>/
    ```
 
@@ -89,7 +89,7 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 | `/marketplace:curate-photos <folder>` | Orders a folder of photos and lists the ones to skip |
 | `/marketplace:ebay-draft` | Turns finished listings into a draft file that you upload in Seller Hub |
 | `/marketplace:answer-buyer <message>` | Drafts your reply to a buyer, says whether to accept, counter or hold, and flags scams |
-| `/marketplace:find-listings <item> --near=<city>` | Finds used items for sale and ranks them by price against real sales. Run it again to see what is new |
+| `/marketplace:find-listings <item> --near=<town>` | Finds used items for sale and ranks them by price against real sales. Run it again to see what is new |
 | `/marketplace:evaluate-listing <link, text or screenshots>` | Checks an item you want to buy, asks about known faults of the model and recommends an offer |
 
 - **Many items:** pass a CSV. See the [columns](examples/README.md#csv-columns).
@@ -117,8 +117,8 @@ with `/config`. Each one is optional.
 | Platforms | Which copy to write: `fb`, `ebay` or `fb,ebay` | Facebook only |
 | Home facts | A sentence such as "Smoke-free, pet-free home." | Nothing is added |
 | Pickup terms | A Facebook sentence such as "Cash or Venmo. No holds." | Nothing is added |
-| Search area for buying | One city name, or `latitude,longitude`, for Facebook searches. It is sent to CompSniper | You are asked |
-| Search radius in miles | How far to look on Facebook | 25 |
+| Search area for buying | A town such as "Phoenix, AZ" or "Leeds, UK", for Facebook searches. Its coordinates are sent to CompSniper | You are asked |
+| Search radius | How far to look on Facebook, for example `25mi` or `40km` | 25 miles |
 
 `--location` and `--platforms` replace the settings for one run. The CSV `Platforms`
 column replaces them for one row.

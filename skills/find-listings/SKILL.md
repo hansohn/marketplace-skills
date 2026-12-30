@@ -7,7 +7,7 @@ description: Search Facebook Marketplace near the user and eBay for a secondhand
 
 Find used items that match what the user wants, and rank the best ones. The user contacts sellers.
 
-`/marketplace:find-listings <item> [--near=<place>] [--radius=25] [--max-price=80] [--site=fb,ebay]`
+`/marketplace:find-listings <item> [--near=<town, country>] [--radius=25mi] [--max-price=80] [--site=fb,ebay]`
 
 ## When to use
 
@@ -16,8 +16,8 @@ The user wants to buy something and has no listing yet. For one listing that the
 ## Required inputs
 
 - **Item**: brand and model work best. For a broad item ("a stroller"), ask for the models, or the needs and size.
-- **Search area** (Facebook only): `--near`, else the saved setting "${user_config.search_area}", else ask. Facebook takes one city name as in its Marketplace address, or `latitude,longitude`, not "City, ST". Never use the pickup location instead: this place is sent to CompSniper.
-- **Radius**: `--radius`, else "${user_config.search_radius}", else 25 miles.
+- **Search area** (Facebook only): `--near`, else the saved setting "${user_config.search_area}", else ask. Any town works, such as "Phoenix, AZ" or "Leeds, UK": you turn it into a point in step 1. If several towns have the name, ask which one. Never use the pickup location instead: the point is sent to CompSniper.
+- **Radius**: `--radius`, else "${user_config.search_radius}", else 25 miles. Miles, or with a unit: `25mi`, `40km`.
 - **Budget and must-haves** (optional): size, color, condition, latest date.
 
 If something is missing, ask once with options, as in `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`. Vehicles and other titled items aren't covered.
@@ -29,9 +29,11 @@ Run each script as its own command, in the user's folder: don't `cd`, because sa
 ### 1. Search
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js "<item>" --near "<place>" --radius 25 --max-price 80
+node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js "<item>" --near 33.45,-112.07 --place "Phoenix, AZ" --radius 25mi --max-price 80
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --show <finds/search-....json>   # a saved search
 ```
+
+**Place.** Give `--near` the latitude and longitude of the town center, which you know, and `--place` its name. If you don't know the point of a small town, use the nearest city that you know and say so. Then look at the places in the results: towns around it are right. If most are too far away for the radius, the point is wrong: say so, ask for a larger city nearby, and don't rank those results.
 
 Use brand, model and size only. Each site uses one request of the user's monthly quota, and a saved search is free for a day.
 
@@ -41,14 +43,12 @@ Use brand, model and size only. Each site uses one request of the user's monthly
 - **eBay:** all variants in one `--ebay-query`, still one request. `(a,b)` means a or b, with quotes around two words.
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js "Snap-on tool box 40 inch" --near "<place>" --also "Snapon toolbox 40 inch" --also "Snap on tool cart 40 inch" --ebay-query '(snap-on,snapon,"snap on") (toolbox,"tool box","tool cart") (40,40in)'
+node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js "Snap-on tool box 40 inch" --near <point> --place "<town>" --also "Snapon toolbox 40 inch" --also "Snap on tool cart 40 inch" --ebay-query '(snap-on,snapon,"snap on") (toolbox,"tool box","tool cart") (40,40in)'
 ```
 
 A name that sellers write in one way, such as "Strider 12 Sport", needs no variants. Say which wordings you searched. For "NOT searched", give the reason. If there are few results, tell the user before you search again with a shorter name or a wider radius.
 
-**What is new?** If the user asks what changed since an earlier search, read its place, radius, budget and wordings with `--show` on the saved file in `finds/`. Run it again with those and `--refresh`, which uses a request for each site and each `--also`. The script marks listings "not seen before" or "down from $X", shipping included. "Not seen before" can be an old listing, so give its date. Without a "Compared with" line, there was no earlier search: say so.
-
-**City not known?** If Facebook has no location with that name, run it again with the `latitude,longitude` of the city center and say so. The failed request is free. If several cities have the name, ask for the state first.
+**What is new?** If the user asks what changed since an earlier search, read its point, place, radius, budget and wordings with `--show` on the saved file in `finds/`. Run it again with those and `--refresh`, which uses a request for each site and each `--also`. The script marks listings "not seen before" or "down from $X", shipping included. "Not seen before" can be an old listing, so give its date. Without a "Compared with" line, there was no earlier search: say so.
 
 If a site fails, use the other one and say so. If no API key is set, pass on the printed steps, and offer to rank listings that the user pastes.
 
@@ -116,6 +116,7 @@ If only unclear items are left, say that no listing states the model. Leave out 
 
 ## Verification
 
+- The places in the Facebook results are in or near the town that the user named.
 - Every row has a link, and its amounts are from the script output. None is invented or your own math.
 - eBay totals include shipping, or say "shipping not known". No eBay row claims to be local.
 - Each comp has the link from the comps report, or says "no link". Asking prices are labeled.

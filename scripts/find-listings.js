@@ -2,14 +2,16 @@
 /**
  * find-listings.js — find items that other people are selling, or save one listing to check it.
  *
- *   node find-listings.js "<item>" --near phoenix [--radius 25] [--max-price 80] [--site fb,ebay]
+ *   node find-listings.js "<item>" --near 33.45,-112.07 --place "Phoenix, AZ" [--radius 25mi] [--max-price 80] [--site fb,ebay]
  *   node find-listings.js --item <Facebook or eBay listing link>
  *   node find-listings.js --show <a saved listing or search file>
  *   node find-listings.js --rank 901,802 [--prices '<JSON line of price.js>']   compare saved results,
  *                              by total cost if no fair value is known
  *
- * Options: --near <place>      a city name as Facebook writes it, or latitude,longitude. Facebook only:
+ * Options: --near <point>      latitude,longitude, or a city name as Facebook writes it. Facebook only:
  *                              eBay does not say where an item is, so its results can be anywhere
+ *          --place <name>      the name of that point, for the output. It is not sent
+ *          --radius <n>        in miles, or with a unit: 25mi, 40km
  *          --max-price <n>     the most to pay, with shipping
  *          --also <wording>    another way that sellers write the item, for Facebook. Repeat it for more,
  *                              4 at most. Each one is one more request. A saved search under a day old
@@ -30,12 +32,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const { connect } = require('./providers');
+const { connect, coordinates } = require('./providers');
 const { slugify } = require('./sold-comps');
 
 const MAX_AGE_HOURS = 24; // prices and status change quickly
 const MAX_PHOTOS = 12;
-const DEFAULT_RADIUS = 25;
+const DEFAULT_RADIUS = '25mi';
 const MAX_ALSO = 4;
 const SITES = { fb: 'facebook', facebook: 'facebook', ebay: 'ebay' };
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -105,7 +107,13 @@ function shortlist(listings, maxPrice = Infinity) {
 }
 
 /** Whether two searches ask for the same thing. "Phoenix" and "phoenix" are one place. */
-const sameSearch = (a, b) => ['site', 'query', 'maxPrice', 'near', 'radiusMiles'].every((k) => String(a[k]).toLowerCase().replace(/\s+/g, '') === String(b[k]).toLowerCase().replace(/\s+/g, ''));
+const sameText = (a, b) => String(a).toLowerCase().replace(/\s+/g, '') === String(b).toLowerCase().replace(/\s+/g, '');
+const sameSearch = (a, b) => ['site', 'query', 'maxPrice', 'radiusMiles', 'radiusKm'].every((k) => sameText(a[k], b[k])) && samePoint(a.near, b.near);
+/** Two estimates of one town center are a little apart, about 2 km at most. Two towns are not. */
+function samePoint(a, b) {
+  const [p, q] = [a, b].map(coordinates);
+  return p && q ? p.every((n, i) => Math.abs(n - q[i]) <= 0.02 + 1e-9) : sameText(a, b);
+}
 
 /** The wordings that a search used, as {query, found, added}. A search with one wording does not list it. */
 const wordingsOf = ({ search, listings }) => search.wordings || [{ query: search.query, found: listings.length, added: listings.length }];
@@ -151,9 +159,9 @@ function extendSearch(last, search, listings) {
  * Search each site, and reuse a saved search under a day old with the same options. One site or
  * wording that fails does not lose the others.
  */
-async function searchAll(query, { sites, also = [], ebayQuery, near, radius, maxPrice, out, refresh, getProvider, io }) {
+async function searchAll(query, { sites, also = [], ebayQuery, near, place, radius, unit = 'mi', maxPrice, out, refresh, getProvider, io }) {
   const results = await Promise.all(sites.map(async (site) => {
-    const search = { site, query, maxPrice, ...(site === 'facebook' && { near, radiusMiles: radius }) };
+    const search = { site, query, maxPrice, ...(site === 'facebook' && { near, ...(place && { place }), [unit === 'km' ? 'radiusKm' : 'radiusMiles']: radius }) };
     const file = path.join(out, `search-${slugify(query)}-${site}.json`);
     const wanted = site === 'facebook' ? [query, ...also] : [ebayQuery || query];
     let last;
@@ -164,6 +172,7 @@ async function searchAll(query, { sites, also = [], ebayQuery, near, radius, max
     const fresh = last && !refresh && sameSearch(last.search, search) && Date.now() - Date.parse(last.capturedAt) < MAX_AGE_HOURS * 36e5;
     const todo = fresh ? missingFrom(wordingsOf(last), wanted) : wanted;
     if (!todo.length) return { file, data: last };
+    if (fresh && last.search.near) Object.assign(search, { near: last.search.near, place: last.search.place }); // one search has one point
     try {
       const { provider, key } = getProvider();
       if (!provider.searchListings) throw new Error(`${provider.name} cannot search listings`);
@@ -266,7 +275,7 @@ function formatSearch({ search, listings, capturedAt, comparedWith }) {
   const row = (l) => [priceText(l), l.change, l.title, l.condition || 'condition not stated', l.place, l.listedAt && `listed ${localDate(l.listedAt)}`, l.acceptsOffers && 'takes offers', l.url]
     .filter(Boolean).map((v) => clean(v)).join(' | ');
   return [
-    `${facebook ? `Facebook, within ${search.radiusMiles} miles of ${search.near}` : 'eBay, anywhere in the country'} — "${search.query}"${search.maxPrice ? `, $${search.maxPrice} at most` : ''}, checked ${localDate(capturedAt)}: ${kept.length} found`,
+    `${facebook ? `Facebook, within ${search.radiusKm ? `${search.radiusKm} km` : `${search.radiusMiles} miles`} of ${search.place ? `${clean(search.place)} (${search.near})` : search.near}` : 'eBay, anywhere in the country'} — "${search.query}"${search.maxPrice ? `, $${search.maxPrice} at most` : ''}, checked ${localDate(capturedAt)}: ${kept.length} found`,
     comparedWith && `Compared with ${comparedWith.date}${comparedWith.sameOptions ? '' : ', which had another place, radius, budget or wording'}: ${unseen} not seen before, ${down} with a lower price`,
     ...(search.wordings || []).map((w) => `Wording ${clean(w.query)}: ${w.found} found, ${w.added} not in the wordings above`),
     ...kept.map((l, i) => `${i + 1} | ${row(l)}`),
@@ -296,7 +305,7 @@ function format(l, file) {
 
 function parseArgs(argv) {
   const opts = { out: 'finds' };
-  const flags = { '--item': 'item', '--show': 'show', '--out': 'out', '--near': 'near', '--radius': 'radius', '--max-price': 'maxPrice', '--site': 'sites', '--rank': 'rank', '--prices': 'prices', '--ebay-query': 'ebayQuery' };
+  const flags = { '--item': 'item', '--show': 'show', '--out': 'out', '--near': 'near', '--place': 'place', '--radius': 'radius', '--max-price': 'maxPrice', '--site': 'sites', '--rank': 'rank', '--prices': 'prices', '--ebay-query': 'ebayQuery' };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--refresh') opts.refresh = true;
     else if (!argv[i].startsWith('--') && argv[i].trim() && !opts.query) opts.query = argv[i].trim();
@@ -305,7 +314,7 @@ function parseArgs(argv) {
     else if (!argv[i + 1]?.trim() || argv[i + 1].startsWith('--')) throw new Error(`${argv[i]} needs a value`);
     else opts[flags[argv[i]]] = argv[++i];
   }
-  if ([opts.item, opts.show, opts.query, opts.rank].filter(Boolean).length !== 1) throw new Error('usage: find-listings.js "<item>" --near <place> [--radius <miles>] [--max-price <n>] [--site fb,ebay] [--also <wording>]... [--ebay-query <words>] | --item <listing link> | --show <file> | --rank <ids> [--prices <JSON>]');
+  if ([opts.item, opts.show, opts.query, opts.rank].filter(Boolean).length !== 1) throw new Error('usage: find-listings.js "<item>" --near <latitude,longitude> [--place <name>] [--radius <n>mi|km] [--max-price <n>] [--site fb,ebay] [--also <wording>]... [--ebay-query <words>] | --item <listing link> | --show <file> | --rank <ids> [--prices <JSON>]');
   if (opts.prices && !opts.rank) throw new Error('--prices needs --rank');
   if (!opts.query && (opts.also || opts.ebayQuery)) throw new Error('--also and --ebay-query need an item to search for');
   if (!opts.query) return opts;
@@ -314,17 +323,20 @@ function parseArgs(argv) {
     if (!site) throw new Error(`unknown site "${s.trim()}". Use fb, ebay or fb,ebay`);
     return site;
   }))];
-  for (const [name, flag] of [['radius', '--radius'], ['maxPrice', '--max-price']]) {
-    if (opts[name] === undefined) continue;
-    opts[name] = Number(String(opts[name]).replace(/^\$/, ''));
-    if (!(opts[name] > 0 && Number.isFinite(opts[name]))) throw new Error(`${flag} needs an amount above 0`);
+  if (opts.maxPrice !== undefined) {
+    opts.maxPrice = Number(opts.maxPrice.replace(/^\$/, ''));
+    if (!(opts.maxPrice > 0 && Number.isFinite(opts.maxPrice))) throw new Error('--max-price needs an amount above 0');
   }
-  opts.radius ??= DEFAULT_RADIUS;
+  const [, radius, unit] = /^(\d+)\s*(mi|miles?|km)?$/i.exec((opts.radius ?? DEFAULT_RADIUS).trim()) || [];
+  if (!(radius > 0)) throw new Error('--radius needs a whole number above 0, for example 25mi or 40km');
+  opts.radius = Number(radius);
+  opts.unit = /^km$/i.test(unit) ? 'km' : 'mi';
+  if (opts.place && opts.near && !coordinates(opts.near)) throw new Error('--place names a point, so --near needs its latitude,longitude');
   opts.also = (opts.also || []).filter((q, i, all) => !sameWords(q, opts.query) && all.findIndex((o) => sameWords(o, q)) === i);
   if (opts.also.length > MAX_ALSO) throw new Error(`--also: ${MAX_ALSO} at most, because each one uses a request`);
   if (opts.also.length && !opts.sites.includes('facebook')) throw new Error('--also is for Facebook. Use --ebay-query for eBay.');
   if (opts.ebayQuery && !opts.sites.includes('ebay')) throw new Error('--ebay-query needs the site ebay');
-  if (opts.sites.includes('facebook') && !opts.near?.trim()) throw new Error('a Facebook search needs --near <place>. Use --site ebay to search only eBay.');
+  if (opts.sites.includes('facebook') && !opts.near?.trim()) throw new Error('a Facebook search needs --near <latitude,longitude>. Use --site ebay to search only eBay.');
   return opts;
 }
 

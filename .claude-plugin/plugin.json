@@ -38,13 +38,13 @@
     "search_area": {
       "type": "string",
       "title": "Search area for buying",
-      "description": "One city name as in its Facebook Marketplace address, for example phoenix, or latitude,longitude. It is sent to CompSniper. Leave empty to be asked.",
+      "description": "A town, for example Phoenix, AZ or Leeds, UK. Its coordinates are sent to CompSniper. Leave empty to be asked.",
       "default": ""
     },
     "search_radius": {
       "type": "string",
-      "title": "Search radius in miles",
-      "description": "How far from the search area to look on Facebook. Leave empty for 25.",
+      "title": "Search radius",
+      "description": "How far from the search area to look on Facebook, for example 25mi or 40km. Leave empty for 25 miles.",
       "default": ""
     }
   }

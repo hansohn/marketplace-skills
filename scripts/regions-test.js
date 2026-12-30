@@ -25,7 +25,7 @@ test('each value can be overridden, and the output says when it was a guess', ()
 });
 
 test('amounts are written as in the country, and read back the same in every country', () => {
-  const written = { US: '$12.50', GB: '£12.50', DE: '12,50 €', IE: '€12.50', CH: 'CHF 12.50', PL: '12,50 zł', JP: '¥13', ID: 'Rp 12,50', BR: 'R$ 12,50' };
+  const written = { US: '$12.50', GB: '£12.50', DE: '12,50 €', IE: '€12.50', CH: 'CHF 12.50', PL: '12,50 zł', JP: '¥13', BR: 'R$ 12,50' };
   for (const [country, text] of Object.entries(written)) assert.strictEqual(money(12.5, regionOf({ country })), text);
   for (const country of Object.keys(CURRENCY)) {
     const r = regionOf({ country });

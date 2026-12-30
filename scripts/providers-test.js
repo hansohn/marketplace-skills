@@ -98,7 +98,7 @@ test('prices saved under a similar name are pointed out, not reused or fetched a
     assert.deepStrictEqual(names('KitchenAid Artisan mixer'), ['kitchenaid-artisan'], 'a Product Research page counts too');
     assert.strictEqual(findSimilar('Strider 12 Sport red', [comps, path.relative('.', comps)]).length, 1, 'one folder is listed once');
     assert.deepStrictEqual(findSimilar('a b', [path.join(dir, 'missing')]), []);
-    const env = { PATH: process.env.PATH, XDG_CONFIG_HOME: dir };
+    const env = { PATH: process.env.PATH, TZ: process.env.TZ, XDG_CONFIG_HOME: dir };
     const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, 'sold-comps.js'), ...args], { cwd: dir, env, encoding: 'utf8' });
     const similar = run('Strider 12 Sport balance bike');
     assert.strictEqual(similar.status, 0, similar.stderr);

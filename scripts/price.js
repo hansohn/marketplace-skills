@@ -268,8 +268,9 @@ function main() {
   const opts = parseArgs(process.argv.slice(2));
   let sales, region;
   if (opts.comps) {
-    const { comps, country, currency } = JSON.parse(require('fs').readFileSync(opts.comps, 'utf8'));
+    const { comps, country, currency, asking } = JSON.parse(require('fs').readFileSync(opts.comps, 'utf8'));
     region = savedRegion({ country, currency }); // the file knows it best
+    if (asking) opts.asking = opts.web = true;
     const { kept, skipped } = selectComps(comps, opts.exclude);
     sales = kept;
     const why = Object.entries(skipped).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(', ');
@@ -290,9 +291,11 @@ function main() {
     process.exit(2);
   }
 
-  // Web results are mostly asking prices, which run above sale prices, so aim lower.
+  // Web results, and Facebook listings marked as sold, are mostly asking prices, which run above sale prices, so aim lower.
   if (opts.web) { opts.listPct ??= 0.5; opts.dropPct ??= 0.25; }
-  const shipping = removeShipping(sales);
+  // Facebook prices are for pickup, so they have no shipping in them.
+  const shipping = removeShipping(opts.asking ? sales.map((s) => ({ ...s, shipping: undefined })) : sales);
+  if (opts.asking) Object.assign(shipping, { uncorrected: 0, mixed: false });
   console.log(describe(region));
   shippingNotes(shipping, region).forEach((n) => console.log(n));
   const r = analyze(shipping.prices, opts);
@@ -305,7 +308,7 @@ function main() {
   }
 
   const outliers = r.removed.length ? `, ${r.removed.length} outlier(s) removed [${r.removed.join(', ')}]` : '';
-  console.log(`${opts.web ? 'Web prices' : 'Sold comps'}: ${r.n} in${outliers ? '' : ' set'} → ${r.cleanedN} after Tukey filter${outliers}`);
+  console.log(`${opts.asking ? 'Last asking prices of sold Facebook listings' : opts.web ? 'Web prices' : 'Sold comps'}: ${r.n} in${outliers ? '' : ' set'} → ${r.cleanedN} after Tukey filter${outliers}`);
   const m = (n) => money(n, region);
   console.log(`Cleaned range: ${m(r.min)} – ${m(r.max)}   Q1 ${m(r.q1)} · Median ${m(r.median)} · Q3 ${m(r.q3)}  (IQR ${m(r.iqr)})`);
   console.log(`Condition factor: ×${r.conditionFactor}`);

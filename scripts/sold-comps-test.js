@@ -83,6 +83,49 @@ test('CLI never opens a browser unless asked with --copy in a terminal', () => {
   assert.match(run(['Strider', '--copy'], '', { COMPSNIPER_API_KEY: 'k' }).stderr, /--copy needs a terminal/);
 });
 
+test('pages outside the US are saved as text, for that country', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  try {
+    assert.strictEqual(run(['Strider', '--file', '-', '--out', out, '--country', 'AT'], 'Verkauft 3. Dez 2026\nStrider\nEUR 60,00').status, 0);
+    assert.ok(fs.existsSync(path.join(out, 'strider.at.txt')));
+    assert.match(run(['Strider', '--file', '-', '--out', out, '--country', 'DE'], 'leer').stderr, /No sold listings/);
+    assert.match(run(['Strider', '--copy', '--country', 'BR'], '').stderr, /no site for Brazil/);
+    assert.match(soldUrl('a', 'ebay.at'), /^https:\/\/www\.ebay\.at\/sch/);
+    assert.match(run(['Strider', '--radius', '50']).stderr, /not a distance/);
+  } finally { fs.rmSync(out, { recursive: true }); }
+});
+
+test('without a covered eBay site, Facebook listings marked as sold give last asking prices', async () => {
+  const { fetchAll, findSaved } = require('./sold-comps');
+  const { regionOf } = require('./regions');
+  const { PROVIDERS } = require('./providers');
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  const calls = [];
+  const items = [300, 350, 400, 380, 0].map((price, i) => ({ itemId: String(900 + i), title: `Strider ${i}`, price, currency: 'BRL', status: 'sold', listedAt: '2026-12-01T00:00:00Z', sellerName: 'Pat Q.' }));
+  const io = { fetchFn: async (url) => { calls.push(new URL(url)); return new Response(JSON.stringify({ items }), { headers: { 'x-usage-remaining': '70' } }); } };
+  const log = [];
+  const go = (country, more) => fetchAll(['Strider'], { out, region: regionOf({ country }), provider: PROVIDERS.compsniper, key: 'k', log: (l) => log.push(l), ...io, ...more });
+  try {
+    assert.deepStrictEqual(await go('BR'), ['Strider']);
+    assert.match(log.join(), /no site for Brazil[\s\S]*--near/);
+    assert.strictEqual(calls.length, 0, 'no request is used, and no place is sent');
+    assert.deepStrictEqual(await go('BR', { near: '-23.55,-46.63' }), []);
+    const sent = Object.fromEntries(calls[0].searchParams);
+    assert.deepStrictEqual(sent, { keyword: 'Strider', latitude: '-23.55', longitude: '-46.63', radiusKm: '100', status: 'sold', condition: 'used_like_new,used_good,used_fair' });
+    const file = path.join(out, 'strider.br.json');
+    const text = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(text, /Pat Q|-46\.63/, 'no seller and no place is saved');
+    assert.strictEqual(findSaved('Strider', [out], 'BR').old, false);
+    assert.match(run(['--show', file]).stdout, /LAST ASKING PRICE[\s\S]*id \| listed[\s\S]*R\$ ?300 \| Strider 0 \| https:\/\/www\.facebook\.com\/marketplace\/item\/900\//);
+    const priced = spawnSync(process.execPath, [path.join(__dirname, 'price.js'), '--comps', file], { encoding: 'utf8' }).stdout;
+    assert.match(priced, /Last asking prices[\s\S]*List price: +R\$ ?365[\s\S]*Confidence: LOW/);
+    assert.doesNotMatch(priced, /Shipping:|TOO HIGH/);
+    await go('US', { near: '33.45,-112.07' });
+    assert.strictEqual(calls[1].pathname, '/v1/scrape', 'a covered country uses eBay');
+    assert.strictEqual(calls[1].searchParams.get('latitude'), null, 'and the place is not sent');
+  } finally { fs.rmSync(out, { recursive: true }); }
+});
+
 test('the script never requests a page itself', () => {
   assert.doesNotMatch(fs.readFileSync(SCRIPT, 'utf8'), /fetch\(|require\('(?:node:)?https?'\)|curl|wget/);
 });

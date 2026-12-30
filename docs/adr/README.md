@@ -38,3 +38,4 @@ Format is lightweight — Status / Context / Decision / Consequences.
 | [0017](0017-answer-buyers.md) | Calculate a seller's counteroffer with a formula, and keep the lowest price private | Accepted |
 | [0018](0018-countries-and-currencies.md) | Detect the country, and never convert a price | Accepted |
 | [0019](0019-listings-in-other-languages.md) | Map translated labels to the English ones | Accepted |
+| [0020](0020-prices-and-recalls-in-other-countries.md) | Use last asking prices where eBay sales are not covered | Accepted |

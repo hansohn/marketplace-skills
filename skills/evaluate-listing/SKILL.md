@@ -42,7 +42,7 @@ Find the exact make, model and size **before** you search prices. Look at the ph
 
 ### 2. Get the evidence
 
-Save sold prices first. It reuses a fresh file. If it lists a file with a similar name, take that one if it is the same model and size, else add `--refresh`. If it fails, use its old file if there is one, else "none", and give the reason in the report. When it says that no API key is set, pass on its setup steps. Don't price from the file yourself: comps-researcher reads it, and returns the links.
+Save sold prices first. It reuses a fresh file. If it lists a file with a similar name, take that one if it is the same model and size, else add `--refresh`. If it says to add `--near`, use the center of the search area, or of the listing's town. These are last asking prices: say so. If it fails, use its old file if there is one, else "none", and give the reason in the report. When it says that no API key is set, pass on its setup steps. Don't price from the file yourself: comps-researcher reads it, and returns the links.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--country GB]
@@ -59,7 +59,7 @@ Meanwhile check recalls:
 node ${CLAUDE_PLUGIN_ROOT}/scripts/recalls.js "<brand>" "<product words>"
 ```
 
-The database is American. Outside the US, still check it, and say that recalls of the user's own country were not checked. A match needs the same model, serial number and dates. Look at the results under another name too. For child car seats, send the user to nhtsa.gov/recalls. If the check failed, say that recalls were not checked.
+The database is American. Outside the US, still check it, and follow `${CLAUDE_PLUGIN_ROOT}/references/recalls.md` for the user's own country. A match needs the same model, serial number and dates. Look at the results under another name too. For child car seats in the US, send the user to nhtsa.gov/recalls. If the check failed, say that recalls were not checked.
 
 If you can't start agents, run the `comps` skill with purpose `buy`, and follow `${CLAUDE_PLUGIN_ROOT}/references/condition-inspection.md` yourself. Do the same for images that are only in the chat.
 

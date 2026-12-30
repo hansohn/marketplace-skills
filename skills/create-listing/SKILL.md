@@ -40,6 +40,8 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js <items.csv or "make model"> --o
 
 If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`.
 
+If it says to add `--near`, use the center of the search area "${user_config.search_area}". Without one, ask once if you may send a town to the price service, and use web search on a no. Never send the pickup location without a yes.
+
 If it fails for an item, use its old file if it has one, else web search. Give the reason in the report. When it says that no API key is set, pass on its setup steps.
 
 Done when every item has a comps file, or is marked for web search.

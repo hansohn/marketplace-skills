@@ -22,6 +22,7 @@ templates/listing.md         → output file skeleton with {PLACEHOLDER} slots
 references/placeholders.md    → how to write the listing copy fields (create-listing step 4)
 references/handling-ambiguity.md → how to ask when input is missing or conflicts
 references/translation.md      → how to write a listing in another language
+references/recalls.md         → where to check recalls outside the US
 references/condition-inspection.md → how condition-inspector checks an item for sale
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
@@ -98,6 +99,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
   copy or commit one. See ADR 0013.
 - **Prices are never converted or mixed between currencies.** Write and read amounts with `regions.js`, never with a literal `$`. See ADR 0018.
 - **The scripts find values by English labels.** A translated listing maps its labels in the hidden data line. Read a listing file with `inEnglish` from `language.js`. See ADR 0019.
+- **Prices of Facebook listings marked as sold are last asking prices.** Never call them sale prices. See ADR 0020.
 - **Location resolves to a real user-supplied value**, never a placeholder city. The search area
   is a separate setting, because it is sent to CompSniper.
 - **Surface ambiguity with options, never guess.** On missing, conflicting, or

@@ -69,7 +69,7 @@ If the items are one model, save its sold prices, then follow the `comps` skill 
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
 ```
 
-If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`. If it fails, or the country has no eBay site, give `comps` the old file if there is one, else "none", and tell the user the reason.
+If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`. If it says to add `--near`, use the point from step 1: these are last asking prices, so say so. If it fails, give `comps` the old file if there is one, else "none", and tell the user the reason.
 
 If they are several models, do this for the one or two that lead the list. Without used sales, leave out `--prices` in step 4: the script then ranks by price. Say that no fair value is known.
 

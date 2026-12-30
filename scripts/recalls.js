@@ -62,8 +62,8 @@ function format({ likely, others, elsewhere = [] }, brand, product) {
   const detail = (r) => [line(r), `  Covers: ${String(r.Description).replace(/\s+/g, ' ').slice(0, 500)}`,
     `  Remedy: ${(r.Remedies || []).map((x) => x.Name).join(' ').replace(/\s+/g, ' ').slice(0, 300) || 'not stated'}`].join('\n');
   const out = [];
-  if (likely.length) out.push(`${likely.length} recall(s) for ${brand} mention "${product}". Compare the model, serial number and dates:`, ...likely.slice(0, MAX_SHOWN).map(detail));
-  else out.push(`None found for ${brand} "${product}". This is not proof that the item is safe.`);
+  if (likely.length) out.push(`${likely.length} US recall(s) for ${brand} mention "${product}". Compare the model, serial number and dates:`, ...likely.slice(0, MAX_SHOWN).map(detail));
+  else out.push(`None found in the US data for ${brand} "${product}". This is not proof that the item is safe.`);
   if (likely.length > MAX_SHOWN) out.push(`${likely.length - MAX_SHOWN} more not shown. Use more exact product words.`);
   if (others.length) out.push(`Other ${brand} recalls (${others.length}):`, ...others.slice(0, MAX_SHOWN).map(line));
   if (elsewhere.length) out.push(`Same product words under another name (${elsewhere.length}). The brand can be spelled differently:`, ...elsewhere.slice(0, 5).map(line));

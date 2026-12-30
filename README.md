@@ -103,7 +103,8 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 > [!NOTE]
 > Prices are estimates from eBay sales. Check them against the sales table in the listing file.
 > Retail prices come from web search, which works only in the US.
-> A recall search that finds nothing does not prove that an item is safe.
+> A recall search that finds nothing does not prove that an item is safe. Outside the US, recalls come from a web
+> search, and you get a link to the official site to check.
 >
 > CompSniper is a third-party service. Facebook's terms restrict automated data collection.
 > See [ADR 0015](docs/adr/0015-offer-math-and-listing-evaluation.md). Pasted text and screenshots avoid it.
@@ -114,7 +115,7 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 |---|---|
 | US, UK, Australia, Germany, France, Italy | eBay sales in that country |
 | Canada, Spain | eBay sales on that country's site, which can include sellers abroad |
-| All others | Web search, with low confidence |
+| All others | Last asking prices of Facebook listings marked as sold, or a web search. Both have low confidence |
 
 Facebook search works in any country that has Marketplace. eBay drafts outside the US need the
 draft template from your own Seller Hub, and are not tested.

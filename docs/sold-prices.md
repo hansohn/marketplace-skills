@@ -30,14 +30,16 @@ node /path/to/marketplace-skills/scripts/sold-comps.js inventory.csv       # eve
 The prices come from the eBay site of your country, in its currency. The first output line names the
 country. Add `--country GB`, with any two-letter code, if it is wrong.
 
-- CompSniper covers eBay in the US, UK, Canada, Australia, Germany, France, Italy and Spain. Elsewhere,
-  the skills search the web, with low confidence.
+- CompSniper covers eBay in the US, UK, Canada, Australia, Germany, France, Italy and Spain.
+- Elsewhere, add `--near` with the latitude and longitude of a town, and `--radius` if 100 km is not right.
+  The script then saves Facebook listings near there that are marked as sold. Their price is the last asking price, so the
+  confidence is low. The point is sent to CompSniper, and is not saved. Without it, the skills search the web.
 - For Canada and Spain, the results can include sellers abroad. Look for high shipping prices.
 - Each country has its own files, such as `strider-12-sport.gb.json`. Files without a country code are from the US.
 
 ## Copy the eBay page yourself
 
-This works for ebay.com only.
+Pages of ebay.com are saved as a table. Pages of other eBay sites are saved as text, and Claude reads them.
 
 Add `--copy` to the same command to work without a key. The script opens the search in your browser. Sign in,
 copy the page and press Enter.

@@ -68,6 +68,12 @@ test('finds platform problems', () => {
   expect('Phoenix, AZ 85016', 'nearby', /no pickup location/);
 });
 
+test('a listed price under the drop price is a problem, because the drop price is the next step down', () => {
+  const at = (price) => checkListing(good.replaceAll('**Price:** $65', `**Price:** $${price}`), ['a.HEIC']);
+  assert.match(at(50).join(), /drop price \$55 is above the listed price \$50/);
+  assert.deepStrictEqual(at(55), []);
+});
+
 test('finds differences between platforms', () => {
   expect('$129.99. Local', '$99.99. Local', /retail price differs/);
   expect('> - Helmet\n', '> - Pump\n', /included items differs/);

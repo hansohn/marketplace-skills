@@ -52,7 +52,10 @@ function checkListing(md, photoFiles) {
   }
 
   const amount = (label) => Number(md.match(new RegExp(`\\| ${label} \\| \\*\\*\\$([\\d,.]+)`))?.[1].replace(/,/g, ''));
-  add(amount('No bites in 7–10 days') > amount('List price'), 'drop price is higher than the list price');
+  const drop = amount('No bites in 7–10 days');
+  const listed = Number((fb || ebay)?.match(PRICE)?.[1].replace(/,/g, ''));
+  add(drop > amount('List price'), 'drop price is higher than the list price');
+  add(drop > listed, `drop price $${drop} is above the listed price $${listed}; ask the seller for a lower drop price`);
 
   if (photoFiles) {
     for (const [, file] of (section(md, 'Recommended Photos') || '').matchAll(/^\| \d+ \| `?([^|`]+?)`? \|/gm)) {

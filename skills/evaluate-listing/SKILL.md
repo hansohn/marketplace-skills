@@ -64,7 +64,7 @@ If you can't start agents, run the `comps` skill with purpose `buy`, and follow 
 
 ### 3. Look up known faults
 
-Always search the web once: `<make model> common problems`. Keep two faults at most that a question or a test can show, each named for this model by a repair guide, the maker or several owners. Open each page with WebFetch before you link it, also when you found no faults. Leave out a fault whose page doesn't open or doesn't name it. If no page opened, say so, not "none found". Say "not checked" only if you couldn't search or open pages.
+Always search the web once: `<make model> common problems`. Then always open the best result with WebFetch, also when the search shows no faults: a search snippet is not a source. If it doesn't open, try the next one, three at most. Keep two faults at most that a question or a test can show, each named for this model by a repair guide, the maker or several owners. Leave out a fault whose page doesn't open or doesn't name it. Write "none found" only with a link to a page that you opened. Write "sources could not be opened" only if WebFetch failed on each page you tried, and "not checked" if you didn't try.
 
 A known fault is about the model, not this item. It changes no grade, repair cost or verdict until a photo, the seller or a test confirms it.
 
@@ -121,7 +121,7 @@ Use the format below. When the seller answers, run step 4 again and draft the re
 
 **Condition:** {what the photos show, and what they don't}
 **Recalls:** {match with link, possible match, none found, or not checked}
-**Known faults of this model:** {up to 2: what fails, how to test it, [{source}]({link})}. {Or: none found, sources could not be opened, or not checked}
+**Known faults of this model:** {up to 2: what fails, how to test it, [{source}]({link})}. {Or: none found in [{source}]({link}), sources could not be opened, or not checked}
 **Seller and payment:** {ratings if shown, warning signs}
 
 **Message to send**
@@ -139,6 +139,6 @@ Show the 3 to 5 comps most like the item, with the links from the comps report, 
 - Each comp shown has its link or "no link", and says sold or asking.
 - Each condition statement says if it comes from a photo or the seller's text.
 - With no photo of the item, the verdict is Ask first or Skip. An Ask first message names no price.
-- Each known fault has a link that you opened, and isn't called a fault of this item without evidence.
+- Each known fault, and "none found", has a link that you opened with WebFetch. None is called a fault of this item without evidence.
 - The message claims nothing false, such as another offer or a pickup day. No recall search is called proof of safety.
 - You opened no eBay or Facebook page, and sent, offered and paid nothing.

@@ -72,6 +72,10 @@ test('a listed price under the drop price is a problem, because the drop price i
   const at = (price) => checkListing(good.replaceAll('**Price:** $65', `**Price:** $${price}`), ['a.HEIC']);
   assert.match(at(50).join(), /drop price \$55 is above the listed price \$50/);
   assert.deepStrictEqual(at(55), []);
+  const ebayOnly = good.replace(/## Facebook[\s\S]*?---\n/, '').replace('**Price:** $65', '**Price:** $50');
+  assert.match(checkListing(ebayOnly, ['a.HEIC']).join(), /above the listed price \$50/);
+  const typo = checkListing(good.replace('**$55**', '**$75**'), ['a.HEIC']);
+  assert.deepStrictEqual(typo, ['drop price is higher than the list price'], 'a wrong table is not a question for the seller');
 });
 
 test('finds differences between platforms', () => {

@@ -133,7 +133,7 @@ with `/config`. Each one is optional.
 | Platforms | Which copy to write: `fb`, `ebay` or `fb,ebay` | Facebook only |
 | Home facts | A sentence such as "Smoke-free, pet-free home." | Nothing is added |
 | Pickup terms | A Facebook sentence such as "Cash or Venmo. No holds." | Nothing is added |
-| Search area for buying | A town such as "Phoenix, AZ" or "Leeds, UK", for Facebook searches. Its coordinates are sent to CompSniper | You are asked |
+| Search area | A town such as "Phoenix, AZ" or "Leeds, UK", for Facebook searches, and for prices in countries without covered eBay sales. Its coordinates are sent to CompSniper | You are asked |
 | Search radius | How far to look on Facebook, for example `25mi` or `40km` | 25 miles, or 40 km where distances are in km |
 
 `--location`, `--platforms`, `--country` and `--lang` replace the settings for one run. The CSV `Platforms`

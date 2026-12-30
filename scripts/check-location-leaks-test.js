@@ -46,7 +46,7 @@ test('ignores ordinary comma text without a state+zip', () => {
 
 test('flags UK and Canadian postcodes, but no computers or sizes', () => {
   assert.deepEqual(findLocationLeaks('Abholung Leeds LS1 4DY, London, UK SW1A 1AA, Toronto, ON M5V 3L9').map((h) => h.match), ['LS1 4DY', 'SW1A 1AA', 'M5V 3L9']);
-  assert.deepEqual(findLocationLeaks('MacBook M2 8GB, S21 5GB, A4 2 x 12, B2 3-in-1, 80331 München, USB3 4TB'), []);
+  assert.deepEqual(findLocationLeaks('MacBook M2 8GB, S21 5GB, A4 2 x 12, B2 3-in-1, T8 4FT, M18 5AH, X5 4WD, A1 2XL, GT3 2ND, 80331 München, USB3 4TB'), []);
 });
 
 test('respects a custom allow set', () => {

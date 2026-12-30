@@ -107,10 +107,17 @@ const isBlocked = (text) => /pardon our interruption|checking your browser/i.tes
 const isProductResearch = (text) =>
   /avg\.? sold price/i.test(text) && /(total sold|sell-through|date last sold)/i.test(text);
 
+/** Whether the text has at least two prices, as every results page does. An error page has none. */
+function hasPrices(text, { currency, locale }) {
+  const sign = (currencyDisplay) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay }).formatToParts(1).find((p) => p.type === 'currency').value;
+  const signs = ['symbol', 'narrowSymbol', 'code'].map((d) => sign(d).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return (text.match(new RegExp(`(?:${signs})\\s?\\d|\\d\\s?(?:${signs})`, 'g')) || []).length >= 2;
+}
+
 /** Classify page text and build what gets saved. */
-function readPage(text, { country = 'US' } = {}) {
+function readPage(text, region = savedRegion()) {
   if (isBlocked(text)) return { kind: 'blocked' };
-  if (country !== 'US') return { kind: /\d/.test(text) ? 'research' : 'empty' };
+  if (region.country !== 'US') return { kind: hasPrices(text, region) ? 'research' : 'empty' };
   if (isProductResearch(text)) return { kind: 'research' };
   const comps = parseSoldPage(text);
   return comps.length ? { kind: 'sold', comps } : { kind: 'empty' };
@@ -165,7 +172,7 @@ function save(query, text, page, outDir, { country, currency } = savedRegion()) 
   const base = path.join(outDir, slugify(query) + fileSuffix(country));
   if (page.kind === 'research') {
     fs.writeFileSync(`${base}.txt`, text);
-    return `Saved the page text to ${base}.txt`;
+    return `Saved the ${country === 'US' ? 'Product Research page' : 'page text'} to ${base}.txt`;
   }
   const data = { format: FORMAT, query, source: page.source || 'eBay sold listings', country, currency, ...(page.asking && { asking: true }), capturedAt: new Date().toISOString(), comps: page.comps };
   fs.writeFileSync(`${base}.json`, JSON.stringify(data, null, 2) + '\n');
@@ -221,10 +228,11 @@ function toComps(sales, currency = 'USD') {
 }
 
 /** " (3 sales found: 2 not in EUR, 1 not used)" */
-function whyNone(comps) {
+function whyNone(comps, asking) {
+  const what = asking ? 'listings' : 'sales';
   const why = {};
   for (const c of comps) { const k = c.priceUnknown || 'not used'; why[k] = (why[k] || 0) + 1; }
-  return comps.length ? ` (${comps.length} sales found: ${Object.entries(why).map(([k, n]) => `${n} ${k}`).join(', ')})` : ' (no sales at all)';
+  return comps.length ? ` (${comps.length} ${what} found: ${Object.entries(why).map(([k, n]) => `${n} ${k}`).join(', ')})` : ` (no ${what} at all)`;
 }
 
 /** "100km" or "60mi" → the radius option of the provider. */
@@ -245,7 +253,8 @@ async function fetchPrices(provider, query, key, { region, near, radius, ...io }
   }
   const { listings, remaining } = await provider.searchListings({ site: 'facebook', query, near, ...radiusOption(radius), sold: true }, key, io);
   return {
-    sales: listings.map(({ title, price, currency, priceUnknown, listedAt, url }) => ({ date: listedAt, title, condition: 'Used', price, currency, ...(priceUnknown && { priceUnknown }), url })),
+    // The service says which are sold. Never take an open listing for a sold one.
+    sales: listings.filter((l) => l.status === 'sold').map(({ title, price, currency, priceUnknown, listedAt, url }) => ({ date: listedAt, title, condition: 'Used', price, currency, ...(priceUnknown && { priceUnknown }), url })),
     remaining, asking: true, source: 'Facebook listings marked as sold, last asking price',
   };
 }
@@ -261,7 +270,7 @@ async function fetchAll(queries, { out, dirs = [out], refresh, near, radius, reg
     try {
       const { sales, remaining, asking, source } = await fetchPrices(provider, query, key, { region, near, radius, fetchFn, wait });
       const comps = toComps(sales, region.currency);
-      if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used ${asking ? 'listings marked as sold' : 'sales'} with a known price found${whyNone(comps)}. Try a shorter name.`); continue; }
+      if (!hasUsedPrice(comps)) { failed.push(query); log(`${query}: no used ${asking ? 'listings marked as sold' : 'sales'} with a known price found${whyNone(comps, asking)}. Try a shorter name.`); continue; }
       const left = remaining === null || remaining === undefined ? '' : ` (${remaining} searches left this month)`;
       log(`${query}: ${save(query, '', { kind: 'sold', comps, asking, source: `${source}, by ${provider.name}` }, out, region)}${left}`);
     } catch (err) {
@@ -348,7 +357,7 @@ async function main() {
     try {
       if (!allSaved) ({ provider, key } = connect('no prices were fetched'));
     } catch (err) {
-      throw new Error(`${err.message}\nOr add --copy to copy the eBay page yourself.`);
+      throw new Error(`${err.message}${region.ebay ? '\nOr add --copy to copy the eBay page yourself.' : ''}`);
     }
     const failed = await fetchAll(queries, { ...opts, region, provider, key, dirs });
     if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);

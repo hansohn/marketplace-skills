@@ -86,13 +86,25 @@ test('CLI never opens a browser unless asked with --copy in a terminal', () => {
 test('pages outside the US are saved as text, for that country', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
   try {
-    assert.strictEqual(run(['Strider', '--file', '-', '--out', out, '--country', 'AT'], 'Verkauft 3. Dez 2026\nStrider\nEUR 60,00').status, 0);
+    assert.strictEqual(run(['Strider', '--file', '-', '--out', out, '--country', 'AT'], 'Verkauft 3. Dez 2026\nStrider\nEUR 60,00\n+EUR 5,90 Versand').status, 0);
     assert.ok(fs.existsSync(path.join(out, 'strider.at.txt')));
-    assert.match(run(['Strider', '--file', '-', '--out', out, '--country', 'DE'], 'leer').stderr, /No sold listings/);
+    assert.match(run(['Strider', '--file', '-', '--out', out, '--country', 'DE'], 'Fehler 404 - Seite nicht gefunden').stderr, /No sold listings/);
     assert.match(run(['Strider', '--copy', '--country', 'BR'], '').stderr, /no site for Brazil/);
     assert.match(soldUrl('a', 'ebay.at'), /^https:\/\/www\.ebay\.at\/sch/);
     assert.match(run(['Strider', '--radius', '50']).stderr, /not a distance/);
   } finally { fs.rmSync(out, { recursive: true }); }
+});
+
+test('asking prices are never described as sales', async () => {
+  const { fetchAll } = require('./sold-comps');
+  const { regionOf } = require('./regions');
+  const { PROVIDERS } = require('./providers');
+  const log = [];
+  const item = { itemId: '1', title: 'A', price: 9, currency: 'USD', status: 'sold' };
+  await fetchAll(['A'], { out: '/nonexistent', near: '1,1', region: regionOf({ country: 'BR' }), provider: PROVIDERS.compsniper, key: 'k', log: (l) => log.push(l), fetchFn: async () => new Response(JSON.stringify({ items: [item] })) });
+  assert.match(log[0], /1 listings found: 1 not in BRL/);
+  assert.doesNotMatch(log[0], /sales/);
+  assert.doesNotMatch(run(['A', '--country', 'BR']).stderr, /--copy/, 'there is no page to copy');
 });
 
 test('without a covered eBay site, Facebook listings marked as sold give last asking prices', async () => {
@@ -101,7 +113,7 @@ test('without a covered eBay site, Facebook listings marked as sold give last as
   const { PROVIDERS } = require('./providers');
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
   const calls = [];
-  const items = [300, 350, 400, 380, 0].map((price, i) => ({ itemId: String(900 + i), title: `Strider ${i}`, price, currency: 'BRL', status: 'sold', listedAt: '2026-12-01T00:00:00Z', sellerName: 'Pat Q.' }));
+  const items = [300, 350, 400, 380, 0, 999].map((price, i) => ({ itemId: String(900 + i), title: `Strider ${i}`, price, currency: 'BRL', status: price === 999 ? 'available' : 'sold', listedAt: '2026-12-01T00:00:00Z', sellerName: 'Pat Q.' }));
   const io = { fetchFn: async (url) => { calls.push(new URL(url)); return new Response(JSON.stringify({ items }), { headers: { 'x-usage-remaining': '70' } }); } };
   const log = [];
   const go = (country, more) => fetchAll(['Strider'], { out, region: regionOf({ country }), provider: PROVIDERS.compsniper, key: 'k', log: (l) => log.push(l), ...io, ...more });
@@ -114,6 +126,7 @@ test('without a covered eBay site, Facebook listings marked as sold give last as
     assert.deepStrictEqual(sent, { keyword: 'Strider', latitude: '-23.55', longitude: '-46.63', radiusKm: '100', status: 'sold', condition: 'used_like_new,used_good,used_fair' });
     const file = path.join(out, 'strider.br.json');
     const text = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(text, /999/, 'an open listing is not a sold one');
     assert.doesNotMatch(text, /Pat Q|-46\.63/, 'no seller and no place is saved');
     assert.strictEqual(findSaved('Strider', [out], 'BR').old, false);
     assert.match(run(['--show', file]).stdout, /LAST ASKING PRICE[\s\S]*id \| listed[\s\S]*R\$ ?300 \| Strider 0 \| https:\/\/www\.facebook\.com\/marketplace\/item\/900\//);

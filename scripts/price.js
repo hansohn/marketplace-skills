@@ -273,9 +273,9 @@ function main() {
     if (asking) opts.asking = opts.web = true;
     const { kept, skipped } = selectComps(comps, opts.exclude);
     sales = kept;
-    const why = Object.entries(skipped).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(', ');
+    const why = Object.entries(skipped).filter(([, n]) => n).map(([k, n]) => `${n} ${asking ? k.replace('sale price hidden', 'price not usable') : k}`).join(', ');
     console.log(`Using ${kept.length} of ${comps.length} rows${why ? ` (left out: ${why})` : ''}`);
-    if (kept.length === 0) throw new Error('no used comps with a known sale price are left');
+    if (kept.length === 0) throw new Error(`no used ${asking ? 'listings with a usable price' : 'comps with a known sale price'} are left`);
   } else if (opts.prices.length === 0) {
     // accept prices piped on stdin, with whitespace or a comma and a space between them
     opts.prices = readStdin().split(/,?\s+/).filter(Boolean);

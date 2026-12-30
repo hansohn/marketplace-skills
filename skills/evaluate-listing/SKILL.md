@@ -42,7 +42,7 @@ Find the exact make, model and size **before** you search prices. Look at the ph
 
 ### 2. Get the evidence
 
-Save sold prices first. It reuses a fresh file. If it lists a file with a similar name, take that one if it is the same model and size, else add `--refresh`. If it says to add `--near`, use the center of the search area, or of the listing's town. These are last asking prices: say so. If it fails, use its old file if there is one, else "none", and give the reason in the report. When it says that no API key is set, pass on its setup steps. Don't price from the file yourself: comps-researcher reads it, and returns the links.
+Save sold prices first. It reuses a fresh file. If it lists a file with a similar name, take that one if it is the same model and size, else add `--refresh`. If it says to add `--near`, use the center of the search area. Without one, ask once if you may send the listing's town to the price service. These are last asking prices: say so. If it fails, use its old file if there is one, else "none", and give the reason in the report. When it says that no API key is set, pass on its setup steps. Don't price from the file yourself: comps-researcher reads it, and returns the links.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--country GB]

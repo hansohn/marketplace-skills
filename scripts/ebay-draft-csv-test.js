@@ -41,6 +41,9 @@ test('the built-in template is for the US only, and a template of another site g
   try {
     fs.writeFileSync(file, `<!-- marketplace {"country":"EC","currency":"USD"} -->\n${md}`);
     assert.match(go().stderr, /is for EC, but the built-in template is for the US/);
+    fs.writeFileSync(file, `<!-- marketplace {"currency":"USD"} -->\n${md}`);
+    assert.strictEqual(spawnSync(process.execPath, [path.join(__dirname, 'ebay-draft-csv.js'), `${file}=177`, '--out', path.join(dir, 'utc.csv')], { env: { ...process.env, TZ: 'UTC' } }).status, 0, 'only the currency is known');
+    fs.writeFileSync(file, `<!-- marketplace {"country":"EC","currency":"USD"} -->\n${md}`);
     fs.writeFileSync(template, 'Action(SiteID=US|Country=US|Currency=USD),Title,Price,Category ID,Condition ID,Description,Quantity,Format\n');
     assert.match(go('--template', template).stdout, /NOTE: L\.md is for EC, but the template is for US[\s\S]*Wrote 1/);
     assert.throws(() => templateColumns('Action(SiteID=Germany),Titel,Preis\n'), /only the English column names/);

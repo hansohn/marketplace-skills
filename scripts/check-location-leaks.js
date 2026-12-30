@@ -12,7 +12,8 @@
  *
  * Scope & precision:
  *   - In the US, only the "City, ST ZIP" shape is matched — the format the plugin emits.
- *     UK and Canadian postcodes have a shape of their own, so they match without a town. Other
+ *     UK and Canadian postcodes have a shape of their own, so they match without a town,
+ *     in capitals and with the space. Other
  *     countries use plain numbers, which can't be told from other numbers.
  *     That keeps false positives near zero: bare numbers (a 5-digit
  *     item number, a 2020 model year, a $129.99 price) never match, so the gate stays trusted.
@@ -55,8 +56,8 @@ const EXCLUDE = /^scripts[\/\\]check-location-leaks/;
 function findLocationLeaks(text, allowed = ALLOWED) {
   // City words start uppercase; ", ST " is a 2-letter state; then a 5-digit zip.
   const us = "[A-Z][A-Za-z.'’-]*(?: [A-Z][A-Za-z.'’-]*)*, [A-Z]{2} \\d{5}(?:-\\d{4})?";
-  // "M2 8GB" is a computer, not a postcode.
-  const uk = '[A-Z]{1,2}\\d[A-Z\\d]? \\d(?!GB|TB)[ABD-HJLNP-UW-Z]{2}';
+  // "M2 8GB" and "T8 4FT" are products. The few real postcodes that end like this are missed.
+  const uk = '[A-Z]{1,2}\\d[A-Z\\d]? \\d(?!GB|TB|FT|AH|WD|HP|LB|XL|ND)[ABD-HJLNP-UW-Z]{2}';
   const ca = '[ABCEGHJ-NPRSTVXY]\\d[ABCEGHJ-NPRSTV-Z] \\d[ABCEGHJ-NPRSTV-Z]\\d';
   const re = new RegExp(`\\b(?:${us}|${uk}|${ca})\\b`, 'g');
   const hits = [];

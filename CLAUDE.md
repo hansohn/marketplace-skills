@@ -127,7 +127,7 @@ node scripts/answer-offer.js --price 70 --floor 55 --offer 40 # a seller's answe
 ```
 
 `make lint` runs `validate-skills.js` (structure), `check-location-leaks.js` (fails on
-any real "City, ST ZIP") and `run-trigger-evals.js --min-rank1 80` (routing tripwire).
+any real "City, ST ZIP" or UK or Canadian postcode) and `run-trigger-evals.js --min-rank1 80` (routing tripwire).
 CI runs the same two targets.
 
 `run-trigger-evals.js` scores each labeled query in `evals/cases/<skill>.json`
@@ -157,5 +157,5 @@ To approve the tools that the skills use while you work on the plugin, copy
   is personal and untracked; ship changes via `settings.example.json`. The only location
   string allowed in committed files is the placeholder `Phoenix, AZ 85016`;
   `check-location-leaks.js` scans the whole publishable tree (tracked + untracked-not-ignored)
-  and fails on any other `City, ST ZIP`. Run it before publishing.
+  and fails on any other `City, ST ZIP`, and on UK and Canadian postcodes. Run it before publishing.
 - Never let a skill's copy claim a platform that has no `platforms/<name>.md`.

@@ -150,7 +150,7 @@ function main() {
     const listing = readListing(fs.readFileSync(file, 'utf8'), path.basename(file));
     if (listing.currency !== currency) throw new Error(`${path.basename(file)} has its price in ${listing.currency}, but the ${opts.template ? 'template' : 'built-in template'} is for ${currency ?? 'an unknown currency'}. Download the draft template from your own Seller Hub and add --template <file>`);
     // A few other countries use US dollars too.
-    if (!opts.template && listing.country !== 'US') throw new Error(`${path.basename(file)} is for ${listing.country}, but the built-in template is for the US. Download the draft template from your own Seller Hub and add --template <file>`);
+    if (!opts.template && listing.country && listing.country !== 'US') throw new Error(`${path.basename(file)} is for ${listing.country}, but the built-in template is for the US. Download the draft template from your own Seller Hub and add --template <file>`);
     // The seller's own template can be for another site on purpose.
     if (country && listing.country && country !== listing.country) console.log(`NOTE: ${path.basename(file)} is for ${listing.country}, but the template is for ${country}. Check that this is right.`);
     return draftRow(columns, { categoryId, sku: path.basename(file).replace(/(-Listing)?\.md$/i, ''), listing, photos: opts.photos });

@@ -17,7 +17,7 @@ here: copy those as printed.
 | Placeholder | Value |
 |---|---|
 | `{MAKE}` `{MODEL}` `{MODEL_NUMBER}` `{COLOR}` `{YEAR}` | CSV columns |
-| `{LOCATION}` | `City, ST ZIP` from the location step |
+| `{LOCATION}` | The place from the location step. `City, ST ZIP` in the US, else the town and postcode as written in that country |
 | `{KEY_DIFFERENTIATOR}` | 3–6 words that set this item apart, such as "Ages 18mo–5yr" |
 | `{ONE_SENTENCE_VALUE_HOOK}` | What it is and why someone wants it |
 | `{HONEST_CONDITION_SUMMARY}` | The condition grade plus the wear that notes and photos show |

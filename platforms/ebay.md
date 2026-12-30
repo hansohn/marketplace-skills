@@ -17,7 +17,7 @@
 
 **Title (≤80 chars):** {MAKE} {MODEL} {MODEL_NUMBER} {COLOR} {YEAR} {KEY_FEATURE_OR_SPEC}
 
-**Price:** ${FINAL_PRICE}
+**Price:** {FINAL_PRICE}
 
 **Category:** {EBAY_CATEGORY_PATH}
 

@@ -1,4 +1,5 @@
 'use strict';
+process.env.TZ = 'America/Phoenix'; // a user in the US
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -108,8 +109,24 @@ test('a lowest price above the listed price tells the seller what to do', () => 
   assert.throws(() => check({ price: 55, floor: 64, offer: 40 }), /\$64 is above the listed price \$55\. Ask the seller/);
 });
 
+const args = (argv) => { const { region, ...opts } = parseArgs(argv); return opts; };
 test('bad input is refused', () => {
   for (const bad of [['--offer', 'x'], ['--offer'], ['--offer', '0'], ['--nope', '1'], ['--listing'], ['--listing', '--offer']]) assert.throws(() => parseArgs(bad), undefined, bad.join(' '));
   for (const bad of [{ floor: 5, offer: 5 }, { price: 5, floor: 6, offer: 5 }, { price: 9, floor: 5, offer: 5, countered: 10 }, { price: 9, floor: 5 }]) assert.throws(() => check(bad));
-  assert.deepStrictEqual(parseArgs(['--price', '$1,200', '--final']), { price: 1200, final: true });
+  assert.deepStrictEqual(args(['--price', '$1,200', '--final']), { price: 1200, final: true });
+});
+
+test('the listing file says which currency its prices have', () => {
+  const run = (...args) => require('node:child_process').spawnSync(process.execPath, [require.resolve('./answer-offer'), ...args], { encoding: 'utf8' });
+  const file = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'answer-')), 'x.md');
+  fs.writeFileSync(file, '# X\n<!-- marketplace {"country":"DE","currency":"EUR"} -->\n| No bites in 7–10 days | **55 €** | x |\n**Price:** 70 €\n');
+  try {
+    assert.match(run('--listing', file, '--offer', '50').stdout, /Germany, EUR[\s\S]*Counteroffer: 65 €[\s\S]*private: 55 € \(the drop price/);
+  } finally { fs.rmSync(path.dirname(file), { recursive: true }); }
+  assert.match(run('--price', '700000', '--floor', '550000', '--offer', '500000', '--country', 'ID').stdout, /Counteroffer: Rp 650000/);
+});
+
+test('text after a price in the listing file is ignored', () => {
+  assert.deepStrictEqual(readPrices('| No bites in 7–10 days | **$64 firm** | x |\n**Price:** $70 OBO\n'), { price: 70, floor: 64 });
+  assert.deepStrictEqual(readPrices('| No bites in 7–10 days | **ask me in 2 weeks** | x |\n**Price:** $70 (or best offer)\n'), { price: 70, floor: undefined });
 });

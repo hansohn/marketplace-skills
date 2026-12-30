@@ -8,6 +8,7 @@
  *
  * Options: --msrp <n>  MSRP found by comps (the CSV MSRP column wins)
  *          --list <n>  list price from comps (the CSV Asking column wins)
+ *          --country <code>, --currency <code>   the currency of all prices. Default: from the time zone
  *
  * Prints labeled fields to copy into the listing as they are.
  */
@@ -18,6 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseCsv } = require('./csv');
 const { findSaved } = require('./sold-comps');
+const { regionOf, savedRegion, needCountry, describe, money, parseAmount, listingData } = require('./regions');
 
 const COLUMNS = ['Make', 'Model', 'Model Number', 'Color', 'Year', 'Condition', 'Notes', 'Specifics',
   'Photos', 'Quantity', 'MSRP', 'Asking', 'Platforms', 'Expiration'];
@@ -43,13 +45,13 @@ function ebayCondition(condition) {
 }
 
 /** "129.99", "$1,299" → a number. Empty → null. Anything else throws. */
-function money(value, label) {
+function price(value, label, region) {
   if (value === undefined || String(value).trim() === '') return null;
-  const n = Number(String(value).replace(/[$,\s]/g, ''));
+  let n;
+  try { n = parseAmount(value, region); } catch (err) { throw new Error(`${label} ${err.message}`); }
   if (!(n > 0)) throw new Error(`${label} "${value}" is not a price`);
   return n;
 }
-const usd = (n) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
 function parseSpecifics(text) {
   return (text || '').split(';').map((p) => p.trim()).filter(Boolean).map((p) => {
@@ -63,13 +65,13 @@ function itemPrefix({ Make = '', Model = '' }) {
   return `${Make} ${Model}`.trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-function fields(item, { msrp, list } = {}) {
+function fields(item, { msrp, list, region = savedRegion() } = {}) {
   const notes = item.Notes || '';
   const quantity = item.Quantity ? Number(item.Quantity) : 1;
   if (!Number.isInteger(quantity) || quantity < 1) throw new Error(`Quantity "${item.Quantity}" is not a whole number`);
-  const retail = money(item.MSRP, 'MSRP') ?? money(msrp, '--msrp');
-  const asking = money(item.Asking, 'Asking');
-  const price = asking ?? money(list, '--list');
+  const retail = price(item.MSRP, 'MSRP', region) ?? price(msrp, '--msrp', region);
+  const asking = price(item.Asking, 'Asking', region);
+  const final = asking ?? price(list, '--list', region);
 
   const table = [
     ...['Year', 'Make', 'Model', 'Model Number', 'Color', 'Condition'].map((k) => [k, item[k]]),
@@ -81,12 +83,13 @@ function fields(item, { msrp, list } = {}) {
   return {
     ITEM_TITLE: `${item.Make || ''} ${item.Model || ''}`.trim(),
     ITEM_PREFIX: itemPrefix(item),
-    FINAL_PRICE: price === null ? '' : usd(price).slice(1),
-    PRICE_SOURCE: price === null ? '' : asking !== null ? 'Asking column (overrides comps)' : 'comps',
+    LISTING_DATA: listingData(region),
+    FINAL_PRICE: final === null ? '' : money(final, region),
+    PRICE_SOURCE: final === null ? '' : asking !== null ? 'Asking column (overrides comps)' : 'comps',
     EXTRAS_IN_NOTES: hasExtras(notes) ? 'yes' : 'no',
     EBAY_CONDITION: ebayCondition(item.Condition || ''),
-    RETAIL_CALLOUT: retail === null ? '' : `Retails new for ${usd(retail)}. `,
-    RETAIL_CALLOUT_BLOCK: retail === null ? '' : `> Retails new for ${usd(retail)}.\n>\n`,
+    RETAIL_CALLOUT: retail === null ? '' : `Retails new for ${money(retail, region)}. `,
+    RETAIL_CALLOUT_BLOCK: retail === null ? '' : `> Retails new for ${money(retail, region)}.\n>\n`,
     AVAILABILITY_NOTE: quantity > 1 ? `> **${quantity} available** — price is per unit.\n>\n` : '',
     ITEM_DETAILS_TABLE: ['| Field | Value |', '|---|---|', ...table.map(([k, v]) => `| ${k} | ${v} |`)].join('\n'),
   };
@@ -96,9 +99,9 @@ function formatFields(f) {
   return Object.entries(f).map(([k, v]) => (v === '' ? `${k}: (empty)` : v.includes('\n') ? `${k}:\n${v.trimEnd()}` : `${k}: ${v}`)).join('\n');
 }
 
-function listRows(items, dir) {
+function listRows(items, dir, country) {
   return items.map((item, i) => {
-    const saved = findSaved(`${item.Make || ''} ${item.Model || ''}`, ['comps', path.join(dir, 'comps')]);
+    const saved = findSaved(`${item.Make || ''} ${item.Model || ''}`, ['comps', path.join(dir, 'comps')], country);
     const photos = item.Photos ? path.resolve(dir, item.Photos) : 'default';
     return `${i + 1} | ${`${item.Make || ''} ${item.Model || ''}`.trim()} | ${item.Platforms || 'default'} | photos: ${photos} | comps: ${saved ? `${saved.file}${saved.old ? ' (old)' : ''}` : 'none'}`;
   }).join('\n');
@@ -116,7 +119,7 @@ function parseArgs(argv) {
       const key = value.slice(0, at).trim();
       if (!COLUMNS.includes(key)) throw new Error(`--set takes one of: ${COLUMNS.join(', ')}`);
       opts.set[key] = value.slice(at + 1).trim();
-    } else if (['--row', '--msrp', '--list'].includes(a)) opts[a.slice(2)] = value;
+    } else if (['--row', '--msrp', '--list', '--country', '--currency'].includes(a)) opts[a.slice(2)] = value;
     else throw new Error(`unknown option ${a}`);
   }
   if (!opts.csv && !Object.keys(opts.set).length) throw new Error('give a CSV file or --set "Make=..." values');
@@ -125,10 +128,12 @@ function parseArgs(argv) {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
+  opts.region = regionOf(opts);
+  console.log(describe(opts.region));
   let item = {};
   if (opts.csv) {
     const items = parseCsv(fs.readFileSync(opts.csv, 'utf8'));
-    if (!opts.row) return console.log(listRows(items, path.dirname(opts.csv)));
+    if (!opts.row) return console.log(listRows(items, path.dirname(opts.csv), needCountry(opts.region).country));
     item = items[Number(opts.row) - 1];
     if (!item) throw new Error(`row ${opts.row} does not exist; the file has ${items.length} item(s)`);
   }

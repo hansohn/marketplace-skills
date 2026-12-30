@@ -96,15 +96,26 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 - **Facebook:** paste the copy yourself. Facebook has no public API for Marketplace listings.
 - **Buying:** vehicles and other items with an ownership title are not covered. Your distance limit applies to Facebook only, so eBay results can be anywhere in the country.
 - **Search cost:** each site uses one CompSniper request, and so does each listing link that you check. Sellers spell names differently ("Snap-on tool box", "Snapon toolbox"), so the plugin can also search Facebook for other spellings. Each one uses one more request.
+- **Other countries:** the plugin detects your country from your locations or time zone, and uses its currency, distance unit and eBay site. Each result names the country. To change it for one run, add `--country=GB`. Prices are never converted. The text is in English for now.
 - **More options:** [sold prices](docs/sold-prices.md) and the [eBay MCP server](docs/ebay-mcp.md).
 
 > [!NOTE]
-> Prices are estimates in USD from eBay.com. Check them against the sales table in the listing file.
+> Prices are estimates from eBay sales. Check them against the sales table in the listing file.
 > Retail prices come from web search, which works only in the US.
 > A recall search that finds nothing does not prove that an item is safe.
 >
 > CompSniper is a third-party service. Facebook's terms restrict automated data collection.
 > See [ADR 0015](docs/adr/0015-offer-math-and-listing-evaluation.md). Pasted text and screenshots avoid it.
+
+### Where sold prices come from
+
+| Country | Sold prices |
+|---|---|
+| US, UK, Canada, Australia, Germany, France, Italy, Spain | eBay sales in that country |
+| All others | Web search, with low confidence |
+
+Facebook search works in any country that has Marketplace. eBay drafts outside the US need the
+draft template from your own Seller Hub, and are not tested.
 
 ## Configuration
 
@@ -113,14 +124,15 @@ with `/config`. Each one is optional.
 
 | Setting | Used for | When empty |
 |---|---|---|
-| Pickup location | `City, ST ZIP` in every listing | You are asked once per run |
+| Pickup location | `City, ST ZIP` in every listing, or a town and postcode outside the US | You are asked once per run |
+| Country | A two-letter code such as `GB`, for the currency, the distance unit and the eBay site | Detected from your locations or time zone |
 | Platforms | Which copy to write: `fb`, `ebay` or `fb,ebay` | Facebook only |
 | Home facts | A sentence such as "Smoke-free, pet-free home." | Nothing is added |
 | Pickup terms | A Facebook sentence such as "Cash or Venmo. No holds." | Nothing is added |
 | Search area for buying | A town such as "Phoenix, AZ" or "Leeds, UK", for Facebook searches. Its coordinates are sent to CompSniper | You are asked |
-| Search radius | How far to look on Facebook, for example `25mi` or `40km` | 25 miles |
+| Search radius | How far to look on Facebook, for example `25mi` or `40km` | 25 miles, or 40 km where distances are in km |
 
-`--location` and `--platforms` replace the settings for one run. The CSV `Platforms`
+`--location`, `--platforms` and `--country` replace the settings for one run. The CSV `Platforms`
 column replaces them for one row.
 
 ## Development

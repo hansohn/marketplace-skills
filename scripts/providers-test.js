@@ -1,11 +1,13 @@
 'use strict';
+process.env.TZ = 'America/Phoenix'; // a user in the US
 const test = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
 const { connect, getProvider, PROVIDERS } = require('./providers');
 const { loadSettings, settingsFile } = require('./settings');
-const { conditionGroup, fetchAll, findSaved, findSimilar, parseArgs, slugify, toComps } = require('./sold-comps');
+const { conditionGroup, fetchAll, findSaved, findSimilar, formatRows, parseArgs, slugify, toComps } = require('./sold-comps');
 const { selectComps } = require('./price');
+const { regionOf } = require('./regions');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -36,7 +38,7 @@ test('converts sales, and uses the accepted price of a best offer only when it i
 test('sends the key only as a header, and refuses redirects', async () => {
   let call;
   await fetchSold('Strider 12"', 'cs_live_x', { fetchFn: async (url, opts) => { call = { url, opts }; return reply(200, { items: [] }); } });
-  assert.match(call.url, /^https:\/\/api\.compsniper\.com\/v1\/scrape\?keyword=Strider\+12%22&itemCondition=used/);
+  assert.match(call.url, /^https:\/\/api\.compsniper\.com\/v1\/scrape\?keyword=Strider\+12%22&ebaySite=ebay\.com&itemCondition=used/);
   assert.ok(!call.url.includes('cs_live_x'));
   assert.strictEqual(call.opts.headers.Authorization, 'Bearer cs_live_x');
   assert.strictEqual(call.opts.redirect, 'error');
@@ -183,6 +185,31 @@ test('settings come from the private file, and an environment variable wins', ()
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
 
+test('each country uses its own eBay site, currency and file', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  const urls = [];
+  const items = [item({ soldCurrency: 'GBP', shippingType: 'paid', shippingPrice: '4.99' }), item({ soldCurrency: 'USD' }), item({ soldCurrency: 'GBP', bestOfferAccepted: true, acceptedOfferPriceStatus: 'found', acceptedOfferPrice: '60.00', acceptedOfferPriceCurrency: 'USD' })];
+  const get = (country, extra) => fetchAll(['Strider'], { out: dir, region: regionOf({ country }), provider, key: 'k', fetchFn: async (url) => { urls.push(new URL(url)); return reply(200, { items }); }, log: () => {}, ...extra });
+  try {
+    await get('GB');
+    assert.strictEqual(urls[0].searchParams.get('ebaySite'), 'ebay.co.uk');
+    assert.deepStrictEqual(fs.readdirSync(dir), ['strider.gb.json']);
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, 'strider.gb.json'), 'utf8'));
+    assert.deepStrictEqual([saved.country, saved.currency, saved.source], ['GB', 'GBP', 'ebay.co.uk sold listings, by CompSniper']);
+    assert.deepStrictEqual(saved.comps.map((c) => c.priceUnknown), [undefined, 'not in GBP', 'best offer accepted']);
+    assert.match(formatRows(saved), /£99\.99 \+ £4\.99 shipping[\s\S]*\$99\.99 free shipping \(not in GBP\)/);
+    assert.ok(findSaved('Strider', [dir], 'GB'));
+    assert.strictEqual(findSaved('Strider', [dir]), null, 'British prices never price an item in the US');
+    assert.strictEqual(findSimilar('Strider Sport 12', [dir], 'US').length, 0);
+    const lines = [];
+    for (const [country, why] of [['AT', /does not cover ebay\.at/], ['BR', /no site for Brazil/]]) {
+      assert.deepStrictEqual(await get(country, { log: (l) => lines.push(l) }), ['Strider']);
+      assert.match(lines.at(-1), why);
+    }
+    assert.strictEqual(urls.length, 1, 'a country that is not covered uses no request');
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
 test('an error from the service never shows the key', async () => {
   await assert.rejects(fetchSold('a', 'cs_live_secret', { fetchFn: async () => reply(400, { code: 'bad_request', error: 'bad cs_live_secret' }) }),
     (e) => /bad_request/.test(e.message) && !e.message.includes('cs_live_secret'));
@@ -199,8 +226,8 @@ test('a Facebook search sends the place and filters, and drops the seller', asyn
   assert.strictEqual(io.calls[0].pathname, '/v1/facebook/listings');
   assert.deepStrictEqual(Object.fromEntries(io.calls[0].searchParams), { keyword: 'strider', location: 'sanfrancisco', radiusMiles: '25', maxPrice: '150' });
   assert.strictEqual(remaining, '90');
-  assert.deepStrictEqual(listings[0], { site: 'facebook', id: '123', url: 'https://www.facebook.com/marketplace/item/123/', title: 'Strider bike', price: 40, previousPrice: 55, status: 'available', listedAt: '2026-12-12T18:32:36.000Z', place: 'Phoenix, AZ', pickup: true, photos: ['https://example.com/1.jpg'] });
-  assert.deepStrictEqual(listings.slice(1, 3).map((l) => l.priceUnknown), ['free, or the seller wants a message', 'not in USD']);
+  assert.deepStrictEqual(listings[0], { site: 'facebook', id: '123', url: 'https://www.facebook.com/marketplace/item/123/', title: 'Strider bike', price: 40, currency: 'USD', previousPrice: 55, status: 'available', listedAt: '2026-12-12T18:32:36.000Z', place: 'Phoenix, AZ', pickup: true, photos: ['https://example.com/1.jpg'] });
+  assert.deepStrictEqual(listings.slice(1, 3).map((l) => [l.priceUnknown, l.currency]), [['free, or the seller wants a message', 'USD'], [undefined, 'CAD']]);
   assert.strictEqual(listings[3].pickup, false);
   assert.ok(!('previousPrice' in listings[3]));
 });
@@ -241,6 +268,9 @@ test('fetchListing reads both sites from a link', async () => {
   ({ listing } = await fetchListing('https://www.ebay.com/itm/some-title/456?hash=x', 'k', io));
   assert.strictEqual(`${io.calls[0].pathname}${io.calls[0].search}`, '/v1/items/details?itemId=456');
   assert.deepStrictEqual([listing.price, listing.status, listing.details, listing.seller], [50, 'available', { Brand: 'Strider' }, undefined]);
+  io = answer({ itemId: '456', title: 'Strider', price: '50.00', currency: 'EUR' });
+  ({ listing } = await fetchListing('https://www.ebay.de/itm/456', 'k', io));
+  assert.deepStrictEqual([listing.currency, listing.url], ['EUR', 'https://www.ebay.de/itm/456']);
 });
 
 test('no seller name, id or link is ever returned', async () => {

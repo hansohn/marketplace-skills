@@ -7,6 +7,9 @@
  *   node answer-offer.js --price 70 --floor 55 --offer 58 --final      the buyer won't go higher
  *   node answer-offer.js --listing Item-Listing.md --offer 40          price and floor from the file
  *
+ * The currency comes from the listing file, else from --country <code> or --currency <code>, else from
+ * the time zone.
+ *
  * --floor is the lowest price that the seller accepts. With --listing it is the drop price, unless
  * --floor is given. offer.js is the same for a buyer.
  */
@@ -14,10 +17,13 @@
 'use strict';
 
 const fs = require('fs');
+const { regionOf, listingRegion, describe, money, parseAmount, leadingAmount, inSteps } = require('./regions');
 
 const TOO_LOW = 0.5; // of the asking price, as in offer.js
 const SMALL_GAP = 0.05; // of the listed price: not worth another message
 const LAST_STEP = 0.1; // of the listed price: end the talk, instead of ever smaller steps
+
+// The formulas are for dollars. For a currency such as yen, inSteps() scales the amounts.
 
 /** Whole dollars, and steps of $5 for larger prices, never rounded down. */
 const tidy = (x) => { const step = x >= 50 ? 5 : 1; return Math.ceil(x / step - 1e-9) * step; };
@@ -48,18 +54,21 @@ function answer({ price, floor, offer, countered, final = false }) {
 
 /** The listed price and the drop price of a generated listing file. */
 function readPrices(md) {
-  const numbers = (re) => [...new Set([...md.matchAll(re)].map((m) => Number(m[1].replace(/,/g, ''))))];
-  const prices = numbers(/^\*\*Price:\*\* \$(\d[\d,]*(?:\.\d+)?)/gm);
-  if (prices.length > 1) throw new Error(`the listing file has different prices: $${prices.join(', $')}. Add --price with the one that the buyer saw`);
-  return { price: prices[0], floor: numbers(/^\| No bites in 7–10 days \| \*\*\$(\d[\d,]*(?:\.\d+)?)/gm)[0] };
+  const region = listingRegion(md);
+  const numbers = (re) => [...new Set([...md.matchAll(re)].map((m) => leadingAmount(m[1], region)).filter((n) => n > 0))];
+  const prices = numbers(/^\*\*Price:\*\* (.*\d.*)$/gm);
+  if (prices.length > 1) throw new Error(`the listing file has different prices: ${prices.map((p) => money(p, region)).join(', ')}. Add --price with the one that the buyer saw`);
+  return { price: prices[0], floor: numbers(/^\| No bites in 7–10 days \| \*\*([^*\n]*\d[^*\n]*)\*\*/gm)[0] };
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────────
 
+const REGION = { '--country': 'country', '--currency': 'currency' };
 const VALUES = { '--price': 'price', '--floor': 'floor', '--offer': 'offer', '--countered': 'countered' };
 
 function parseArgs(argv) {
   const opts = {};
+  const given = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--final') { opts.final = true; continue; }
@@ -68,35 +77,43 @@ function parseArgs(argv) {
       opts.listing = argv[++i];
       continue;
     }
-    if (!VALUES[a]) throw new Error(`unknown option ${a}`);
-    const text = String(argv[++i] ?? '').replace(/^\$/, '').replace(/,(?=\d{3})/g, '');
-    if (!/^(\d+\.?\d*|\.\d+)$/.test(text) || !(Number(text) > 0)) throw new Error(`${a} needs an amount above 0, for example ${a} 40`);
-    opts[VALUES[a]] = Number(text);
+    if (!VALUES[a] && !REGION[a]) throw new Error(`unknown option ${a}`);
+    if (argv[i + 1] === undefined || argv[i + 1].startsWith('-')) throw new Error(`${a} needs ${REGION[a] ? 'a code, for example GB or GBP' : `an amount above 0, for example ${a} 40`}`);
+    given[a] = argv[++i];
   }
-  return opts;
+  const region = opts.listing ? listingRegion(fs.readFileSync(opts.listing, 'utf8')) : regionOf({ country: given['--country'], currency: given['--currency'] });
+  for (const [a, text] of Object.entries(given)) {
+    if (!VALUES[a]) continue;
+    let n = 0;
+    try { n = parseAmount(text, region); } catch { /* reported below */ }
+    if (!(n > 0)) throw new Error(`${a} needs an amount above 0, for example ${a} 40. "${text}" is none, or can be read in two ways`);
+    opts[VALUES[a]] = n;
+  }
+  return { ...opts, region };
 }
 
-function check(opts) {
+function check(opts, region = listingRegion('')) {
   const { price, floor, offer, countered } = opts;
   if (!price) throw new Error('no listed price. Add --price');
   if (!floor) throw new Error('no lowest price. Ask the seller, then add --floor');
   if (!offer) throw new Error('no offer. Add --offer');
-  if (floor > price) throw new Error(`the lowest price $${floor} is above the listed price $${price}. Ask the seller for the lowest price, then add --floor`);
+  if (floor > price) throw new Error(`the lowest price ${money(floor, region)} is above the listed price ${money(price, region)}. Ask the seller for the lowest price, then add --floor`);
   if (countered > price) throw new Error('--countered is above the listed price');
   // The seller already offered this price, so it is the lowest one now.
   return countered < floor ? { ...opts, floor: countered, lowered: true } : opts;
 }
 
 function main() {
-  const { listing, ...given } = parseArgs(process.argv.slice(2));
+  const { listing, region, ...given } = parseArgs(process.argv.slice(2));
   const md = listing ? fs.readFileSync(listing, 'utf8') : '';
   const saved = readPrices(given.price ? md.replace(/^\*\*Price:.*$/gm, '') : md);
-  const opts = check({ ...saved, ...given });
-  const r = answer(opts);
+  const opts = check({ ...saved, ...given }, region);
+  const r = inSteps(answer, opts, Object.values(VALUES), region);
+  console.log(describe(region));
   console.log(`Verdict: ${r.verdict.toUpperCase()} — ${r.why}`);
-  console.log(`${{ check: 'Listed price', accept: 'Sell for', counter: 'Counteroffer', hold: 'Your price stays', decline: 'Your price stays' }[r.verdict]}: $${r.price}${r.last ? ' (last)' : ''}`);
-  if (r.canTake) console.log(`If the buyer says no, you can still take $${opts.offer}. It is not below your lowest price.`);
-  console.log(`Lowest price, private: $${opts.floor}${opts.lowered ? ' (the price that you already gave)' : listing && given.floor === undefined ? ' (the drop price in the listing file)' : ''}`);
+  console.log(`${{ check: 'Listed price', accept: 'Sell for', counter: 'Counteroffer', hold: 'Your price stays', decline: 'Your price stays' }[r.verdict]}: ${money(r.price, region)}${r.last ? ' (last)' : ''}`);
+  if (r.canTake) console.log(`If the buyer says no, you can still take ${money(opts.offer, region)}. It is not below your lowest price.`);
+  console.log(`Lowest price, private: ${money(opts.floor, region)}${opts.lowered ? ' (the price that you already gave)' : listing && given.floor === undefined ? ' (the drop price in the listing file)' : ''}`);
   console.log(`JSON: ${JSON.stringify(r)}`);
 }
 

@@ -10,18 +10,19 @@ const { loadSettings, settingsFile } = require('../settings');
  *   name       shown to the user and saved as the source
  *   keyName    the setting that holds the API key
  *   signupUrl  where to get a key
- *   fetchSold(query, key, { fetchFn, wait }) → { sales, remaining }
- *     sales      [{ date: 'YYYY-MM-DD', title, condition, price, shipping?, priceUnknown?, url? }]
- *                Prices are in USD. priceUnknown says why `price` is not the real sale price.
+ *   ebaySites  the eBay sites that it covers, for example ['ebay.com']
+ *   fetchSold(query, key, { ebaySite, fetchFn, wait }) → { sales, remaining }
+ *     sales      [{ date: 'YYYY-MM-DD', title, condition, price, currency, shipping?, priceUnknown?, url? }]
+ *                Never convert a price. priceUnknown says why `price` is not the real sale price.
  *                shipping is what the buyer paid on top: 0 when free, left out when unknown.
  *     remaining  searches left, or null
  *     Throw an Error without the key in it. Set err.fatal when later searches would fail too.
  *
  * Optional, for finding items to buy. The errors work the same way.
- *   searchListings({ site, query, near, radiusMiles?, radiusKm?, maxPrice }, key, { fetchFn, wait }) → { listings, remaining }
+ *   searchListings({ site, ebaySite, query, near, radiusMiles?, radiusKm?, maxPrice }, key, { fetchFn, wait }) → { listings, remaining }
  *     site       'facebook' or 'ebay'. near is 'latitude,longitude' or a city name.
  *   fetchListing(link, key, { fetchFn, wait }) → { listing, remaining }
- *     listing    { site, id, url, title, price, photos: [url], previousPrice?, priceUnknown?, condition?,
+ *     listing    { site, id, url, title, price, currency, photos: [url], previousPrice?, priceUnknown?, condition?,
  *                  status?, listedAt?, place?, pickup?, shipping?, acceptsOffers?,
  *                  description?, sellerNotes?, details?, seller?: { joined?, rating?, ratings? } }
  *                A missing field means "not known". The last four come only from fetchListing.
@@ -56,4 +57,11 @@ function connect(outcome, settings = loadSettings()) {
     + `  3. Open the file and add this line: ${provider.keyName}=your-key`);
 }
 
-module.exports = { connect, coordinates, getProvider, PROVIDERS };
+/** The eBay site to search for a region. Throws, before a request is used, if there is none. */
+function ebaySiteFor(provider, { name, ebay }) {
+  const why = !ebay ? `eBay has no site for ${name ?? 'this country'}` : !provider.ebaySites?.includes(ebay) ? `${provider.name} does not cover ${ebay}` : null;
+  if (why) throw Object.assign(new Error(`${why}. ${provider.name} covers: ${(provider.ebaySites || []).join(', ')}`), { fatal: true });
+  return ebay;
+}
+
+module.exports = { ebaySiteFor, connect, coordinates, getProvider, PROVIDERS };

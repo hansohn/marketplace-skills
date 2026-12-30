@@ -1,5 +1,7 @@
 # {ITEM_TITLE} — Listing & Pricing Analysis
 
+{LISTING_DATA}
+
 {ITEM_DETAILS_BLOCK}
 
 ---

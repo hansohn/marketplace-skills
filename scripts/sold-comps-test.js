@@ -1,4 +1,5 @@
 'use strict';
+process.env.TZ = 'America/Phoenix'; // a user in the US
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -114,7 +115,7 @@ test('records free shipping, and --show prints it', () => {
     { id: 3, date: 'Dec 3, 2026', title: 'C', condition: 'Used', price: 30, url: 'https://evil.example/itm/1' }] });
   assert.match(text, /saved Dec 23, 2026/);
   assert.doesNotMatch(text, /OLD FORMAT/);
-  assert.match(text, /\$50\.00 free shipping \| A \| https:\/\/www\.ebay\.com\/itm\/123\n/);
-  assert.match(text, /\$40\.00 \+ \$9\.50 shipping \| B \| no link/);
+  assert.match(text, /\$50 free shipping \| A \| https:\/\/www\.ebay\.com\/itm\/123\n/);
+  assert.match(text, /\$40 \+ \$9\.50 shipping \| B \| no link/);
   assert.match(text, /C \| no link/);
 });

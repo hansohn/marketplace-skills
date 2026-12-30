@@ -7,7 +7,7 @@ description: Create a complete, ready-to-post listing file for a used item or a 
 
 Write one `{ITEM_PREFIX}-Listing.md` for each item, in the CSV's folder, or the current folder without a CSV. Relative photo paths start there too. The user reviews it and posts it.
 
-`/marketplace:create-listing [item name | items.csv] [--platforms=fb,ebay] [--location="City, ST ZIP"]`
+`/marketplace:create-listing [item name | items.csv] [--platforms=fb,ebay] [--location="City, ST ZIP"] [--country=GB]`
 
 ## When to use
 
@@ -18,6 +18,7 @@ The full listing. For one part of it use `/marketplace:comps` (price), `/marketp
 - **Item**: make, model, model number, color, year, condition, notes. From the CSV row, the user's text, or model tags in the photos. With no argument, ask what they are selling and where the photos are.
 - **Photos**: the CSV `Photos` folder, else `./Photos/`.
 - **Location**: `--location`, else the saved setting "${user_config.location}", else a saved memory, else other `*-Listing.md` files here, else ask once and offer to remember it. Use only a place the user gave.
+- **Country**: `--country`, else the country of the place or link in the request, else the saved setting "${user_config.country}", else the country of the pickup location. Add it as `--country <two-letter code>` to `sold-comps.js` and `listing-fields.js`, not to the other scripts. If none of these tells it, leave it out: the scripts use the time zone and print the country. If they can't tell either, ask once.
 - **Platforms**: the row's `Platforms`, else `--platforms`, else the saved setting "${user_config.platforms}", else a saved memory, else Facebook only. `fb` and `facebook` mean `fb-marketplace`.
 
 The first source that has a value wins, without a question. When something is missing, or the facts conflict, follow `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`: ask with options.
@@ -33,7 +34,7 @@ For a CSV, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js <items.csv>
 If any item has none or is marked `(old)` (over 90 days), fetch them all with one command. It skips items that have fresh prices. Don't ask the user first.
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js <items.csv or "make model"> --out <listing folder>/comps
+node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js <items.csv or "make model"> --out <listing folder>/comps [--country GB]
 ```
 
 If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`.
@@ -46,7 +47,7 @@ Done when every item has a comps file, or is marked for web search.
 
 For each item, start both agents in the background in one message:
 
-- **comps-researcher**: item name, condition, comps file path or "none", known MSRP.
+- **comps-researcher**: item name, condition, country code, comps file path or "none", known MSRP.
 - **visual-merchandiser**: photo folder, a filename prefix if several items share the folder, known defects.
 
 Each returns two labeled blocks. If you can't start agents, run the `comps` and `curate-photos` skills yourself. If a block is missing or unusable, tell the user and offer to retry, continue without it, or take a price from them.
@@ -55,10 +56,10 @@ Each returns two labeled blocks. If you can't start agents, run the `comps` and 
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js <items.csv> --row <n> --msrp <MSRP row price> --list <final listing price>
-node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js --set 'Make=...' --set 'Model=...' --msrp ... --list ...
+node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js --set 'Make=...' --set 'Model=...' --msrp ... --list ... [--country GB]
 ```
 
-Pass `--msrp` only for a price that the maker or a store states as MSRP or list price. Use single quotes, and prices without `$`. Copy the output as printed, with the next text on a new line after a bare `>`; it is the same on every platform.
+Pass `--msrp` only for a price that the maker or a store states as MSRP or list price. Use single quotes, and prices as plain numbers. Copy the output as printed, with the next text on a new line after a bare `>`; it is the same on every platform.
 
 ### 4. Write the copy
 
@@ -79,6 +80,7 @@ Fill `${CLAUDE_PLUGIN_ROOT}/templates/listing.md`:
 |---|---|
 | `{ITEM_DETAILS_BLOCK}` | `## Item Details`, the details table, then `### Condition Notes`: the CSV notes and the photo observations in one paragraph |
 | `{PRICING_ANALYSIS_BLOCK}`, `{PRICING_RECOMMENDATION_BLOCK}` | comps Block 1 and Block 2. If `PRICE_SOURCE` is the Asking column, set "Final listing price" to `FINAL_PRICE` and say that the seller chose it. Keep the list and drop rows |
+| `{LISTING_DATA}` | as printed by `listing-fields.js`: the other scripts read the currency from it |
 | `{PLATFORM_LISTINGS}` | the blocks from step 4 |
 | `{PHOTOS_BLOCK}` | curate-photos Block 1, or the shot list, under the heading `## Recommended Photos` |
 | `{RESEARCH_DATE}`, `{RESEARCH_NOTES}` | today as `Month D, YYYY`; one sentence naming the price and MSRP sources |

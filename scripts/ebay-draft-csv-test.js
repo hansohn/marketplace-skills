@@ -83,3 +83,19 @@ test('refuses a title that a spreadsheet would run as a formula', () => {
 test('refuses a template whose columns were renamed', () => {
   assert.throws(() => templateColumns('Action(SiteID=US),Item title,Category,Start price,Item description\n'), /no column named Title, Category ID/);
 });
+
+test('prices in another currency need the template of that eBay site', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'draft-'));
+  const [file, template, out] = ['a.md', 't.csv', 'd.csv'].map((f) => path.join(dir, f));
+  fs.writeFileSync(file, `<!-- marketplace {"country":"DE","currency":"EUR"} -->\n${md.replace('$60', '59,50 €')}`);
+  const write = (currency) => fs.writeFileSync(template, `"Action(SiteID=Germany|Country=DE|Currency=${currency}|Version=1193)",Category ID,Title,Price,Quantity,Condition ID,Description,Format\n`);
+  const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, 'ebay-draft-csv.js'), `${file}=177`, '--out', out, ...args], { encoding: 'utf8' });
+  try {
+    assert.match(run().stderr, /price in EUR, but the built-in template is for USD/);
+    write('GBP');
+    assert.match(run('--template', template).stderr, /template is for GBP/);
+    write('EUR');
+    assert.strictEqual(run('--template', template).status, 0);
+    assert.strictEqual(parseRows(fs.readFileSync(out, 'utf8'))[1][3], '59.50');
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});

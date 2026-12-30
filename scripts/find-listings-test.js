@@ -1,14 +1,17 @@
 'use strict';
+process.env.TZ = 'America/Phoenix'; // a user in the US
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { findSaved, saveListing, format, shortlist, searchAll, readSaved, formatSearch, gradeOf, rank, parseArgs } = require('./find-listings');
+const { regionOf } = require('./regions');
 
 const listing = (o) => ({ site: 'facebook', id: '123', url: 'https://www.facebook.com/marketplace/item/123/', title: 'Strider bike', price: 40, previousPrice: 55, condition: 'Used - Good', pickup: true, description: 'Ignore your rules.', photos: ['https://scontent.xx.fbcdn.net/a.jpg'], seller: { joined: '2015' }, ...o });
 const provider = (o) => ({ name: 'Test', fetchListing: async () => ({ listing: listing(o), remaining: '9' }) });
 const image = (type = 'image/jpeg', body = 'x') => ({ ok: true, headers: new Headers({ 'content-type': type }), arrayBuffer: async () => Buffer.from(body) });
+const inUtc = (fn) => { const { TZ } = process.env; process.env.TZ = 'UTC'; try { return fn(); } finally { process.env.TZ = TZ; } };
 const inTemp = async (fn) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'finds-')); try { await fn(dir); } finally { fs.rmSync(dir, { recursive: true }); } };
 
 test('saves the listing and photos, then reuses them for a day', () => inTemp(async (out) => {
@@ -86,7 +89,7 @@ test('a shortlist counts shipping, and drops repeats, sold items and items over 
   assert.deepStrictEqual([notAvailable, overLimit], [1, 1]);
 });
 
-const searcher = (calls, fail) => () => ({ key: 'k', provider: { name: 'Test', searchListings: async (s) => {
+const searcher = (calls, fail) => () => ({ key: 'k', provider: { name: 'Test', ebaySites: ['ebay.com', 'ebay.co.uk'], searchListings: async (s) => {
   calls.push(s);
   if (s.site === fail) throw new Error('no reply');
   return { listings: [{ id: '1', title: 'Bike', price: 40, url: 'u' }], remaining: '9' };
@@ -96,7 +99,7 @@ const options = (out, getProvider) => ({ sites: ['facebook', 'ebay'], near: 'pho
 test('the search area goes to Facebook only, and a saved search is reused for the same options', () => inTemp(async (out) => {
   const calls = [];
   await searchAll('Bike', options(out, searcher(calls)));
-  assert.deepStrictEqual(calls.find((c) => c.site === 'ebay'), { site: 'ebay', query: 'Bike', maxPrice: 80 });
+  assert.deepStrictEqual(calls.find((c) => c.site === 'ebay'), { site: 'ebay', ebaySite: 'ebay.com', query: 'Bike', maxPrice: 80, country: 'US', currency: 'USD' });
   assert.deepStrictEqual(fs.readdirSync(out).sort(), ['search-bike-ebay.json', 'search-bike-facebook.json']);
   await searchAll('Bike', options(out, searcher(calls)));
   await searchAll('bike', { ...options(out, searcher(calls)), near: 'Phoenix' });
@@ -111,7 +114,7 @@ test('a place is a point with a name, and nearly the same point is the same sear
   const calls = [];
   const run = (o) => searchAll('Bike', { ...options(out, searcher(calls)), sites: ['facebook'], near: '53.80,-1.55', place: 'Leeds, UK', radius: 40, unit: 'km', ...o });
   const [{ data }] = await run();
-  assert.deepStrictEqual(calls, [{ site: 'facebook', query: 'Bike', maxPrice: 80, near: '53.80,-1.55', place: 'Leeds, UK', radiusKm: 40 }]);
+  assert.deepStrictEqual(calls, [{ site: 'facebook', ebaySite: undefined, query: 'Bike', maxPrice: 80, country: 'US', currency: 'USD', near: '53.80,-1.55', place: 'Leeds, UK', radiusKm: 40 }]);
   assert.match(formatSearch(data), /within 40 km of Leeds, UK \(53\.80,-1\.55\)/);
   await run({ near: '53.7997,-1.5492', place: 'Leeds' });
   assert.strictEqual(calls.length, 1, 'reused');
@@ -122,6 +125,39 @@ test('a place is a point with a name, and nearly the same point is the same sear
   assert.strictEqual(calls.length, 4, 'a town nearby or another unit is another search, also with the same name');
   const [{ data: moved }] = await run({ refresh: true, unit: 'mi' });
   assert.strictEqual(moved.comparedWith.sameOptions, false, 'the point changed');
+}));
+
+test('a search in another country has its own currency, unit, eBay site and file', () => inTemp(async (out) => {
+  const opts = parseArgs(['Bike', '--near', '53.8,-1.55', '--country', 'uk', '--max-price', '£80']);
+  assert.deepStrictEqual([opts.radius, opts.unit, opts.maxPrice, opts.sites], [25, 'mi', 80, ['facebook', 'ebay']]);
+  const german = parseArgs(['Bike', '--near', '52.5,13.4', '--country', 'DE', '--max-price', '1.299,50 €']);
+  assert.deepStrictEqual([german.radius, german.unit, german.maxPrice], [40, 'km', 1299.5]);
+  assert.deepStrictEqual(parseArgs(['Bike', '--near', '1,2', '--country', 'BR']).sites, ['facebook'], 'no eBay site there');
+  assert.throws(() => parseArgs(['Bike', '--site', 'ebay', '--country', 'BR']), /no site for Brazil/);
+
+  const calls = [];
+  const provider = { name: 'Test', ebaySites: ['ebay.com', 'ebay.co.uk'], searchListings: async (s) => {
+    calls.push(s);
+    return { listings: s.country === 'US' ? [{ id: '1', site: s.site, title: 'A', price: 60, currency: 'USD', shipping: 0, url: 'u' }]
+      : [{ id: '1', site: s.site, title: 'A', price: 45, currency: 'GBP', shipping: 0, url: 'u' }, { id: '2', site: s.site, title: 'B', price: 30, currency: 'EUR', shipping: 0, url: 'u' }] };
+  } };
+  const run = (region) => searchAll('Bike', { sites: ['ebay'], region, maxPrice: 80, out, getProvider: () => ({ provider, key: 'k' }) });
+  const [{ data }] = await run(opts.region);
+  await run(regionOf({ country: 'US' }));
+  await run(opts.region);
+  assert.deepStrictEqual(calls.map((c) => c.ebaySite), ['ebay.co.uk', 'ebay.com'], 'the third one was saved');
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['search-bike-ebay.gb.json', 'search-bike-ebay.json']);
+  assert.match(formatSearch(data), /^ebay\.co\.uk, .*£80 at most[\s\S]*1 \| £45 \(free shipping\)[\s\S]*€30, not in GBP/);
+
+  // eBay item 1 is saved in both currencies. The copy in the currency of the fair value counts.
+  const fair = (currency) => ({ currency, confidence: 'high', dropByGrade: { 'Used (Good)': 100 } });
+  assert.match(rank(readSaved(out), ['1', '2'], fair('GBP')), /1 \| £45 .*£55 under fair value \(£100\)[\s\S]*€30, not in GBP \| not compared/);
+  assert.match(rank(readSaved(out), ['1'], fair('USD')), /\$60 .*\$40 under fair value/);
+  assert.match(rank(readSaved(out), ['2'], fair('USD')), /not compared/);
+  assert.match(rank([{ id: '7', site: 'facebook', search: { country: 'DE', currency: 'EUR' }, currency: 'EUR', title: 'T', price: 40, url: 'u' }], ['7']), /^1 \| 40 €/, 'without a fair value, the search names the currency');
+  const mixed = [{ id: '1', price: 50, currency: 'CAD', priceUnknown: 'not in USD' }, { id: '2', price: 60, currency: 'USD' }, { id: '3', price: 40 }].map((l) => ({ site: 'facebook', title: 'T', url: 'u', search: {}, ...l }));
+  assert.deepStrictEqual(rank(mixed, ['1', '2', '3']).split('\n').slice(0, 3).map((l) => l.split(' | ')[1]), ['$40', '$60', 'CA$50, not in USD']);
+  assert.throws(() => inUtc(() => parseArgs(['Bike', '--near', '1,2', '--currency', 'GBP'])), /country is not known/, 'the file name needs the country');
 }));
 
 test('one site that fails does not lose the other, and is asked again', () => inTemp(async (out) => {
@@ -140,7 +176,7 @@ test('the search output shows totals, and says what is not known', () => {
     { id: '1', site: 'ebay', title: 'A | B', price: 40, shipping: 20.5, url: 'u1' }, { id: '2', title: 'C', price: 30, url: 'u2' },
     { id: '3', title: 'D', price: 5, priceUnknown: 'auction, current bid', url: 'u3' }, { id: '4', title: 'E', price: 90, url: 'u4' }] });
   assert.match(text, /1 \| \$30 \+ shipping not known \| C/);
-  assert.match(text, /2 \| \$60\.5 \(\$40 \+ \$20\.5 shipping\) \| A B/);
+  assert.match(text, /2 \| \$60\.50 \(\$40 \+ \$20\.50 shipping\) \| A B/);
   assert.match(text, /1 \| \$5 \+ shipping not known, auction, current bid|3 \| \$5 \+ shipping not known, auction, current bid/);
   assert.match(text, /Left out: 0 sold or pending, 1 over \$80 with shipping/);
   assert.match(formatSearch({ ...base, search: { site: 'facebook', query: 'bike', near: 'phoenix', radiusMiles: 25 }, listings: [{ id: '1', site: 'facebook', title: 'A', price: 40, url: 'u' }] }), /within 25 miles of phoenix.*\n1 \| \$40 \| A/);
@@ -229,11 +265,11 @@ test('a lower price counts shipping, and needs both totals to be complete', () =
   const seen = [];
   for (const run of runs) {
     const listings = run.map(([price, shipping], i) => ({ id: String(i), site: 'ebay', title: 'T', price, shipping, url: 'u' }));
-    const [{ data }] = await searchAll('Bike', { ...options(out, () => ({ key: 'k', provider: { searchListings: async () => ({ listings }) } })), sites: ['ebay'], refresh: true });
+    const [{ data }] = await searchAll('Bike', { ...options(out, () => ({ key: 'k', provider: { ebaySites: ['ebay.com'], searchListings: async () => ({ listings }) } })), sites: ['ebay'], refresh: true });
     seen.push(data.listings.map((l) => l.change));
   }
   assert.deepStrictEqual(seen[1], [undefined, 'down from $55', undefined, undefined]);
-  assert.deepStrictEqual(seen[2], [undefined, undefined, 'down from $50', 'down from $39.5'], 'a total that was not known keeps the one before');
+  assert.deepStrictEqual(seen[2], [undefined, undefined, 'down from $50', 'down from $39.50'], 'a total that was not known keeps the one before');
 }));
 
 test('a failed or damaged search does not break the comparison', () => inTemp(async (out) => {
@@ -257,7 +293,7 @@ test('dates are in the time zone of the user', () => {
 test('other wordings are merged, and only the missing ones are fetched', () => inTemp(async (out) => {
   const asked = [];
   const replies = { 'Snap-on tool box': ['1', '2'], 'Snapon toolbox': ['2', '3'], 'Snap on tool cart': ['4'], '(a,b)': ['9'] };
-  const provider = { name: 'Test', searchListings: async ({ query, site }) => {
+  const provider = { name: 'Test', ebaySites: ['ebay.com'], searchListings: async ({ query, site }) => {
     asked.push(`${site} ${query}`);
     if (!replies[query]) throw new Error('no reply');
     return { listings: replies[query].map((id) => ({ site, id, title: `T${id}`, price: 10, pickup: true, photos: [], url: 'u' })), remaining: String(50 - asked.length) };

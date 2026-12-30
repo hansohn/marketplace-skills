@@ -5,6 +5,8 @@
  * Each successful request costs one of the monthly quota. Only the search itself is sent.
  */
 
+const { ebayItem } = require('../regions');
+
 const API = 'https://api.compsniper.com/v1/';
 const RETRYABLE = ['rate_limited', 'server_error', 'upstream_blocked', 'upstream_unavailable', 'server_busy', 'item_details_unavailable', 'item_details_rate_limited'];
 const amount = (v) => (v !== null && v !== '' && Number(v) >= 0 ? Number(v) : undefined);
@@ -13,18 +15,17 @@ const amount = (v) => (v !== null && v !== '' && Number(v) >= 0 ? Number(v) : un
 function toSale(it) {
   const sale = {
     date: it.endedAt, title: it.title, condition: it.condition || 'Used', // the search asks for used items only
-    price: amount(it.soldPrice), url: it.url,
+    price: amount(it.soldPrice), currency: it.soldCurrency || 'USD', url: it.url,
   };
   if (it.shippingType === 'free') sale.shipping = 0;
   else if (it.shippingType !== 'pickup' && amount(it.shippingPrice)) sale.shipping = amount(it.shippingPrice);
   if (it.bestOfferAccepted) {
     // soldPrice is the asking price here. Use the accepted price when it is known.
-    const accepted = it.acceptedOfferPriceStatus === 'found' && (it.acceptedOfferPriceCurrency || 'USD') === 'USD'
+    const accepted = it.acceptedOfferPriceStatus === 'found' && (it.acceptedOfferPriceCurrency || 'USD') === sale.currency
       ? amount(it.acceptedOfferPrice) : undefined;
     if (accepted) sale.price = accepted;
     else sale.priceUnknown = 'best offer accepted';
   }
-  if ((it.soldCurrency || 'USD') !== 'USD') sale.priceUnknown = 'not in USD';
   return sale;
 }
 
@@ -62,8 +63,8 @@ async function requestItems(path, params, key, io) {
   return { items: body.items, remaining };
 }
 
-async function fetchSold(query, key, io) {
-  const { items, remaining } = await requestItems('scrape', { keyword: query, itemCondition: 'used', count: 240, bestOfferPrice: true }, key, io);
+async function fetchSold(query, key, { ebaySite = 'ebay.com', ...io } = {}) {
+  const { items, remaining } = await requestItems('scrape', { keyword: query, ebaySite, itemCondition: 'used', count: 240, bestOfferPrice: true }, key, io);
   return { sales: items.map(toSale), remaining };
 }
 
@@ -77,8 +78,8 @@ function fromFacebook(it) {
   const methods = it.deliveryTypes || [];
   return known({
     site: 'facebook', id: it.itemId, url: `https://www.facebook.com/marketplace/item/${it.itemId}/`,
-    title: it.title, price: amount(it.price), previousPrice: amount(it.previousPrice),
-    priceUnknown: (it.currency || 'USD') !== 'USD' ? 'not in USD' : amount(it.price) === 0 ? 'free, or the seller wants a message' : undefined,
+    title: it.title, price: amount(it.price), currency: it.currency || 'USD', previousPrice: amount(it.previousPrice),
+    priceUnknown: amount(it.price) === 0 ? 'free, or the seller wants a message' : undefined,
     condition: it.condition, status: it.status, listedAt: it.listedAt,
     place: it.location?.text || [it.city, it.state].filter(Boolean).join(', ') || it.locationName,
     pickup: methods.length ? methods.some((m) => m !== 'shipping') : undefined,
@@ -87,13 +88,12 @@ function fromFacebook(it) {
   });
 }
 
-function fromEbay(it) {
+function fromEbay(it, ebaySite) {
   const range = amount(it.currentPriceMax) > amount(it.currentPrice);
   return known({
-    site: 'ebay', id: it.itemId, url: `https://www.ebay.com/itm/${it.itemId}`,
-    title: it.title, price: amount(it.currentPrice ?? it.price),
-    priceUnknown: (it.currentCurrency || it.currency || 'USD') !== 'USD' ? 'not in USD'
-      : /^auction/.test(it.buyingFormat) ? 'auction, current bid' : range ? 'price range' : undefined,
+    site: 'ebay', id: it.itemId, url: `https://www.${ebaySite}/itm/${it.itemId}`,
+    title: it.title, price: amount(it.currentPrice ?? it.price), currency: it.currentCurrency || it.currency || 'USD',
+    priceUnknown: /^auction/.test(it.buyingFormat) ? 'auction, current bid' : range ? 'price range' : undefined,
     condition: it.condition, status: it.status === 'active' || it.listingType === 'active' ? 'available' : it.status,
     listedAt: it.startDate,
     pickup: it.shippingType === 'pickup' || undefined, // other listings do not say whether pickup is possible
@@ -104,11 +104,11 @@ function fromEbay(it) {
 }
 
 /** eBay replies give only the seller's country, so only Facebook can search near a place. */
-async function searchListings({ site, query, near, radiusMiles, radiusKm, maxPrice }, key, io) {
+async function searchListings({ site, ebaySite = 'ebay.com', query, near, radiusMiles, radiusKm, maxPrice }, key, io) {
   if (site === 'ebay') {
-    const params = known({ keyword: query, sold: false, itemCondition: 'used', count: 60, maxPrice });
+    const params = known({ keyword: query, ebaySite, sold: false, itemCondition: 'used', count: 60, maxPrice });
     const { items, remaining } = await requestItems('scrape', params, key, io);
-    return { listings: items.map(fromEbay), remaining };
+    return { listings: items.map((it) => fromEbay(it, ebaySite)), remaining };
   }
   if (site !== 'facebook') throw new Error(`CompSniper search does not cover "${site}". Use facebook or ebay.`);
   if (!near?.trim()) throw new Error('a Facebook search needs a place: a city name, or latitude,longitude');
@@ -123,15 +123,15 @@ async function searchListings({ site, query, near, radiusMiles, radiusKm, maxPri
 /** One listing in full, from its link. */
 async function fetchListing(link, key, io) {
   const facebook = /^https:\/\/(?:www\.|m\.|web\.)?facebook\.com\/marketplace\/item\/(\d+)(?:[/?#]|$)/i.exec(link.trim());
-  const ebay = /^https:\/\/(?:www\.|m\.)?ebay\.com\/itm\/(?:[^/?#]+\/)?(\d+)(?:[/?#]|$)/i.exec(link.trim());
+  const ebay = ebayItem(link);
   if (!facebook && !ebay) {
     throw new Error('that is not a listing link. Use facebook.com/marketplace/item/<number> or ebay.com/itm/<number>. Open a short share link in a browser to get the full one.');
   }
-  const itemId = (facebook || ebay)[1];
+  const itemId = facebook ? facebook[1] : ebay.id;
   const { body, remaining } = await request(facebook ? 'facebook/item' : 'items/details', { itemId }, key, io);
   if (!body.title) throw new Error('CompSniper sent a reply without a listing');
   const listing = known({
-    ...(facebook ? fromFacebook : fromEbay)({ ...body, itemId }),
+    ...(facebook ? fromFacebook({ ...body, itemId }) : fromEbay({ ...body, itemId }, ebay.site)),
     description: body.description, sellerNotes: body.sellerNotes,
     details: body.itemSpecifics || (body.attributes && Object.fromEntries(body.attributes.map((a) => [a.name, a.value]))),
   });
@@ -142,5 +142,6 @@ async function fetchListing(link, key, io) {
 }
 
 module.exports = {
-  name: 'CompSniper', keyName: 'COMPSNIPER_API_KEY', signupUrl: 'https://compsniper.com', fetchSold, searchListings, fetchListing,
+  name: 'CompSniper', ebaySites: ['ebay.com', 'ebay.co.uk', 'ebay.ca', 'ebay.com.au', 'ebay.de', 'ebay.fr', 'ebay.it', 'ebay.es'],
+  keyName: 'COMPSNIPER_API_KEY', signupUrl: 'https://compsniper.com', fetchSold, searchListings, fetchListing,
 };

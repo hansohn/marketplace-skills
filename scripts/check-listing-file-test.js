@@ -78,6 +78,12 @@ test('a listed price under the drop price is a problem, because the drop price i
   assert.deepStrictEqual(typo, ['drop price is higher than the list price'], 'a wrong table is not a question for the seller');
 });
 
+test('the final listing price matches the price that buyers see', () => {
+  const withFinal = (price) => checkListing(good.replace('\n---\n', `\n**Final listing price: $${price}** · *8 comps*\n\n---\n`), ['a.HEIC']);
+  assert.deepStrictEqual([withFinal('65'), withFinal('65.00')], [[], []]);
+  assert.match(withFinal('80').join(), /"Final listing price" is \$80, but the listed price is \$65/);
+});
+
 test('finds differences between platforms', () => {
   expect('$129.99. Local', '$99.99. Local', /retail price differs/);
   expect('> - Helmet\n', '> - Pump\n', /included items differs/);

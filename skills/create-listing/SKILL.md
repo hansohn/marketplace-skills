@@ -78,7 +78,7 @@ Fill `${CLAUDE_PLUGIN_ROOT}/templates/listing.md`:
 | Placeholder | Content |
 |---|---|
 | `{ITEM_DETAILS_BLOCK}` | `## Item Details`, the details table, then `### Condition Notes`: the CSV notes and the photo observations in one paragraph |
-| `{PRICING_ANALYSIS_BLOCK}`, `{PRICING_RECOMMENDATION_BLOCK}` | comps Block 1 and Block 2 |
+| `{PRICING_ANALYSIS_BLOCK}`, `{PRICING_RECOMMENDATION_BLOCK}` | comps Block 1 and Block 2. If `PRICE_SOURCE` is the Asking column, set "Final listing price" to `FINAL_PRICE` and say that the seller chose it. Keep the list and drop rows |
 | `{PLATFORM_LISTINGS}` | the blocks from step 4 |
 | `{PHOTOS_BLOCK}` | curate-photos Block 1, or the shot list, under the heading `## Recommended Photos` |
 | `{RESEARCH_DATE}`, `{RESEARCH_NOTES}` | today as `Month D, YYYY`; one sentence naming the price and MSRP sources |

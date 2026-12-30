@@ -51,7 +51,7 @@ Read every title and list the row ids that are not the same thing in used, worki
 - replacement parts, "for parts", accessories sold alone
 - lots, bundles and modified units
 
-Fewer than 3 rows left? Widen to the model family and say so. Rows still mix variants? Use `--heterogeneous`.
+No row left? The saved sales are all for other items: say so, never price from them, and use web search as for "none". Don't repeat the same search. Fewer than 3 rows left? Widen to the model family and say so. Rows still mix variants? Use `--heterogeneous`.
 
 ### 3. Find the MSRP
 

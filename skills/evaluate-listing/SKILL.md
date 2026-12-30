@@ -41,7 +41,7 @@ Find the exact make, model and size **before** you search prices. Look at the ph
 
 ### 2. Get the evidence
 
-Save sold prices first. It reuses a fresh file. If it lists a file with a similar name, take that one if it is the same model and size, else add `--refresh`. If it fails, use its old file if there is one, else "none". Don't price from the file yourself: comps-researcher reads it, and returns the links.
+Save sold prices first. It reuses a fresh file. If it lists a file with a similar name, take that one if it is the same model and size, else add `--refresh`. If it fails, use its old file if there is one, else "none", and give the reason in the report. When it says that no API key is set, pass on its setup steps. Don't price from the file yourself: comps-researcher reads it, and returns the links.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
@@ -93,7 +93,7 @@ Use the numbers as printed, and give no other offer amount. Ask the user to send
 | **Negotiate** | `offer.js` says offer |
 | **Buy** | `offer.js` says pay asking |
 
-The first row that fits wins. For **Ask first**, tell the user which printed offer to make if the answers are good. Strong scam signs: payment outside the marketplace or by wire, gift card or cryptocurrency, a deposit before viewing, a refusal to show the item, or stock photos only. A very low price is a reason to check more, not proof.
+The first row that fits wins. For **Ask first**, tell the user which printed offer to make if the answers are good. Strong scam signs: payment outside the marketplace before you see the item, or by wire, gift card or cryptocurrency, a deposit before viewing, a refusal to show the item, or stock photos only. A very low price is a reason to check more, not proof.
 
 ### 6. Report
 

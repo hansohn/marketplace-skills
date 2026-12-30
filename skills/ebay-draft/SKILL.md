@@ -13,7 +13,7 @@ After `/marketplace:create-listing` has written an eBay block, or when the user 
 
 ## Required inputs
 
-- **Listing file(s)** with a `## eBay Listing` section. If the section is missing, run `/marketplace:create-listing` with `--platforms=ebay` first.
+- **Listing file(s)** with an eBay section. In a translated file, the hidden data line names its heading. If the section is missing, run `/marketplace:create-listing` with `--platforms=ebay` first.
 - **eBay category ID** for each item (a number).
 - **Draft template**, outside the US: the user downloads it from their own Seller Hub (Reports > Uploads). Add it with `--template <file>`: it names the eBay site and the currency. This was not tested outside the US, so ask the user to check the first draft.
 

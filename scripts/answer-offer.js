@@ -18,6 +18,7 @@
 
 const fs = require('fs');
 const { regionOf, listingRegion, describe, money, parseAmount, leadingAmount, inSteps } = require('./regions');
+const { inEnglish } = require('./language');
 
 const TOO_LOW = 0.5; // of the asking price, as in offer.js
 const SMALL_GAP = 0.05; // of the listed price: not worth another message
@@ -55,6 +56,7 @@ function answer({ price, floor, offer, countered, final = false }) {
 /** The listed price and the drop price of a generated listing file. */
 function readPrices(md) {
   const region = listingRegion(md);
+  md = inEnglish(md);
   const texts = [...md.matchAll(/^\*\*Price:\*\* (.*\d.*)$/gm)].map((m) => m[1]);
   const prices = [...new Set(texts.map((t) => leadingAmount(t, region)))];
   // Skipping it could hide that the file has two different prices.
@@ -110,7 +112,7 @@ function check(opts, region = listingRegion('')) {
 function main() {
   const { listing, region, ...given } = parseArgs(process.argv.slice(2));
   const md = listing ? fs.readFileSync(listing, 'utf8') : '';
-  const saved = readPrices(given.price ? md.replace(/^\*\*Price:.*$/gm, '') : md);
+  const saved = readPrices(given.price ? inEnglish(md).replace(/^\*\*Price:.*$/gm, '') : md);
   const opts = check({ ...saved, ...given }, region);
   const r = inSteps(answer, opts, Object.values(VALUES), region);
   console.log(describe(region));

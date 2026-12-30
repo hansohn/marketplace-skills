@@ -17,6 +17,7 @@ here: copy those as printed.
 | Placeholder | Value |
 |---|---|
 | `{MAKE}` `{MODEL}` `{MODEL_NUMBER}` `{COLOR}` `{YEAR}` | CSV columns |
+| `{EBAY_CONDITION}` | As printed. If it is `(empty)`, take one of: New, New other (see details), Manufacturer refurbished, Seller refurbished, Used, For parts or not working |
 | `{LOCATION}` | The place from the location step. `City, ST ZIP` in the US, else the town and postcode as written in that country |
 | `{KEY_DIFFERENTIATOR}` | 3–6 words that set this item apart, such as "Ages 18mo–5yr" |
 | `{ONE_SENTENCE_VALUE_HOOK}` | What it is and why someone wants it |
@@ -27,7 +28,7 @@ here: copy those as printed.
 
 ### `{INCLUDES_SECTION}`
 
-If `EXTRAS_IN_NOTES` is `no`, it is empty. If `yes`, list only the extras named in the
+If `EXTRAS_IN_NOTES` is `no`, it is empty. Otherwise list only the extras named in the
 notes, and leave out parts the product always has (a stroller's canopy, basket and harness;
 a bike's seat and wheels; a laptop's screen and charger). If nothing is left, it is empty.
 Use the same text on every platform:

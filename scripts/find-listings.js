@@ -113,6 +113,15 @@ const wordingsOf = ({ search, listings }) => search.wordings || [{ query: search
 const sameWords = (a, b) => a.trim().toLowerCase().replace(/\s+/g, ' ') === b.trim().toLowerCase().replace(/\s+/g, ' ');
 const missingFrom = (used, wanted) => wanted.filter((q) => !used.some((w) => sameWords(w.query, q)));
 
+/** The total to compare over time: complete, with shipping, or null. */
+const fullTotal = (l) => (shippingOf(l) === undefined ? null : totalOf(l) ?? null);
+/** Mark each listing that is not in "seen", or that costs less than it did there. */
+const markChanges = (listings, seen) => listings.map(({ change: _, ...l }) => {
+  const change = !Object.hasOwn(seen, l.id) ? 'not seen before'
+    : fullTotal(l) !== null && fullTotal(l) < seen[l.id] ? `down from ${dollars(seen[l.id])}` : undefined;
+  return change ? { ...l, change } : l;
+});
+
 /**
  * Compare a search with the last one for the same item. "seen" keeps every earlier listing, because
  * results vary: one that comes back is not new. It has the last total that was complete, with
@@ -120,18 +129,22 @@ const missingFrom = (used, wanted) => wanted.filter((q) => !used.some((w) => sam
  */
 function compareWithLast(search, listings, last) {
   if (!Array.isArray(last?.listings)) return { listings };
-  const total = (l) => (shippingOf(l) === undefined ? null : totalOf(l) ?? null);
   const seen = { ...last.seen };
-  for (const l of last.listings) seen[l.id] = total(l) ?? seen[l.id] ?? null;
-  return {
-    comparedWith: { date: localDate(last.capturedAt), sameOptions: sameSearch(last.search, search) && !missingFrom(wordingsOf(last), wordingsOf({ search, listings }).map((w) => w.query)).length },
-    seen,
-    listings: listings.map((l) => {
-      const change = !Object.hasOwn(seen, l.id) ? 'not seen before'
-        : total(l) !== null && total(l) < seen[l.id] ? `down from ${dollars(seen[l.id])}` : undefined;
-      return change ? { ...l, change } : l;
-    }),
-  };
+  for (const l of last.listings) seen[l.id] = fullTotal(l) ?? seen[l.id] ?? null;
+  const wordings = wordingsOf(last);
+  const sameOptions = sameSearch(last.search, search) && !missingFrom(wordings, wordingsOf({ search, listings }).map((w) => w.query)).length;
+  return { comparedWith: { date: localDate(last.capturedAt), sameOptions, wordings }, seen, listings: markChanges(listings, seen) };
+}
+
+/**
+ * Add more wordings to a saved search. It keeps its date, and stays compared with the same earlier
+ * search. Without one, nothing is marked: a listing from a new wording is not new on the site.
+ */
+function extendSearch(last, search, listings) {
+  const { comparedWith, seen } = last;
+  if (!comparedWith) return { ...last, search, listings };
+  const sameOptions = comparedWith.sameOptions && !missingFrom(comparedWith.wordings || [], search.wordings.map((w) => w.query)).length;
+  return { ...last, search, comparedWith: { ...comparedWith, sameOptions }, listings: markChanges(listings, seen) };
 }
 
 /**
@@ -158,26 +171,21 @@ async function searchAll(query, { sites, also = [], ebayQuery, near, radius, max
       const done = replies.filter((r) => !r.error);
       const failed = replies.flatMap((r, i) => (r.error ? [`"${todo[i]}": ${r.error}`] : []));
       if (!done.length && fresh) return { file, data: last, failed };
-      // Without a wording that the last search had, the next comparison would miss what changed.
-      const lost = todo.filter((q, i) => replies[i].error && last && !missingFrom(wordingsOf(last), [q]).length);
-      if (done.length && lost.length) {
-        return { file, data: last, failed: [...failed, 'so the last search was kept, to compare with later'] };
-      }
       if (!done.length) throw new Error(replies[0].error);
       const byId = new Map(fresh ? last.listings.map((l) => [l.id, l]) : []);
       const wordings = fresh ? [...wordingsOf(last)] : [];
+      const now = new Date().toISOString();
       replies.forEach(({ error, listings }, i) => {
         if (error) return;
         const before = byId.size;
         // The newest copy counts: the price or the status can have changed since the saved one.
-        for (const l of listings) byId.set(l.id, byId.get(l.id)?.change ? { ...l, change: byId.get(l.id).change } : l);
+        for (const l of listings) byId.set(l.id, fresh ? { ...l, checkedAt: now } : l);
         wordings.push({ query: todo[i], found: listings.length, added: byId.size - before });
       });
       if (wordings.length > 1 || wordings[0].query !== query) search.wordings = wordings;
       const listings = [...byId.values()];
-      // An extended search keeps its date and its comparison: a listing from a new wording is not new on the site.
-      const data = fresh ? { ...last, search, listings }
-        : { search, ...compareWithLast(search, listings, last), capturedAt: new Date().toISOString(), source: provider.name };
+      const data = fresh ? extendSearch(last, search, listings)
+        : { search, ...compareWithLast(search, listings, last), capturedAt: now, source: provider.name };
       const left = done.map((r) => r.remaining).filter((n) => n !== null && n !== undefined).map(Number);
       const remaining = left.length ? Math.min(...left) : undefined;
       fs.mkdirSync(out, { recursive: true });
@@ -242,11 +250,12 @@ function rank(listings, ids, prices) {
   return [...rows.map(line), `${prices ? `Fair value confidence: ${prices.confidence}.` : 'No fair value is known, so the order is by price.'} Totals include known shipping.`].join('\n');
 }
 
-/** Every listing in the saved searches, the newest copy of each. */
+/** Every listing in the saved searches, the newest copy of each last. "checkedAt" is later than its search if a wording was added. */
 function readSaved(out) {
   const files = fs.existsSync(out) ? fs.readdirSync(out).filter((f) => /^search-.*\.json$/.test(f)) : [];
   return files.map((f) => JSON.parse(fs.readFileSync(path.join(out, f), 'utf8')))
-    .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt)).flatMap((d) => d.listings);
+    .flatMap((d) => d.listings.map((l) => ({ at: l.checkedAt || d.capturedAt, l })))
+    .sort((a, b) => a.at.localeCompare(b.at)).map(({ l }) => l);
 }
 
 function formatSearch({ search, listings, capturedAt, comparedWith }) {
@@ -340,7 +349,7 @@ async function main() {
   console.log(data.search ? formatSearch(data) : format(data, file));
 }
 
-module.exports = { findSaved, saveListing, format, shortlist, searchAll, formatSearch, gradeOf, rank, parseArgs };
+module.exports = { findSaved, saveListing, format, shortlist, searchAll, readSaved, formatSearch, gradeOf, rank, parseArgs };
 
 if (require.main === module) {
   main().catch((err) => {

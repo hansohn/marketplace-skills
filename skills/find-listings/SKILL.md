@@ -33,9 +33,20 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js "<item>" --near "<place>" --
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --show <finds/search-....json>   # a saved search
 ```
 
-Use brand and model only. Each site uses one request of the user's monthly quota, and a saved search is free for a day. If there are few results, tell the user before you search again with a shorter name or a wider radius.
+Use brand, model and size only. Each site uses one request of the user's monthly quota, and a saved search is free for a day.
 
-**What is new?** If the user asks what changed since an earlier search, read its place, radius and budget with `--show` on the saved file in `finds/`. Run it again with those and `--refresh`, which uses a request for each site. The script marks listings "not seen before" or "down from $X", shipping included. "Not seen before" can be an old listing, so give its date. Without a "Compared with" line, there was no earlier search: say so.
+**Name variants.** Sellers write one item in several ways: "Snap-on", "Snapon" or "Snap on", and "tool box", "toolbox" or "tool cart". When the brand or the kind of item has such variants, search them too:
+
+- **Facebook:** one `--also` for each more wording, and each uses a request. Don't try every combination. Pair the variants, so that two more wordings show each spelling and each word once. Use more only if the user agrees.
+- **eBay:** all variants in one `--ebay-query`, still one request. `(a,b)` means a or b, with quotes around two words.
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js "Snap-on tool box 40 inch" --near "<place>" --also "Snapon toolbox 40 inch" --also "Snap on tool cart 40 inch" --ebay-query '(snap-on,snapon,"snap on") (toolbox,"tool box","tool cart") (40,40in)'
+```
+
+A name that sellers write in one way, such as "Strider 12 Sport", needs no variants. Say which wordings you searched. For "NOT searched", give the reason. If there are few results, tell the user before you search again with a shorter name or a wider radius.
+
+**What is new?** If the user asks what changed since an earlier search, read its place, radius, budget and wordings with `--show` on the saved file in `finds/`. Run it again with those and `--refresh`, which uses a request for each site and each `--also`. The script marks listings "not seen before" or "down from $X", shipping included. "Not seen before" can be an old listing, so give its date. Without a "Compared with" line, there was no earlier search: say so.
 
 **City not known?** If Facebook has no location with that name, run it again with the `latitude,longitude` of the city center and say so. The failed request is free. If several cities have the name, ask for the state first.
 
@@ -93,6 +104,7 @@ Then offer to run `/marketplace:evaluate-listing` on the ones that the user pick
 **Closest comps:** {3 at most: [{title}]({link}), ${price}, sold {date} or asking}
 **Unclear, worth opening:** [{title}]({url}), ${total}. {What the title leaves out.} {N} more not shown. {Leave this line out if there are none.}
 **Dropped:** {N}: {reasons}
+**Wordings searched:** {all of them, if more than one}
 **Requests left this month:** {N, if shown}
 
 **Save an alert:** search "{query}" with {price and distance filters} on each site, then turn on alerts.

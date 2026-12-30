@@ -27,12 +27,17 @@ $181.85 shipping charge.
 - **Unclear listings are named, not ranked.** If the user named a model, a title without the
   brand, model or size can hide an item that is priced too low, or a cheaper product. The skill names two at most, without a
   fair value, and the user decides whether to spend a request.
+- **Name variants are searched too.** Sellers write "Snap-on toolbox" and "Snapon tool cart".
+  eBay takes the alternatives in one request. Facebook does not, so each wording is a request,
+  and the skill adds two that cover every spelling. In one test, this raised the
+  Facebook results from 15 to 31, and the ones that state the correct size from 2 to 7.
 - **A saved search is used again for a day**, for each site, if the options are the same.
+  With another wording, only that wording is fetched.
 - **A repeated search shows what changed.** The script compares the results with the
   saved search for the same item. It marks listings that it did not see before, and lower totals
   with shipping. It says when the options were different. Results vary between searches, so the file keeps every listing that it saw.
 - **No details are fetched until the user picks an item.** A search and a sold-price lookup
-  use three requests. The free plan has 100 a month.
+  use three requests, or five with two more wordings. The free plan has 100 a month.
 - **Alerts stay with the sites.** The skill gives the filters, and the user saves the alert.
 
 ## Consequences

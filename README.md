@@ -94,7 +94,7 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 
 - **Many items:** pass a CSV. See the [columns](examples/README.md#csv-columns).
 - **Facebook:** paste the copy yourself. Facebook has no public API for Marketplace listings.
-- **Buying:** vehicles and other titled items are not covered. A search uses one CompSniper request for each site, and a listing link uses one. eBay results can be anywhere in the country.
+- **Buying:** vehicles and other titled items are not covered. A search uses one CompSniper request for each site, plus one for each extra wording on Facebook ("Snapon toolbox"). A listing link uses one. eBay results can be anywhere in the country.
 - **More options:** [sold prices](docs/sold-prices.md) and the [eBay MCP server](docs/ebay-mcp.md).
 
 > [!NOTE]

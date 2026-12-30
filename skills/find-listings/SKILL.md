@@ -53,7 +53,7 @@ If the items are one model, save its sold prices, then follow the `comps` skill 
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"
 ```
 
-If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`.
+If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`. If it fails, give `comps` the old file if there is one, else "none".
 
 If they are several models, do this for the one or two that lead the list. Without used sales, rank by price and say that no fair value is known.
 

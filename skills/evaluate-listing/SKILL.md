@@ -41,7 +41,7 @@ Find the exact make, model and size **before** you search prices. Look at the ph
 
 ### 2. Get the evidence
 
-Save sold prices first. It reuses a fresh file. If it lists a file with a similar name, take that one if it is the same model and size, else add `--refresh`. Don't price from the file yourself: comps-researcher reads it, and returns the links.
+Save sold prices first. It reuses a fresh file. If it lists a file with a similar name, take that one if it is the same model and size, else add `--refresh`. If it fails, use its old file if there is one, else "none". Don't price from the file yourself: comps-researcher reads it, and returns the links.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>"

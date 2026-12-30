@@ -41,6 +41,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **comps** — pricing research only (eBay sold listings, else web search).
 - **curate-photos** — reviews a photo folder, returns a ranked order + condition notes.
 - **ebay-draft** — writes a Seller Hub draft upload (CSV) from a listing. The eBay MCP is an optional helper.
+- **answer-buyer** — drafts the seller's reply to a buyer. The counteroffer comes from `answer-offer.js`. See ADR 0017.
 - **find-listings** — searches Facebook near the user and eBay, and ranks a shortlist. See ADR 0016.
 - **evaluate-listing** — checks an item that someone else sells: price (`comps`, purpose `buy`),
   condition (`condition-inspector`), recalls, known faults of the model, then an offer from `offer.js`.
@@ -77,8 +78,9 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 
 - **Never auto-publish or auto-post** anywhere. `ebay-draft` writes a
   draft file; the user uploads and publishes it. `create-listing` writes a file; the user posts.
-- **Never message a seller, submit an offer or pay.** `evaluate-listing` drafts text for the user.
-- **Offers come from `offer.js`**, never from the model. See ADR 0015.
+- **Never message a seller or a buyer, submit an offer or pay.** `evaluate-listing` and `answer-buyer` draft text for the user.
+- **Offers come from `offer.js`** and counteroffers of a seller from `answer-offer.js`, never from the model. See ADR 0015 and 0017.
+- **A draft to a buyer shows only the price that `answer-offer.js` printed for the buyer**, and never says that there is a lowest price.
 - **No seller identity is saved.** Providers drop names, ids and profile links.
 - **No surviving placeholders** in a generated listing (`{...}` / `[YOUR_CITY]`).
   `check-listing-file.js` enforces this.
@@ -112,6 +114,7 @@ node scripts/find-listings.js "<item>" --near <city> # search for items to buy
 node scripts/find-listings.js --item <link> # save a listing that someone else sells
 node scripts/recalls.js "<brand>" "<product>" # US product recalls
 node scripts/offer.js --asking 85 --fair 65 # opening offer, target and maximum
+node scripts/answer-offer.js --price 70 --floor 55 --offer 40 # a seller's answer to an offer
 ```
 
 `make lint` runs `validate-skills.js` (structure), `check-location-leaks.js` (fails on

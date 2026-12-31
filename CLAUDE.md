@@ -25,6 +25,7 @@ references/translation.md      → how to write a listing in another language
 references/recalls.md         → where to check recalls outside the US
 references/search-again.md    → what is new since an earlier search (find-listings step 1)
 references/offer-cases.md     → options of offer.js for special cases (evaluate-listing step 4)
+references/payment.md          → how to pay at a pickup or for a shipped item
 references/condition-inspection.md → how condition-inspector checks an item for sale
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
@@ -88,6 +89,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **Never message a seller or a buyer, submit an offer or pay.** `evaluate-listing` and `answer-buyer` draft text for the user.
 - **Offers come from `offer.js`** and counteroffers of a seller from `answer-offer.js`, never from the model. See ADR 0015 and 0017.
 - **A draft to a buyer shows only the price that `answer-offer.js` printed for the buyer**, and never says that there is a lowest price.
+- **Payment advice comes from `references/payment.md`**: digital, with the item present, and final. Never promise protection for a pickup. See ADR 0021.
 - **No seller identity is saved.** Providers drop names, ids and profile links.
 - **No surviving placeholders** in a generated listing (`{...}` / `[YOUR_CITY]`).
   `check-listing-file.js` enforces this.

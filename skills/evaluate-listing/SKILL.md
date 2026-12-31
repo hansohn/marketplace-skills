@@ -98,7 +98,7 @@ The first row that fits wins. For **Ask first**, tell the user which printed off
 
 ### 6. Report
 
-Write headings and text in the language that the user writes in, but keep names, links and amounts. Write the message to the seller in the language of the listing, with a translation under it if the user writes in another. Ask the user to send you the seller's answer. Then draft the reply, as in `offer-cases.md`.
+Write headings and text in the language that the user writes in, but keep names, links and amounts. Write the message to the seller in the language of the listing, with a translation under it if the user writes in another. Ask the user to send you the seller's answer. Then draft the reply, as in `offer-cases.md`. For **Pay**, follow `${CLAUDE_PLUGIN_ROOT}/references/payment.md`.
 
 ## Output format
 
@@ -125,7 +125,7 @@ Write headings and text in the language that the user writes in, but keep names,
 > {short and polite. One printed offer, or for Ask first the key questions and no price. One question about a known fault, if any: what happens in use, not "does it work?". No pickup day, reason or other fact that the user didn't give}
 
 **Check at pickup:** {3 to 6 checks for this item. For a shipped item: what to check on arrival}
-**Pay:** {pickup: cash, after checking the item. Shipped: the marketplace's own checkout. Never wire, gift card or cryptocurrency. Say nothing else about what a payment app protects}
+**Pay:** {pickup: a digital payment on the spot, after checking the item, never before. It is final. eBay or shipped: the marketplace's own checkout}
 ```
 
 Show the 3 to 5 comps most like the item, with the links from the comps report, or "no link". Without an offer, leave out its columns. With low confidence, call the fair value a rough guide.

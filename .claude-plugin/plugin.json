@@ -44,7 +44,7 @@
     "pickup_terms": {
       "type": "string",
       "title": "Pickup terms",
-      "description": "Sentence added to Facebook listings, for example: Cash or Venmo. No holds. Leave empty to add nothing.",
+      "description": "Sentence added to Facebook listings, for example: Venmo or Zelle at pickup. No holds. Leave empty to add nothing.",
       "default": ""
     },
     "search_area": {

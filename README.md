@@ -37,6 +37,7 @@ recommends an offer. You write to the seller and pay.
 - **Photo ordering** // Picks the main photo and says which ones to skip
 - **Offers with a limit** // An opening offer, a target and a maximum from real sales and a fixed formula
 - **Counteroffers with a floor** // You set your lowest price, and the first reply does not give it away
+- **Safer handovers** // Advises digital payment on the spot, after the item is checked, and never in advance
 - **You stay in control** // The plugin never posts a listing, sends a message, makes an offer or pays
 
 ## Prerequisites
@@ -132,7 +133,7 @@ with `/config`. Each one is optional.
 | Language of listings | A language code such as `de` or `fr` | The language of your country |
 | Platforms | Which copy to write: `fb`, `ebay` or `fb,ebay` | Facebook only |
 | Home facts | A sentence such as "Smoke-free, pet-free home." | Nothing is added |
-| Pickup terms | A Facebook sentence such as "Cash or Venmo. No holds." | Nothing is added |
+| Pickup terms | A Facebook sentence such as "Venmo or Zelle at pickup. No holds." | Nothing is added |
 | Search area | A town such as "Phoenix, AZ" or "Leeds, UK", for Facebook searches, and for prices in countries without covered eBay sales. Its coordinates are sent to CompSniper | You are asked |
 | Search radius | How far to look on Facebook, for example `25mi` or `40km` | 25 miles, or 40 km where distances are in km |
 

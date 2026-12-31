@@ -16,15 +16,18 @@ examples/
 ```
 
 The output files are real runs from December 29 (shortlist) and 30, 2026, with a comment added at the top
-and progress messages left out. The sold
-prices are real. The items for sale in `buying/` are made up, so that no seller's post is in this
+and progress messages left out. Two mistakes were corrected by hand: a sale date in the listing, and a
+sentence about shipping in the evaluation. The sold prices are real. The items for sale in `buying/` are made up, so that no seller's post is in this
 repo. Your results differ, because prices change and a model writes the text.
 
 - **`inventory.csv`** has a **known issue** (the seat puncture on the Strider) and
   **extras in the notes** (the UPPAbaby keeps *bassinet, rain shield, original box*, but leaves
   out standard parts such as *canopy, basket*).
-- **Fair value** is $70 in the shortlist and $66 in the evaluation. The sales were saved on different days,
-  and the evaluation left out a $15 and a $30 sale by choice. That also changes the confidence.
+- **Fair value** is $70 in the shortlist and $69 in the evaluation. The sales were saved on different days,
+  with a different typical shipping charge, and the evaluation left out a $15 sale by choice. That also changes the confidence.
+- **Shipping:** the tables show what each buyer paid. To compare prices without shipping, the script lowers each
+  free-shipping price by the typical charge: $31 in the listing and the evaluation, $24.48 in the shortlist. That is why the
+  listing shows a $116.99 sale but a range that ends at $99.99.
 - **File names:** a real run writes `{ItemPrefix}-Listing.md`. `.gitignore` blocks that name, so that
   a personal listing is not committed by accident. The sample has another name for that reason.
 
@@ -33,7 +36,8 @@ repo. Your results differ, because prices change and a model writes the text.
 | Column | Notes |
 |---|---|
 | `Make`, `Model` | Required for sold prices |
-| `Model Number`, `Color`, `Year`, `Condition`, `Notes` | Normally filled |
+| `Model Number`, `Color`, `Year`, `Notes` | Normally filled |
+| `Condition` | `New`, `Open Box`, `Used (Like New)`, `Used (Good)`, `Used (Fair)` or `For parts`. `New` means unopened, and is priced only from sales of new ones |
 | `Specifics` | eBay item specifics, as `key: value; key: value` |
 | `Photos` | Photo folder, relative to the CSV. `./Photos/` when empty |
 | `Quantity` | 1 when empty |

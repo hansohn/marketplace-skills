@@ -75,7 +75,7 @@ recommends an offer. You write to the seller and pay.
    Or find and check something you want to buy:
 
    ```text
-   /marketplace:find-listings Strider 12 Sport --near="Phoenix, AZ" --max-price=60
+   /marketplace:find-listings Strider 12 Sport --near="Phoenix, AZ" --max-price=80
    /marketplace:evaluate-listing https://www.facebook.com/marketplace/item/<number>/
    ```
 
@@ -96,13 +96,15 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 - **Many items:** pass a CSV. See the [columns](examples/README.md#csv-columns).
 - **Facebook:** paste the copy yourself. Facebook has no public API for Marketplace listings.
 - **Buying:** vehicles and other items with an ownership title are not covered. Your distance limit applies to Facebook only, so eBay results can be anywhere in the country.
-- **Search cost:** each site uses one CompSniper request, and so does each listing link that you check. Sellers spell names differently ("Snap-on tool box", "Snapon toolbox"), so the plugin can also search Facebook for other spellings. Each one uses one more request.
+- **New, unopened items:** these get a price only from three or more sales of new ones. With fewer, you see those sales and the retail price, but no value or offer. "Like new" counts as used.
+- **Search cost:** each site uses one CompSniper request, and so does each sold-price lookup and each listing link that you check. Sold prices are reused for 90 days. Sellers spell names differently ("Snap-on tool box", "Snapon toolbox"), so the plugin can also search Facebook for other spellings. Each one uses one more request.
 - **Other countries:** the plugin detects your country from your locations or time zone, and uses its currency, distance unit and eBay site. Each result names the country. To change it for one run, add `--country=GB`. Prices are never converted.
 - **Other languages:** a listing is in the language of your country, and a reply is in the language of the buyer. To change it, add `--lang=fr`. Reports are in the language that you write in, but a short command with `--lang` can get its report in that language too. No native speaker has checked the wording, so read a listing before you post it.
 - **More options:** [sold prices](docs/sold-prices.md) and the [eBay MCP server](docs/ebay-mcp.md).
 
 > [!NOTE]
-> Prices are estimates from eBay sales. Check them against the sales table in the listing file.
+> Prices are estimates from eBay sales. Check them against the sales table in the listing file. Prices are compared
+> without shipping, so a sale with free shipping usually counts for less than the table shows.
 > Retail prices come from web search. Claude Code describes its web search as US-only. If you don't have it,
 > the web searches for prices, recalls and known faults don't work either.
 > A recall search that finds nothing does not prove that an item is safe. Outside the US, recalls come from a web
@@ -138,7 +140,7 @@ with `/config`. Each one is optional.
 | Search area | A town such as "Phoenix, AZ" or "Leeds, UK", for Facebook searches, and for prices in countries without covered eBay sales. Its coordinates are sent to CompSniper | You are asked |
 | Search radius | How far to look on Facebook, for example `25mi` or `40km` | 25 miles, or 40 km where distances are in km |
 
-`--location`, `--platforms`, `--country` and `--lang` replace the settings for one run. The CSV `Platforms`
+`--location`, `--platforms`, `--country` and `--lang` replace the settings for one run. For `find-listings`, so do `--near` and `--radius`. The CSV `Platforms`
 column replaces them for one row.
 
 ## Development

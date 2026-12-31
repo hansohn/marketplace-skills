@@ -20,14 +20,14 @@
 
 ## Overview
 
-Selling something used takes more work than it should: finding a fair price, choosing photos, writing the listing and
+Selling something takes more work than it should: finding a fair price, choosing photos, writing the listing and
 answering messages. Buying has its own questions, such as whether the price is fair and what to offer. This plugin helps
 with both sides. It does the research and the writing, and leaves the decisions to you.
 
 ## Highlights
 
-- **Price recommendations** // Based on eBay sold prices where there are any, with a confidence level
 - **List on multiple platforms** // One file with a price, a photo order and copy for Facebook Marketplace, eBay or both
+- **Price recommendations** // Based on eBay sold prices where there are any, with a confidence level
 - **Shopping assistant** // Finds used items for sale, then checks the price, condition and recalls
 - **Offer strategy** // What to offer and the most to pay when you buy, and how to counter when you sell
 - **Human in the loop** // You post, send, offer and pay. The plugin never does
@@ -116,16 +116,16 @@ then restart it:
 
 | Name | Description | Example | Default |
 |---|---|---|---|
-| Pickup location<br>`location` | Place shown in your listings | `Phoenix, AZ 85016` | You are asked |
-| Country<br>`country` | Two-letter code. Sets the currency, distance unit and eBay site | `GB` | Detected from your location or time zone |
-| Language of listings<br>`language` | Language code for the text of your listings | `de` | The language of your country |
-| Platforms<br>`platforms` | Sites to write copy for: `fb`, `ebay` or both | `fb,ebay` | `fb` |
-| Home facts<br>`home_facts` | Sentence added to every listing | `Smoke-free, pet-free home.` | Nothing is added |
-| Pickup terms<br>`pickup_terms` | Sentence added to Facebook listings | `Venmo or Zelle at pickup. No holds.` | Nothing is added |
-| Search area<br>`search_area` | Town to search near on Facebook, also used for prices where eBay is not covered. Its coordinates are sent to CompSniper | `Leeds, UK` | You are asked |
-| Search radius<br>`search_radius` | Distance from the search area, for Facebook searches | `40km` | 25 miles or 40 km |
+| `location` | Place shown in your listings | `Phoenix, AZ 85016` | You are asked |
+| `country` | Two-letter code. Sets the currency, distance unit and eBay site | `GB` | Detected from your location or time zone |
+| `language` | Language code for the text of your listings | `de` | The language of your country |
+| `platforms` | Sites to write copy for: `fb`, `ebay` or both | `fb,ebay` | `fb` |
+| `home_facts` | Sentence added to every listing | `Smoke-free, pet-free home.` | Nothing is added |
+| `pickup_terms` | Sentence added to Facebook listings | `Venmo or Zelle at pickup. No holds.` | Nothing is added |
+| `search_area` | Town to search near on Facebook, also used for prices where eBay is not covered. Its coordinates are sent to CompSniper | `Leeds, UK` | You are asked |
+| `search_radius` | Distance from the search area, for Facebook searches | `40km` | 25 miles or 40 km |
 
-Claude Code saves them for all your projects in `~/.claude/settings.json`, under the names in code style:
+Claude Code saves them for all your projects in `~/.claude/settings.json`, under `pluginConfigs`:
 
 ```json
 {
@@ -142,32 +142,61 @@ Claude Code saves them for all your projects in `~/.claude/settings.json`, under
 
 ### Arguments
 
-An argument applies to one run and wins over the saved setting. All are optional.
+Add an argument to a command to change one run. It wins over the saved setting. All are optional.
 
-| Command | Argument | Description | Setting it replaces |
-|---|---|---|---|
-| `create-listing` | `--platforms=fb,ebay` | Sites to write copy for. A `Platforms` value in a CSV row wins | `platforms` |
-| | `--location="Phoenix, AZ 85016"` | Place shown in the listing | `location` |
-| | `--country=GB` | Currency and eBay site | `country` |
-| | `--lang=de` | Language of the listing. The default follows the country | `language` |
-| `comps` | `--country=GB` | Currency and eBay site | `country` |
-| `answer-buyer` | `--listing=<file>` | Listing file of the item | |
-| | `--lowest=55` | Lowest price you accept. The reply never says that you have one. The default is the drop price in the listing | |
-| | `--lang=de` | Language of the reply. The default is the buyer's | |
-| `find-listings` | `--near="Leeds, UK"` | Town to search near on Facebook. eBay results can be anywhere in the country | `search_area` |
-| | `--radius=40km` | Distance from that town | `search_radius` |
-| | `--max-price=80` | The most to pay, including shipping | |
-| | `--site=fb,ebay` | Sites to search. The default is both, where eBay is covered | |
-| | `--country=GB` | Currency, distance unit and eBay site | `country` |
-| `evaluate-listing` | `--budget=80` | The most you want to spend | |
-| | `--resale` | You plan to resell the item | |
-| | `--country=GB` | Currency and eBay site | `country` |
-
-For example, to write a listing in Spanish for both sites:
+#### `create-listing`
 
 ```text
-/marketplace:create-listing "Strider 12 Sport Balance Bike" --platforms=fb,ebay --location="Phoenix, AZ 85016" --lang=es
+/marketplace:create-listing "Strider 12 Sport Balance Bike" --platforms=fb,ebay --lang=es
 ```
+
+| Argument | Description | Default |
+|---|---|---|
+| `--platforms=fb,ebay` | Sites to write copy for. A `Platforms` value in a CSV row wins | `platforms` setting |
+| `--location="Phoenix, AZ 85016"` | Place shown in the listing | `location` setting |
+| `--lang=es` | Language of the listing | `language` setting, else the language of the country |
+
+#### `answer-buyer`
+
+```text
+/marketplace:answer-buyer "Would you take $40?" --lowest=55
+```
+
+| Argument | Description | Default |
+|---|---|---|
+| `--lowest=55` | Lowest price you accept. The reply never says that you have one | Drop price in the listing file |
+| `--listing=<file>` | Listing file of the item | Found in the current folder |
+| `--lang=es` | Language of the reply | The buyer's language |
+
+#### `find-listings`
+
+```text
+/marketplace:find-listings Strider 12 Sport --near="Phoenix, AZ" --radius=40mi --max-price=80
+```
+
+| Argument | Description | Default |
+|---|---|---|
+| `--near="Phoenix, AZ"` | Town to search near on Facebook. eBay results can be anywhere in the country | `search_area` setting |
+| `--radius=40mi` | Distance from that town | `search_radius` setting |
+| `--max-price=80` | The most to pay, including shipping | No limit |
+| `--site=fb,ebay` | Sites to search | Both, where eBay is covered |
+
+#### `evaluate-listing`
+
+```text
+/marketplace:evaluate-listing <link> --budget=80
+```
+
+| Argument | Description | Default |
+|---|---|---|
+| `--budget=80` | The most you want to spend | None |
+| `--resale` | Says that you plan to resell the item | Personal use |
+
+#### Country
+
+`create-listing`, `comps`, `find-listings` and `evaluate-listing` also take `--country=GB`. It replaces the `country`
+setting, which sets the currency, the distance unit and the eBay site. If no language is set, it also sets the language
+of a listing.
 
 ### API key
 

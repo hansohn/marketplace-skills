@@ -15,7 +15,7 @@ Pricing only. For a full listing use `/marketplace:create-listing`. Not for new 
 
 - **Item**: make, model and model number if known
 - **Condition**: New, Open Box, Used (Like New / Good / Fair) or For parts
-- **Country**: `--country`, else the country of the place or link in the request, else the saved setting "${user_config.country}", else the country of a place the user named earlier. Add it as `--country <two-letter code>` to `sold-comps.js` and `price.js`. If none of these tells it, leave it out: the scripts use the time zone and print the country. If they can't tell either, ask once.
+- **Country**: `--country`, else the country of the place or link in the request, else the saved setting "${user_config.country}", else the country of a place the user named earlier. Add it as `--country <two-letter code>` to `sold-comps.js` and `price.js`. If nothing tells it, leave it out: the scripts use the time zone. If they can't tell either, ask once.
 - **Known MSRP** (optional)
 - **Purpose** (optional): `sell`, the default, or `buy` when another skill checks someone else's asking price
 
@@ -27,7 +27,7 @@ Ask for a missing item or condition. Offer options, per `${CLAUDE_PLUGIN_ROOT}/r
 
 Look for a saved file whose name matches the item in `./comps/` or `comps/` beside the CSV:
 
-- **`.json`**: sold listings. Outside the US, the name ends in the country, such as `.gb.json`. Never use prices from another country. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
+- **`.json`**: sold listings. Outside the US, the name ends in the country, such as `.gb.json`. Never use another country's. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
 - **`.txt`**: a copied eBay page, such as Product Research. Read the sold prices, shipping, dates and titles from it. Skip rows without a real sale price: a price range, or an accepted offer.
 
 If there is no file, it is over 90 days old, or `--show` says OLD FORMAT, fetch the prices. Skip this if another skill gave you a file or "none": it already tried to fetch. Use the file, even if it is old, and give its date. For "none", use web search.
@@ -36,7 +36,7 @@ If there is no file, it is over 90 days old, or `--show` says OLD FORMAT, fetch 
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--country GB]
 ```
 
-It gets used sales from the price service and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it lists saved prices with a similar name, use that file if it is the same model and size, else add `--refresh`. If it finds nothing, try one shorter name. 
+It gets used sales from the price service and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it lists files with a similar name, do what it prints. If it finds nothing, try one shorter name. 
 
 **eBay site not covered:** the script can use Facebook listings marked as sold near a town. Add `--near <latitude,longitude>` of the center of the search area "${user_config.search_area}". Without one, ask once if you may send a town to the price service. Never use the pickup location without a yes. If the user says no, or nothing is found, use web search for that country.
 

@@ -1,6 +1,6 @@
 # 0007 — Deterministic pricing math (Tukey + median + percentile), not eyeballed
 
-**Status:** Accepted. Price basis changed by [0014](0014-price-without-shipping.md).
+**Status:** Accepted. Price basis changed by [0014](0014-price-without-shipping.md), and the factor for New by [0022](0022-new-items-from-new-sales.md).
 
 ## Context
 

@@ -78,12 +78,12 @@ Take `--fair` from `dropByGrade` in the `JSON:` line, never from your own median
 node ${CLAUDE_PLUGIN_ROOT}/scripts/offer.js --asking 85 --fair 65 [--budget 80] [--travel 5] [--no-photos] [--country GB]
 ```
 
-All amounts must be in one currency. If the listing and the fair value differ, give no offer and say so. Copy the currency as printed: `$` stands for it below.
+If the two currencies differ, give no offer and say so. Copy the currency as printed: `$` stands for it below.
 
 - **No photo shows this item**: add `--no-photos`. If the listing can have photos that you don't have, make screenshots the first request in the report.
 - **Shipped, no offers accepted, resale, a confirmed fault that the grade doesn't cover, or the seller answered**: first read `${CLAUDE_PLUGIN_ROOT}/references/offer-cases.md`.
 
-Give no offer amount that it didn't print. **`JSON: null`, or an auction or unknown price:** give no offer, and say what is missing.
+Give no offer amount that it didn't print. **`JSON: null`, a `null` grade (New: follow `noteIfNew`), an auction or unknown price:** give no offer, and say what is missing.
 
 ### 5. Decide
 
@@ -124,8 +124,8 @@ Write the report in the user's language, but keep names, links and amounts. Writ
 **Message to send**
 > {one message only, short and polite. One printed offer, or for Ask first the key questions and no price. One question about a known fault, if any: what happens in use, not "does it work?". Only if the seller names just cash: ask for a digital payment at pickup, or eBay's checkout for an eBay item. No pickup day or other fact that the user didn't give}
 
-**Check at pickup:** {3 to 6 checks for this item. For a shipped item: what to check on arrival}
-**Pay:** {pickup: a digital payment, not cash, on the spot after checking the item. It is final. eBay or shipped: the marketplace's own checkout. Never wire, gift card or cryptocurrency}
+**Check at pickup:** {3 to 6 checks for this item, on arrival if shipped}
+**Pay:** {pickup: a digital payment, not cash, on the spot after checking the item. It is final. eBay or shipped: the marketplace's own checkout}. Never wire, gift card or cryptocurrency.
 ```
 
 Show the 3 to 5 comps most like the item, with the links from the comps report, or "no link". Without an offer, leave out its columns. With low confidence, call the fair value a rough guide.

@@ -97,6 +97,7 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
 - **No invented seller facts.** Home facts and payment terms come from plugin settings.
 - **Sourced pricing only** — every price traces to a sale from the price provider, a page the user
   copied or a linked search result. `comps` never fabricates prices.
+- **A new, unopened item is priced only from sales of new ones.** With fewer than three, there is no value, only evidence. See ADR 0022.
 - **No automated access to eBay or Facebook pages.** Sold prices come from the price
   provider or a page the user copied. See ADR 0012. Listings for buyers come from the provider or
   the user. Only their photos are downloaded, from the image servers. See ADR 0015.

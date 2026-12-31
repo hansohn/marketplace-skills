@@ -203,6 +203,11 @@ test('every result is shown, so cheap parts do not hide the item', () => {
 test('gradeOf maps stated conditions, and says when it assumes', () => {
   const grades = ['Used - Like New', 'Used - Good', 'Used - Fair', 'For parts or not working', 'Pre-Owned', undefined].map((c) => Object.values(gradeOf(c)));
   assert.deepStrictEqual(grades, [['Used (Like New)', false], ['Used (Good)', false], ['Used (Fair)', false], ['For parts', false], ['Used (Good)', true], ['Used (Good)', true]]);
+  // Like new is a used item. Only an unopened one is new.
+  const grade = (c) => gradeOf(c).grade;
+  for (const c of ['New', 'Brand New', 'New with tags', 'Neu', 'Neuf', 'Nuovo', 'Nuevo']) assert.strictEqual(grade(c), 'New', c);
+  for (const c of ['Open box', 'New (Other)', 'New without box', 'New with defects', 'Neu: Sonstige', 'Neuf : autre']) assert.strictEqual(grade(c), 'Open Box', c);
+  for (const c of ['Like New', 'Used - Like New', 'Neuwertig', 'Comme neuf', 'Come nuovo', 'Como nuevo']) assert.strictEqual(grade(c), 'Used (Like New)', c);
 });
 
 test('rank compares what the buyer pays, and puts incomplete prices last', () => {
@@ -217,6 +222,8 @@ test('rank compares what the buyer pays, and puts incomplete prices last', () =>
   assert.deepStrictEqual(lines.slice(0, 4).map((l) => /cheap|local|shipped|unknown/.exec(l)[0]), ['cheap', 'local', 'shipped', 'unknown']);
   assert.match(lines[0], /\$40 under fair value \(\$50\) \| Used \(Good\) assumed \| CHECK/);
   assert.match(lines[2], /\$42 .*\$8 under/);
+  const fresh = { id: '905', site: 'facebook', title: 'sealed', price: 60, pickup: true, condition: 'New' };
+  assert.match(rank([...list, fresh], ['905', '901'], { ...prices, dropByGrade: { ...prices.dropByGrade, New: null } }), /^1 .*local[\s\S]*\n2 .*not compared: too few sales of this grade.*New stated.*sealed/);
   assert.match(lines[3], /not complete/);
   assert.throws(() => rank(list, ['1'], prices), /not in a saved search: 1/);
   assert.throws(() => rank(list, ['901'], {}), /JSON line/);
@@ -375,3 +382,11 @@ test('ranking uses the newest copy of a listing, also from an added wording', ()
   const newest = new Map(readSaved(out).map((l) => [l.id, l.price]));
   assert.deepStrictEqual([newest.get('5'), newest.get('6')], [40, 65]);
 }));
+
+test('a cheap new item without a value keeps a place among the used ones', () => {
+  const item = (id, price, condition) => ({ id, site: 'facebook', title: id, price, pickup: true, condition });
+  const prices = { confidence: 'high', dropByGrade: { New: null, 'Used (Like New)': 53, 'Used (Good)': 50 } };
+  const out = rank([item('1', 80, 'Used - Good'), item('2', 70, 'Used - Good'), item('3', 120, 'New'), item('4', 30, 'New')], ['1', '2', '3', '4'], prices);
+  assert.deepStrictEqual(out.split('\n').slice(0, 4).map((l) => l.split(' | ').find((x, i) => i > 1 && /^[1-4]$/.test(x))), ['4', '2', '1', '3']);
+  assert.doesNotMatch(rank([item('4', 30, 'New')], ['4'], { dropByGrade: { New: null } }), /undefined/);
+});

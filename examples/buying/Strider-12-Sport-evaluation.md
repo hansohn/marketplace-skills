@@ -1,43 +1,47 @@
 <!--
   EXAMPLE OUTPUT: /marketplace:evaluate-listing wrote this. The listing in ./listing.txt is made up.
-  The sold prices and their links are real, from December 29, 2026.
+  The sold prices and their links are real, from December 30, 2026.
 -->
 
 ## Strider 12 Sport (red) — Ask first
 
-The $60 ask is below the roughly $72 fair value for a Used (Good) bike. I only have the listing text and no photos of the bike, so I can't confirm its condition. Ask for photos before you offer.
+The listing has no photos, so the condition is unverified. The $60 asking price is already under the fair value of about $66, and a fair deal at that price is likely. Ask for photos first. If they match the listing, offer $36 and aim for about $48.
 
 | Asking | Fair value | Opening offer | Target | Maximum |
 |---|---|---|---|---|
-| $60 | $72 | $36 | $48 | $72 |
+| $60 | $66 | $36 | $48 | $66 |
 
-The offer figures only apply if the photos match the listing. The maximum is just the fair value, so don't pay above asking.
+The opening offer, target and maximum come from `offer.js` and apply only once the photos match the listing. Don't send a price yet.
 
-**Price evidence:** 12 used comps, median $72.48, confidence high. These are eBay sold listings saved Dec 29, 2026. Shipping was removed from the free-shipping rows, so these are roughly pickup-equivalent prices. Seven rows were excluded: the 14X and 14 Sport convertibles, a pair lot, and a $15 row that was probably parts.
+**Price evidence:** 11 used comps, median $66.46, confidence high. Source: eBay sold listings (CompSniper), captured Dec 30, 2026. I excluded 8 rows: the 14/14X convertibles, a two-bike lot, and the $15 and $29.99 outliers. The fair value of $66 is the "Used (Good)" figure, which is the seller's grade because there are no photos to judge by. Retail new is about $130 at Target. Strider's $169.99 is from a search snippet I couldn't confirm.
 
 | Closest comps | Price | Sold or asking | Date | Condition |
 |---|---|---|---|---|
-| [Strider 12 Sport Balance Bike - Red](https://www.ebay.com/itm/327443367942) | $99.99, free shipping | Sold | Dec 28 | Pre-owned |
-| [Strider Sport 12" - Pink](https://www.ebay.com/itm/880162745051) | $99.44, free shipping | Sold | Dec 22 | Pre-owned |
-| [Strider 12 Sport Green](https://www.ebay.com/itm/117528842739) | $79.99 + $24.48 shipping | Sold | Dec 14 | Pre-owned |
-| [Strider 12" Sport, Pre-owned & Green](https://www.ebay.com/itm/237066764882) | $70.00 + $16.73 shipping | Sold | Dec 5 | Pre-owned |
-| [Strider 12 Sport, Matte Gray](https://www.ebay.com/itm/860038882919) | $62.99 + $40.23 shipping | Sold | Nov 9 | Pre-owned |
+| [Strider 12 Sport – Red](https://www.ebay.com/itm/327443367942) | $99.99, free shipping | Sold | Dec 28 | Pre-Owned |
+| [Strider Sport 12" – Pink](https://www.ebay.com/itm/880162745051) | $99.44, free shipping | Sold | Dec 22 | Pre-Owned |
+| [Strider 12 Sport – Green](https://www.ebay.com/itm/117528842739) | $79.99 + $36.05 shipping | Sold | Dec 14 | Pre-Owned |
+| [Strider 12 Sport – Matte Gray](https://www.ebay.com/itm/860038882919) | $62.99 + $59.55 shipping | Sold | Nov 9 | Pre-Owned |
+| [Strider 12 Sport – Blue](https://www.ebay.com/itm/198821567811) | $50 + $31 shipping | Sold | Nov 30 | Pre-Owned |
 
-**Condition:** There are no photos, so everything comes from the seller's text: "Used - Good", a small cosmetic seat tear, and "rides great". I haven't verified any of it. The seat tear is already covered by the Good grade, and I didn't add a repair cost.
-**Recalls:** None found for Strider "12 Sport balance bike". This is not proof the bike is safe. Check [cpsc.gov/Recalls](https://www.cpsc.gov/Recalls) yourself too.
-**Known faults of this model:** None found in the [Strider FAQ](https://striderbikes.com/faq/), which I opened. It names no wear problems. It does say the bike has foam tires, so there are no flats, and no hand brakes by design. Two other sources didn't open: the Strider assembly-mistakes article (404) and the Mumsnet review (403). Check the seat and handlebar clamps for slipping when you see it.
-**Seller and payment:** The seller joined Facebook in 2015, and there are no ratings. The listing is from Phoenix with local pickup, so there's no scam sign so far. The seller offers cash or Venmo. Pay in cash after you've checked the bike. Venmo is risky because there's little recourse.
+eBay prices run higher than a local pickup, because many of those sales include shipping or free shipping built into the price.
+
+**Condition:** All of this comes from the seller's text, and I have no photos. The seller says "Used - Good", "rides great", and a small cosmetic tear in the seat. I can't confirm any of that. The tear is the only flaw named. I'd take roughly $5 off for it, which is my own judgment and isn't in the offer figures.
+
+**Recalls:** None found in the US recall data for Strider "12 Sport balance bike" (`recalls.js`). That isn't proof the bike is safe.
+
+**Known faults of this model:** None found in [Strider's FAQ](https://striderbikes.com/faq/), which I opened. It lists no faults or inspection points for the 12 Sport. A web search turned up only a few vague complaints about missing hardware and build quality, with no source I could open. Strider's own assembly-mistakes blog post returned a 404. The bike has no brakes by design, so that isn't a defect.
+
+**Seller and payment:** The seller joined Facebook in 2015, which is an older account. No ratings are shown. The seller takes cash or Venmo. Carrying cash to meet a stranger is a security risk, so use Venmo or another digital payment. Nothing in the listing is a scam sign.
 
 **Message to send**
-> Hi! Is the Strider 12 Sport still available? Could you send a few photos, including the seat tear, the tires and the handlebar and seat clamps? Also, does the seat post or handlebar stay put when she rides, or does it slip down?
+> Hi! Is the Strider 12 Sport still available? Could you send a few photos, including the seat tear, the wheels and the handlebar? Also, is the seat post and handlebar adjustment working smoothly, and is the tire foam in good shape? If it's as described I'd like to come see it. I'd prefer to pay by Venmo at pickup if that works.
 
 **Check at pickup:**
-- Make sure the seat post and handlebar clamps hold tight, and that nothing slips.
-- Spin both wheels to check for smooth bearings with no wobble or grinding.
-- Look at the foam tires for chunks missing or flat spots.
-- Look at the seat tear. Make sure the foam isn't coming apart, and the frame has no cracks or heavy rust.
-- Check that the grips and footrest are present. Check that it's the 12 Sport and not the 12 Classic, and that it's the right size for your child.
+- Check the seat tear. The foam shouldn't be exposed or crumbling.
+- Spin both wheels. They should turn smoothly, with no wobble or grinding.
+- Check the foam tires for cracks, chunks missing or flat spots.
+- Check the seat post and handlebar clamps. They should tighten and hold their height.
+- Look for missing or loose bolts and a bent fork or frame.
+- Check the frame and fork for rust, cracks or dents.
 
-**Pay:** Cash at pickup, after checking the bike. Never wire money, use gift cards or cryptocurrency, or pay a deposit before viewing.
-
-When the seller replies with photos, send them to me. I'll re-run the offer then. If they match, the offer to make is $36, with $48 as your target.
+**Pay:** Pay by Venmo (or another digital payment) on the spot, after checking the bike. It is final. No wire, gift card or cryptocurrency, and no payment before you've seen the bike.

@@ -171,7 +171,34 @@ test('the JSON line has what the buying skills need', () => {
   const run = require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), '--condition', 'Used (Fair)', '40', '50', '60'], { encoding: 'utf8' });
   const json = JSON.parse(run.stdout.match(/^JSON: (.+)$/m)[1]);
   assert.deepStrictEqual([json.median, json.q1, json.q3, json.conditionFactor, json.drop], [50, 45, 55, 0.88, 44]);
-  assert.deepStrictEqual(json.dropByGrade, { 'Used (Like New)': 53, 'Used (Good)': 50, 'Used (Fair)': 44, 'For parts': 35 });
+  assert.deepStrictEqual(json.dropByGrade, { New: null, 'Open Box': 53, 'Used (Like New)': 53, 'Used (Good)': 50, 'Used (Fair)': 44, 'For parts': 35 });
+});
+
+test('a new item is priced only from sales of new, unopened items', () => {
+  const { gradeOf, newSales } = require('./price.js');
+  assert.deepStrictEqual(['New', 'Open box', 'Like New'].map((c) => gradeOf(c).grade), ['New', 'Open Box', 'Used (Like New)']);
+  const fs = require('fs');
+  const file = require('path').join(fs.mkdtempSync(require('path').join(require('os').tmpdir(), 'price-')), 'a.json');
+  const used = [40, 50, 60].map((price, i) => ({ id: i + 1, group: 'used', condition: 'Pre-Owned', price, shipping: 5 }));
+  const fresh = [150, 160, 170, 90, 30].map((price, i) => ({ id: i + 11, group: 'new', condition: i === 3 ? 'Open Box' : 'Brand New', price, shipping: 5 }));
+  assert.deepStrictEqual(newSales(fresh, [15]).map((c) => c.id), [11, 12, 13]);
+  const run = (comps, ...args) => {
+    fs.writeFileSync(file, JSON.stringify({ comps }));
+    const r = require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), '--comps', file, ...args], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return { text: r.stdout, json: JSON.parse(r.stdout.match(/^JSON: (.+)$/m)[1]) };
+  };
+  const enough = run([...used, ...fresh], '--condition', 'New', '--exclude', '15');
+  assert.deepStrictEqual([enough.json.list, enough.json.drop, enough.json.dropByGrade.New, enough.json.dropByGrade['Used (Good)']], [165, 160, 160, 50]);
+  assert.strictEqual(run([...used, ...fresh], '--exclude', '15').json.dropByGrade.New, 160, 'a used item is priced as before, with the new value beside it');
+  const few = run([...used, fresh[0]], '--condition', 'Brand New');
+  assert.match(few.text, /row 11, \$150[\s\S]*NO VALUE FOR A NEW ITEM: 1 sale/);
+  assert.match(few.json.noteIfNew, /collectible, limited or discontinued/);
+  assert.deepStrictEqual([few.json.list, few.json.dropByGrade.New, few.json.dropByGrade['Used (Good)']], [null, null, 50]);
+  assert.strictEqual(run([fresh[0]], '--condition', 'New').json.dropByGrade.New, null, 'without used sales too');
+  const cli = (...args) => require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), '--condition', 'New', ...args], { encoding: 'utf8' }).stdout;
+  assert.match(cli('150', '160', '170'), /List price:  \$165 /);
+  assert.match(cli('--web', '150', '160', '170'), /NO VALUE FOR A NEW ITEM/, 'web prices are no sales');
 });
 
 test('a condition without a factor is priced as good, with a warning', () => {
@@ -205,4 +232,19 @@ test('piped prices need a space between them', () => {
   const pipe = (input) => require('node:child_process').spawnSync(process.execPath, [require.resolve('./price')], { encoding: 'utf8', input });
   assert.match(pipe('100, 200 300\n').stdout, /Sold comps: 3 in/);
   for (const bad of ['100,200,300', '50,60,70', '100,200']) assert.match(pipe(bad).stderr, /Put a space between/, bad);
+});
+
+test('every wording of an unopened item is priced as new, and no wording of a used one is', () => {
+  const { gradeOf } = require('./price');
+  for (const c of ['New', 'New in box', 'New with tags', 'Neu', 'New, never used']) assert.strictEqual(gradeOf(c).grade, 'New', c);
+  for (const c of ['Wie neu', 'Gebraucht – wie neu', 'Fast neu', 'Quasi neuf', 'Casi nuevo', 'Almost new', 'Nearly new']) assert.strictEqual(gradeOf(c).grade, 'Used (Like New)', c);
+  for (const c of ['Practically new', 'Nearly-new', 'Hardly used, as new']) assert.strictEqual(gradeOf(c).grade, 'Used (Like New)', c);
+  for (const c of ['New, box opened', 'New (opened)', 'New, opened but never used']) assert.strictEqual(gradeOf(c).grade, 'Open Box', c);
+  for (const c of ['New, never opened', 'New, unopened', 'Factory sealed, new', 'Brand-new']) assert.strictEqual(gradeOf(c).grade, 'New', c);
+  for (const c of ['Used, new tires', 'Good, new battery', 'Lightly used, new tires', 'Refurbished, new battery', 'Not new']) assert.strictEqual(gradeOf(c).grade, 'Used (Good)', c);
+  const { conditionGroup } = require('./sold-comps');
+  assert.deepStrictEqual(['New, never used', 'Lightly used', 'Pre-Owned', 'Wie neu', 'As new'].map(conditionGroup), ['new', 'used', 'used', 'used', 'used']);
+  const json = (c, ...prices) => JSON.parse(require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), '--condition', c, ...prices], { encoding: 'utf8' }).stdout.split('JSON: ')[1]);
+  assert.deepStrictEqual([json('New in box', '150', '160', '170').drop, json('New with tags', '150').drop], [160, null]);
+  assert.match(json('Used (Good)', '50', '60', '70').noteIfNew, /NO VALUE FOR A NEW ITEM: 3 sales of new ones are needed/);
 });

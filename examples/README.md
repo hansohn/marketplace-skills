@@ -15,7 +15,7 @@ examples/
     └── Strider-12-Sport-evaluation.md   # evaluate-listing output for listing.txt
 ```
 
-The output files are real runs from December 29, 2026, with a comment added at the top
+The output files are real runs from December 29 (shortlist) and 30, 2026, with a comment added at the top
 and progress messages left out. The sold
 prices are real. The items for sale in `buying/` are made up, so that no seller's post is in this
 repo. Your results differ, because prices change and a model writes the text.
@@ -23,8 +23,8 @@ repo. Your results differ, because prices change and a model writes the text.
 - **`inventory.csv`** has a **known issue** (the seat puncture on the Strider) and
   **extras in the notes** (the UPPAbaby keeps *bassinet, rain shield, original box*, but leaves
   out standard parts such as *canopy, basket*).
-- **Fair value** is $70 in the shortlist and $72 in the evaluation. The same sales were used, but
-  the evaluation left out one $15 sale by choice. That also changes the confidence.
+- **Fair value** is $70 in the shortlist and $66 in the evaluation. The sales were saved on different days,
+  and the evaluation left out a $15 and a $30 sale by choice. That also changes the confidence.
 - **File names:** a real run writes `{ItemPrefix}-Listing.md`. `.gitignore` blocks that name, so that
   a personal listing is not committed by accident. The sample has another name for that reason.
 

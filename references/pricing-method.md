@@ -26,7 +26,8 @@ incompatible variants, e.g. Strider Sport vs Pro vs Classic).
    - `list = round( P75(cleaned) × conditionFactor )` — the robust "upper cluster."
    - `drop = round( median(cleaned) × conditionFactor )` — the quick-sell midpoint (use
      if no bites in 7–10 days).
-   Round to whole units, or to the step of the currency in `scripts/regions.js` (100 for yen).
+
+   Round both to whole units, or to the step of the currency in `scripts/regions.js` (100 for yen).
 
    For **web prices**, and for a saved file with `"asking": true` (Facebook listings marked as sold), use the median as the list price and the 25th percentile as the drop
    price. They are mostly asking prices, which run above sale prices. Skip step 0 for such a file: pickup prices have

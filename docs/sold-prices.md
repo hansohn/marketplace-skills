@@ -8,7 +8,7 @@ shows how to set the key.
 - Results are saved to `./comps/` and reused for 90 days.
 - If prices are saved under a similar name, a search for one item lists those files and fetches
   nothing. Add `--refresh` to fetch anyway.
-- Only the item name and the eBay site are sent, and the point if you add `--near` (see [Other countries](#other-countries)).
+- Only the item name and the eBay site are sent, and the point and radius if you add `--near` (see [Other countries](#other-countries)).
 - An environment variable with the same name wins over the settings file.
 - Do not keep the key in a listing folder or in this repo.
 
@@ -44,7 +44,7 @@ copy the page and press Enter. Pages of ebay.com are saved as a table. Pages of 
 saved as text, and Claude reads them.
 
 For rare or valuable items, copy a Product Research page from Seller Hub instead. It covers
-three years and shows real Best Offer prices.
+three years and shows real Best Offer prices. It is saved as text too.
 
 ## Use another service
 

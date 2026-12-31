@@ -382,3 +382,11 @@ test('ranking uses the newest copy of a listing, also from an added wording', ()
   const newest = new Map(readSaved(out).map((l) => [l.id, l.price]));
   assert.deepStrictEqual([newest.get('5'), newest.get('6')], [40, 65]);
 }));
+
+test('a cheap new item without a value keeps a place among the used ones', () => {
+  const item = (id, price, condition) => ({ id, site: 'facebook', title: id, price, pickup: true, condition });
+  const prices = { confidence: 'high', dropByGrade: { New: null, 'Used (Like New)': 53, 'Used (Good)': 50 } };
+  const out = rank([item('1', 80, 'Used - Good'), item('2', 70, 'Used - Good'), item('3', 120, 'New'), item('4', 30, 'New')], ['1', '2', '3', '4'], prices);
+  assert.deepStrictEqual(out.split('\n').slice(0, 4).map((l) => l.split(' | ').find((x, i) => i > 1 && /^[1-4]$/.test(x))), ['4', '2', '1', '3']);
+  assert.doesNotMatch(rank([item('4', 30, 'New')], ['4'], { dropByGrade: { New: null } }), /undefined/);
+});

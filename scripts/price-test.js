@@ -193,7 +193,7 @@ test('a new item is priced only from sales of new, unopened items', () => {
   assert.strictEqual(run([...used, ...fresh], '--exclude', '15').json.dropByGrade.New, 160, 'a used item is priced as before, with the new value beside it');
   const few = run([...used, fresh[0]], '--condition', 'Brand New');
   assert.match(few.text, /row 11, \$150[\s\S]*NO VALUE FOR A NEW ITEM: 1 sale/);
-  assert.match(few.json.note, /collectible, limited or discontinued/);
+  assert.match(few.json.noteIfNew, /collectible, limited or discontinued/);
   assert.deepStrictEqual([few.json.list, few.json.dropByGrade.New, few.json.dropByGrade['Used (Good)']], [null, null, 50]);
   assert.strictEqual(run([fresh[0]], '--condition', 'New').json.dropByGrade.New, null, 'without used sales too');
   const cli = (...args) => require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), '--condition', 'New', ...args], { encoding: 'utf8' }).stdout;
@@ -232,4 +232,14 @@ test('piped prices need a space between them', () => {
   const pipe = (input) => require('node:child_process').spawnSync(process.execPath, [require.resolve('./price')], { encoding: 'utf8', input });
   assert.match(pipe('100, 200 300\n').stdout, /Sold comps: 3 in/);
   for (const bad of ['100,200,300', '50,60,70', '100,200']) assert.match(pipe(bad).stderr, /Put a space between/, bad);
+});
+
+test('every wording of an unopened item is priced as new, and no wording of a used one is', () => {
+  const { gradeOf } = require('./price');
+  for (const c of ['New', 'New in box', 'New with tags', 'Neu', 'New, never used']) assert.strictEqual(gradeOf(c).grade, 'New', c);
+  for (const c of ['Wie neu', 'Gebraucht – wie neu', 'Fast neu', 'Quasi neuf', 'Casi nuevo', 'Almost new', 'Nearly new']) assert.strictEqual(gradeOf(c).grade, 'Used (Like New)', c);
+  assert.strictEqual(gradeOf('Used, new tires').grade, 'Used (Good)');
+  const json = (c, ...prices) => JSON.parse(require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), '--condition', c, ...prices], { encoding: 'utf8' }).stdout.split('JSON: ')[1]);
+  assert.deepStrictEqual([json('New in box', '150', '160', '170').drop, json('New with tags', '150').drop], [160, null]);
+  assert.match(json('Used (Good)', '50', '60', '70').noteIfNew, /NO VALUE FOR A NEW ITEM/);
 });

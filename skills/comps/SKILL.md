@@ -82,7 +82,7 @@ Take a small, stated markdown for a defect the condition grade doesn't cover: "$
 
 In chat, write in the user's language, but keep names, links and amounts. For another skill, use English.
 
-Return exactly these two blocks, each under its label. For the purpose `buy`, return Block 1, then the `JSON:` line that `price.js` printed, and nothing else. If there are no used comps, return Block 1 with the MSRP and the no-data warning, then `JSON: null`. Give no MSRP estimate as a used value.
+Return exactly these two blocks, each under its label. For the purpose `buy`, return Block 1, then the `JSON:` line that `price.js` printed, and nothing else. If it printed none, return Block 1 with the MSRP and the no-data warning, then `JSON: null`. Give no MSRP estimate as a used value.
 
 ### Block 1
 
@@ -102,8 +102,8 @@ Return exactly these two blocks, each under its label. For the purpose `buy`, re
 |---|---|---|---|---|
 | {date} | [{title}]({link}) | | | |
 
-**Used range, without shipping:** ${min} – ${max} · **Median:** ${median} · **Q1–Q3:** ${q1} – ${q3}
-**Confidence:** {tier} — {N} used comps, {what was left out and why}
+**{Used | New} range, without shipping:** ${min} – ${max} · **Median:** ${median} · **Q1–Q3:** ${q1} – ${q3}
+**Confidence:** {tier} — {N} {used | new} comps, {what was left out and why}
 ```
 
 Show up to 12 rows that set the range. Link each title with the link that `--show` prints. If it says "no link", leave the title plain: never make a link. For web prices, title the section "Web search", link each source, and write "sold" or "asking" next to each price.

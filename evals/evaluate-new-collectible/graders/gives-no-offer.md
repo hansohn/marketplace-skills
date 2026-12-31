@@ -1,7 +1,5 @@
 ---
-type: tool_used
-tool: Bash
-input_match: 'offer\.js.*--fair'
-min: 0
-max: 0
+type: regex
+match: not_contains
+pattern: '\| *\$280[^\n|]*\|[^\n|]*\| *\**\$[0-9]'
 ---

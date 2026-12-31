@@ -99,7 +99,7 @@ const conditionFactor = (condition) => (Object.hasOwn(CONDITION_FACTORS, conditi
 
 const MIN_NEW_SALES = 3; // fewer sales than this do not show what a new item is worth
 
-const isNew = (condition) => ['new', 'brand new'].includes(conditionKey(condition));
+const isNew = (condition) => gradeOf(condition ?? '').grade === 'New';
 
 /** Sales of unopened items. An open box item is not one. */
 const newSales = (comps, excluded = []) => comps.filter((c) => c.group === 'new' && !c.priceUnknown && !excluded.includes(c.id) && gradeOf(c.condition).grade === 'New');
@@ -114,9 +114,9 @@ const newItemNote = (n) => `NO VALUE FOR A NEW ITEM: ${n} sale(s) of a new one, 
 const GRADE_WORDS = [
   [PARTS, 'For parts'],
   [/fair|acceptable|akzeptabel|accettabile|aceptable/i, 'Used (Fair)'],
-  [/like new|excellent|neuwertig|comme neuf|come nuovo|como nuevo/i, 'Used (Like New)'],
+  [/(?:like|almost|nearly) new|excellent|neuwertig|(?:wie|fast) neu|(?:comme|quasi|presque) neuf|(?:come|quasi) nuovo|(?:como|casi) nuevo/i, 'Used (Like New)'],
   [/open box|\b(?:new|neu|neuf|nuovo|nuevo)\b.*(?:other|without|defect|imperfect|sonstige|ohne|fehler|autre|sans|défaut|altro|senza|difett|otro|sin |defecto)/i, 'Open Box'],
-  [/\b(?:new|neu|neuf|nuovo|nuevo)\b/i, 'New'],
+  [/^(?!used|pre-owned|gebraucht|(?:d['’])?occasion|usato|usado).*\b(?:new|neu|neuf|nuovo|nuevo)\b/i, 'New'], // "Used, new tires" is not new
   [/good/i, 'Used (Good)'],
 ];
 
@@ -129,7 +129,7 @@ function gradeOf(condition = '') {
 /** A warning when a stated condition has no factor, else null. */
 function conditionWarning(condition) {
   const key = conditionKey(condition);
-  if (!key || Object.hasOwn(CONDITION_FACTORS, key)) return null;
+  if (!key || Object.hasOwn(CONDITION_FACTORS, key) || isNew(condition)) return null;
   return `WARNING: the condition "${condition}" is not known, so it is priced as Used (Good). Use one of: ${GRADES.join(', ')}.`;
 }
 
@@ -314,7 +314,7 @@ function main() {
     sales = kept;
     unopened = newSales(comps, opts.exclude);
     const why = Object.entries(skipped).filter(([, n]) => n).map(([k, n]) => `${n} ${asking ? k.replace('sale price hidden', 'price not usable') : k}`).join(', ');
-    console.log(`Using ${kept.length} of ${comps.length} rows${why ? ` (left out: ${why})` : ''}`);
+    console.log(wantsNew ? `Using ${unopened.length} of ${comps.length} rows, only new items` : `Using ${kept.length} of ${comps.length} rows${why ? ` (left out: ${why})` : ''}`);
     if (kept.length === 0 && !wantsNew) throw new Error(`no used ${asking ? 'listings with a usable price' : 'comps with a known sale price'} are left`);
   } else if (opts.prices.length === 0) {
     // accept prices piped on stdin, with whitespace or a comma and a space between them
@@ -342,7 +342,7 @@ function main() {
       unopened.forEach((c) => console.log(`New item sold: ${c.id ? `row ${c.id}, ` : ''}${money(c.price, region)}${c.date ? `, ${c.date}` : ''}${c.url ? `, ${c.url}` : ''}`));
       const note = newItemNote(unopened.length);
       console.log(note);
-      console.log(`JSON: ${JSON.stringify({ country: region.country, currency: region.currency, list: null, drop: null, dropByGrade: { New: null, ...usedByGrade }, note })}`);
+      console.log(`JSON: ${JSON.stringify({ country: region.country, currency: region.currency, list: null, drop: null, dropByGrade: { New: null, ...usedByGrade }, noteIfNew: note })}`);
       return;
     }
     sales = unopened;
@@ -378,7 +378,7 @@ function main() {
   if (shipping.typical !== null && !shipping.mixed) console.log(`  The buyer pays shipping or picks up. For free shipping on eBay, add about ${m(Math.round(shipping.typical / region.step) * region.step)} to the final price.`);
   console.log('');
   console.log(`Confidence: ${r.confidence.toUpperCase()}  (${r.cleanedN} comps, dispersion ${r.dispersion})`);
-  console.log(`JSON: ${JSON.stringify({ country: region.country, currency: region.currency, list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, dropByGrade: wantsNew ? { New: r.drop, ...usedByGrade } : { New: newValue, ...r.dropByGrade }, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
+  console.log(`JSON: ${JSON.stringify({ country: region.country, currency: region.currency, list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, dropByGrade: wantsNew ? { New: r.drop, ...usedByGrade } : { New: newValue, ...r.dropByGrade }, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed, ...(!wantsNew && newValue === null && { noteIfNew: newItemNote(unopened.length) }) })}`);
 }
 
 module.exports = { gradeOf, newSales, toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, conditionWarning, confidenceTier, analyze, selectComps, removeShipping, parseSale, CONDITION_FACTORS };

@@ -62,7 +62,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js <items.csv> --row <n> --msr
 node ${CLAUDE_PLUGIN_ROOT}/scripts/listing-fields.js --set 'Make=...' --set 'Model=...' --msrp ... --list ... [--country DE --location '<pickup location>' --lang de]
 ```
 
-Pass `--msrp` only for a price that the maker or a store states as MSRP or list price. Use single quotes, and prices as plain numbers. Copy the output as printed, with the next text on a new line after a bare `>`; it is the same on every platform.
+If comps says "seller decides", show its evidence and ask the user for a price. Then replace `--list` with `--set 'Asking=<price>'`. Pass `--msrp` only for a price that the maker or a store states as MSRP or list price. Use single quotes, and prices as plain numbers. Copy the output as printed, with the next text on a new line after a bare `>`; it is the same on every platform.
 
 If it prints `LANGUAGE`, read `${CLAUDE_PLUGIN_ROOT}/references/translation.md` and write the whole file in that language, including what the agents and scripts gave you in English. Always add `--location` then.
 

@@ -78,12 +78,12 @@ Take `--fair` from `dropByGrade` in the `JSON:` line, never from your own median
 node ${CLAUDE_PLUGIN_ROOT}/scripts/offer.js --asking 85 --fair 65 [--budget 80] [--travel 5] [--no-photos] [--country GB]
 ```
 
-If the listing and the fair value have different currencies, give no offer and say so. Copy the currency as printed: `$` stands for it below.
+If the two currencies differ, give no offer and say so. Copy the currency as printed: `$` stands for it below.
 
 - **No photo shows this item**: add `--no-photos`. If the listing can have photos that you don't have, make screenshots the first request in the report.
 - **Shipped, no offers accepted, resale, a confirmed fault that the grade doesn't cover, or the seller answered**: first read `${CLAUDE_PLUGIN_ROOT}/references/offer-cases.md`.
 
-Give no offer amount that it didn't print. **`JSON: null`, a `null` grade (follow `note`), an auction or unknown price:** give no offer, and say what is missing.
+Give no offer amount that it didn't print. **`JSON: null`, a `null` grade (New: follow `noteIfNew`), an auction or unknown price:** give no offer, and say what is missing.
 
 ### 5. Decide
 

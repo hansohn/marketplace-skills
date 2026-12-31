@@ -260,14 +260,17 @@ function rank(listings, ids, prices) {
     // A new item has no value when too few new ones were sold.
     const fair = prices ? prices.dropByGrade[grade] ?? null : 0;
     const complete = totalOf(l) !== undefined && shippingOf(l) !== undefined;
-    return { l, grade, assumed, fair, complete, over: leastOf(l) === undefined || fair === null ? Infinity : leastOf(l) - fair };
-  }).sort((a, b) => b.complete - a.complete || (a.over === b.over ? 0 : a.over - b.over));
+    const over = leastOf(l) === undefined || fair === null ? Infinity : leastOf(l) - fair;
+    // A new item is worth at least a used one like new, so that value gives its place in the order.
+    const place = fair === null && leastOf(l) !== undefined ? leastOf(l) - (prices.dropByGrade['Used (Like New)'] ?? 0) : over;
+    return { l, grade, assumed, fair, complete, over, place };
+  }).sort((a, b) => b.complete - a.complete || (a.place === b.place ? 0 : a.place - b.place));
   const line = ({ l, grade, assumed, fair, complete, over }, i) => [
     i + 1, priceText(l, region),
     !prices ? !complete && 'the price is not complete' : fair === null ? 'not compared: too few sales of this grade to give a value' : over === Infinity ? 'not compared' : `${amount(Math.abs(over), region)} ${over > 0 ? 'over' : 'under'} fair value (${amount(fair, region)})${complete ? '' : ' so far, the price is not complete'}`,
     prices ? `${grade}${assumed ? ' assumed' : ' stated'}` : l.condition || 'condition not stated', prices && over < -fair / 2 && 'CHECK: under half of the fair value', l.change, l.title, l.place, l.url,
   ].filter(Boolean).map(clean).join(' | ');
-  return [...rows.map(line), `${prices ? `Fair value confidence: ${prices.confidence}.` : 'No fair value is known, so the order is by price.'} Totals include known shipping.`].join('\n');
+  return [...rows.map(line), `${prices?.confidence ? `Fair value confidence: ${prices.confidence}.` : prices ? 'No fair value is known for a new item.' : 'No fair value is known, so the order is by price.'} Totals include known shipping.`].join('\n');
 }
 
 /** Every listing in the saved searches with the country and currency of its search, the newest copy of each last. "checkedAt" is later than its search if a wording was added. */

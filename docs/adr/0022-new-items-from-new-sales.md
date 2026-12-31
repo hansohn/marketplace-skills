@@ -22,5 +22,7 @@ been told that a good price was too high.
 
 ## Consequences
 
+- The price provider is asked for used items only, so a saved file usually has few new sales or none. A copied eBay page
+  has both. Most new items therefore get no value.
 - A seller of a new item often has to set the price.
 - The model decides if an item is collectible, limited or discontinued. The script cannot know that.

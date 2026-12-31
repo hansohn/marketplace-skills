@@ -48,6 +48,8 @@ incompatible variants, e.g. Strider Sport vs Pro vs Classic).
 | Fair | 0.88 |
 | For parts / Needs repair / Not working | 0.70 |
 
+Any other condition counts as Good, and the script prints a warning.
+
 ## New items
 
 **New** means unused and unopened. **Like New** is a used item in excellent condition. Used prices do not show what a new item is worth.
@@ -56,8 +58,6 @@ incompatible variants, e.g. Strider Sport vs Pro vs Classic).
 - **Fewer:** give no fair value, offer or list price. Show the sales and the lowest current retail price, with links. For a
   buyer, the retail price is the ceiling. A seller sets the price.
 - **Exception:** a collectible, limited or discontinued item can sell above its retail price. Name no ceiling for it.
-
-Any other condition counts as Good, and the script prints a warning.
 
 ## Two rules the number can't capture
 

@@ -57,12 +57,12 @@ const soldUrl = (query, site = 'ebay.com') =>
 
 /** eBay names the condition in the language of the site: English, German, French, Italian or Spanish. */
 const PARTS = /parts|not working|ersatzteil|defekt|pièces|ricambio|non funzionante|piezas|no funciona|desguace/i;
-const USED_ABROAD = /gebraucht|neuwertig|überholt|sehr gut|^gut|akzeptabel|occasion|comme neuf|reconditionné|usato|come nuovo|ricondizionato|usado|segunda mano|como nuevo|reacondicionado/i;
+const USED_ABROAD = /gebraucht|neuwertig|(?:wie|fast) neu|überholt|sehr gut|^gut|akzeptabel|occasion|(?:comme|quasi|presque) neuf|reconditionné|usato|(?:come|quasi) nuovo|ricondizionato|usado|segunda mano|(?:como|casi) nuevo|reacondicionado/i;
 
 function conditionGroup(condition) {
   const c = condition.toLowerCase();
   if (PARTS.test(c)) return 'parts';
-  if (/pre-owned|used|refurbished|like new|very good|^good|acceptable/.test(c) || USED_ABROAD.test(c)) return 'used';
+  if (/pre-owned|used|refurbished|(?:like|almost|nearly) new|very good|^good|acceptable/.test(c) || USED_ABROAD.test(c)) return 'used';
   if (/new|open box|\bneu\b|\bneuf\b|\bnuovo\b|\bnuevo\b/.test(c)) return 'new';
   return 'unknown';
 }

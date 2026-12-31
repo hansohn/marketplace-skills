@@ -91,10 +91,10 @@ test('no answer goes below the lowest price or above the current one, and talks 
 });
 
 test('the prices come from a listing file, and options win', () => {
-  assert.deepStrictEqual(readPrices(fs.readFileSync(LISTING, 'utf8')), { price: 70, floor: 64 });
+  assert.deepStrictEqual(readPrices(fs.readFileSync(LISTING, 'utf8')), { price: 65, floor: 62 });
   assert.deepStrictEqual(readPrices('no prices'), { price: undefined, floor: undefined });
   const run = (...args) => spawnSync(process.execPath, [require.resolve('./answer-offer'), ...args], { encoding: 'utf8' });
-  assert.match(run('--listing', LISTING, '--offer', '50').stdout, /private: \$64 \(the drop price/);
+  assert.match(run('--listing', LISTING, '--offer', '50').stdout, /private: \$62 \(the drop price/);
   assert.match(run('--listing', LISTING, '--floor', '55', '--offer', '50').stdout, /private: \$55\n/);
   assert.match(run('--price', '70', '--offer', '50').stderr, /Ask the seller/);
   assert.match(run('--listing', LISTING, '--offer', '40', '--countered', '60').stdout, /private: \$60 \(the price that you already gave/);

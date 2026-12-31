@@ -21,13 +21,13 @@
 ## Overview
 
 **Selling:** give it an item name or a CSV. It writes a listing file for each item, with a price, copy for
-Facebook Marketplace and eBay, and a photo order. It also drafts your replies to buyers.
+Facebook Marketplace, eBay or both, and a photo order. It also drafts your replies to buyers.
 
-**Buying:** tell it what you want, or give it a listing. It searches Facebook near you and eBay, checks the
-price, condition and recalls, and recommends an offer.
+**Buying:** tell it what you want, or give it a listing. It searches Facebook near you and eBay
+anywhere in your country, checks the price, condition and recalls, and recommends an offer.
 
-Prices and offers come from real sales and fixed formulas. The plugin never posts, sends a message, makes an
-offer or pays: you do.
+Prices come from real sales where there are any, and offers from a fixed formula. The plugin never posts,
+sends a message, makes an offer or pays: you do.
 
 ## Prerequisites
 
@@ -72,7 +72,7 @@ You can also ask in your own words, such as "is this stroller worth $300?".
 | `/marketplace:create-listing <item or CSV>` | Writes a listing file with price, copy and photo order. See the [CSV columns](examples/README.md#csv-columns) |
 | `/marketplace:comps <item>` | Prices an item only |
 | `/marketplace:curate-photos <folder>` | Orders photos and lists the ones to skip |
-| `/marketplace:ebay-draft` | Turns listings into a draft file that you upload in Seller Hub |
+| `/marketplace:ebay-draft` | Turns listings with eBay copy (`--platforms=fb,ebay`) into a draft file that you upload in Seller Hub |
 | `/marketplace:answer-buyer <message>` | Drafts a reply, with a counteroffer or a scam warning if needed |
 | **Buy** | |
 | `/marketplace:find-listings <item> --near=<town>` | Finds and ranks used items. Run it again to see what is new |
@@ -84,10 +84,11 @@ Good to know:
 - **The free CompSniper plan has 100 requests a month.** See [what uses one](docs/sold-prices.md#requests).
 - **A recall search that finds nothing does not prove that an item is safe.**
 - **Vehicles** and other items with an ownership title are not covered.
-- **Outside the US,** prices, currency and language follow your country. See [other countries](docs/sold-prices.md#other-countries).
+- **Outside the US,** currency and language follow your country. eBay sold prices cover the UK, Canada, Australia,
+  Germany, France, Italy and Spain. Prices elsewhere have low confidence. See [other countries](docs/sold-prices.md#other-countries).
   No native speaker has checked the translations.
-- **CompSniper is a third-party service,** and Facebook's terms restrict automated data collection. To avoid it, paste
-  text or screenshots. See [ADR 0015](docs/adr/0015-offer-math-and-listing-evaluation.md).
+- **CompSniper is a third-party service,** and Facebook's terms restrict automated data collection. To avoid that
+  collection, paste text or screenshots of a listing. See [ADR 0015](docs/adr/0015-offer-math-and-listing-evaluation.md).
 
 ## Configuration
 
@@ -96,22 +97,22 @@ Good to know:
 Set these once and every project uses them. Change them with `/config`. Claude Code saves them in
 `~/.claude/settings.json`, under `pluginConfigs`.
 
-| Setting | Example | When empty |
-|---|---|---|
-| Pickup location | `Phoenix, AZ 85016` | You are asked |
-| Country | `GB` | Detected from your location or time zone |
-| Language of listings | `de` | The language of your country |
-| Platforms | `fb,ebay` | Facebook only |
-| Home facts | `Smoke-free, pet-free home.` | Nothing is added |
-| Pickup terms | `Venmo or Zelle at pickup. No holds.` | Nothing is added |
-| Search area | `Leeds, UK` | You are asked |
-| Search radius | `40km` | 25 miles or 40 km |
+| Setting | Used for | Example | When empty |
+|---|---|---|---|
+| Pickup location | Shown in your listings | `Phoenix, AZ 85016` | You are asked |
+| Country | Currency, distance unit and eBay site | `GB` | Detected from your location or time zone |
+| Language of listings | The text of your listings | `de` | The language of your country |
+| Platforms | Which copy to write | `fb,ebay` | Facebook only |
+| Home facts | Added to every listing | `Smoke-free, pet-free home.` | Nothing is added |
+| Pickup terms | Added to Facebook listings | `Venmo or Zelle at pickup. No holds.` | Nothing is added |
+| Search area | Facebook searches near you, and prices where eBay is not covered | `Leeds, UK` | You are asked |
+| Search radius | Facebook searches only | `40km` | 25 miles or 40 km |
 
-There is no currency setting: the country sets the currency, the distance unit and the eBay site.
+There is no currency setting, because the country sets it.
 The coordinates of your search area are sent to CompSniper.
 
-To change a setting for one run, add `--location`, `--country`, `--lang` or `--platforms`. For `find-listings`, add
-`--near` or `--radius`.
+To change a setting for one run of `create-listing`, add `--location`, `--country`, `--lang` or `--platforms`. For
+`find-listings`, add `--near`, `--radius` or `--country`.
 
 ### API key
 

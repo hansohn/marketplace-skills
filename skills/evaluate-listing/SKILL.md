@@ -47,7 +47,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--new] [--count
 ```
 
 - **It asks for `--near`**: use the center of the search area, else ask before you send the listing's town. Call these last asking prices.
-- **It turns out to be used**: search again without `--new`.
+- **It turns out to be used**: search again without `--new` and rerun comps-researcher.
 - **It fails**: use its old file, else "none". Report why, and the setup steps if no API key is set.
 
 Then start the agents in the background, in one message:
@@ -61,7 +61,7 @@ Meanwhile check recalls:
 node ${CLAUDE_PLUGIN_ROOT}/scripts/recalls.js "<brand>" "<product words>"
 ```
 
-Outside the US, also follow `${CLAUDE_PLUGIN_ROOT}/references/recalls.md`. A match needs the same model, serial number and dates. Look at the results under another name too. For a child car seat in the US, name nhtsa.gov/recalls.
+Outside the US, also follow `${CLAUDE_PLUGIN_ROOT}/references/recalls.md`. A match needs the same model, serial number and dates. Check results under another name too. For a child car seat in the US, name nhtsa.gov/recalls.
 
 If you can't start agents, run the `comps` skill with purpose `buy`, and follow `${CLAUDE_PLUGIN_ROOT}/references/condition-inspection.md` yourself. Do the same for images that are only in the chat.
 
@@ -81,7 +81,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/offer.js --asking 85 --fair 65 [--budget 80] 
 
 If the two currencies differ, give no offer and say so. Copy the currency as printed: `$` stands for it below.
 
-- **No photo shows this item**: add `--no-photos`. If the listing can have photos that you don't have, make screenshots the first request in the report.
+- **No photo shows this item**: add `--no-photos`. If you may lack its photos, make screenshots the first request in the report.
 - **Shipped, no offers accepted, resale, a confirmed fault that the grade doesn't cover, or the seller answered**: first read `${CLAUDE_PLUGIN_ROOT}/references/offer-cases.md`.
 
 Give no offer amount that it didn't print. **`JSON: null`, a `null` grade (New: follow `noteIfNew`), an auction or unknown price:** give no offer, and say what is missing.
@@ -95,7 +95,7 @@ Give no offer amount that it didn't print. **`JSON: null`, a `null` grade (New: 
 | **Negotiate** | `offer.js` says offer |
 | **Buy** | `offer.js` says pay asking |
 
-The first row that fits wins. For **Ask first**, tell the user which printed offer to make if the answers are good. Strong scam signs: payment outside the marketplace before you see the item, or by wire, gift card or cryptocurrency, a deposit before viewing, a refusal to show the item, or stock photos only. A very low price alone is no proof.
+The first row that fits wins. For **Ask first**, tell the user which printed offer to make if the answers are good. Strong scam signs: payment outside the marketplace before you see the item, or by wire, gift card or cryptocurrency, a deposit before viewing, a refusal to show the item, or stock photos only. A very low price is no proof.
 
 ### 6. Report
 
@@ -111,7 +111,7 @@ Write the report in the user's language, but keep names, links and amounts. Writ
 | Asking | Fair value | Opening offer | Target | Maximum |
 |---|---|---|---|---|
 
-**Price evidence:** {N} used comps, median ${median}, confidence {tier}. {source and date}
+**Price evidence:** {N} comps, median ${median}, confidence {tier}. {source and date}
 
 | Closest comps | Price | Sold or asking | Date | Condition |
 |---|---|---|---|---|

@@ -111,7 +111,8 @@ const newItemNote = (n) => `NO VALUE FOR A NEW ITEM: ${n === undefined ? '' : `$
 /** A warning when a stated condition has no factor, else null. */
 function conditionWarning(condition) {
   const key = conditionKey(condition);
-  if (!key || Object.hasOwn(CONDITION_FACTORS, key) || isNew(condition)) return null;
+  if (!key || Object.hasOwn(CONDITION_FACTORS, key) ) return null;
+  if (isNew(condition)) return `NOTE: the condition "${condition}" is priced as New, which means unopened. If it is not, use one of: ${GRADES.join(', ')}.`;
   return `WARNING: the condition "${condition}" is not known, so it is priced as Used (Good). Use one of: ${GRADES.join(', ')}.`;
 }
 

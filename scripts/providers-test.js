@@ -346,6 +346,19 @@ test('a new item has its own search and file, which never replace the used sales
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
 
+test('a page copied as text for a new item is reused, and another copied page is named', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  const run = (...args) => { const r = require('node:child_process').spawnSync(process.execPath, [require.resolve('./sold-comps'), 'A B', '--new', '--out', '.', '--country', 'GB', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, COMPSNIPER_API_KEY: '', XDG_CONFIG_HOME: dir } }); return r.stdout + r.stderr; };
+  try {
+    fs.writeFileSync(path.join(dir, 'a-b.gb.txt'), 'x');
+    assert.match(run(), /not set[\s\S]*A copied page is saved in a-b\.gb\.txt/);
+    fs.writeFileSync(path.join(dir, 'p.txt'), 'Sold  1 Dec 2026\nA B toy\nBrand new\n£150.00\n'.repeat(8));
+    assert.match(run('--file', 'p.txt'), /a-b\.new\.gb\.txt/);
+    assert.match(run(), /using a-b\.new\.gb\.txt/);
+    assert.strictEqual(conditionGroup('Brandneu'), 'new');
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
 test('a CSV row with a new condition searches for new sales', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
   try {

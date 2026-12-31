@@ -39,13 +39,13 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--new] [--count
 
 It gets used sales from the price service and saves the `.json`. For an unopened item, add `--new`: it saves `.new.json`. Each search uses monthly quota, so search once per item. If it lists similar names, do what it prints. If it finds nothing, try one shorter name.
 
-**eBay site not covered:** the script can use Facebook listings marked as sold near a town. Add `--near <latitude,longitude>` of the center of the search area "${user_config.search_area}". Without one, ask once if you may send a town. Never use the pickup location without a yes. On a no, or no result, use web search for that country.
+**eBay site not covered:** the script can use Facebook listings marked as sold near a town. Add `--near <latitude,longitude>` of the center of the search area "${user_config.search_area}". Without one, ask once if you may send a town to the price service. Never use the pickup location without a yes. On a no, or no result, use web search.
 
 If it fails, use an old file and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices: low confidence. A web price counts only if it is the price of one real listing or sale of this item, with a link. An opinion or estimate in a forum or price guide is not a price: never give it to `price.js` or show it in the table. Report the reason. If no API key is set, pass on its setup steps. Never ask for the key or print it.
 
 For rare items, a copied Product Research page (Seller Hub > Research) shows three years. Never open eBay or Facebook pages yourself.
 
-Done when you have rows to judge, or know that none exist.
+Done when you have rows to judge, or none exist.
 
 ### 2. Reject the wrong rows
 

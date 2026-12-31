@@ -68,8 +68,8 @@ const GRADE_WORDS = [
   [/\b(?:like|almost|nearly|practically|as)[- ]new|excellent|neuwertig|(?:wie|fast) neu|(?:comme|quasi|presque) neuf|(?:come|quasi) nuovo|(?:como|casi) nuevo/i, 'Used (Like New)'],
   [/^(?:brand )?new\b(?!.*\b(?:never|not)(?: been)? opened).*\bopened\b/i, 'Open Box'],
   [/open box|\b(?:new|neu|neuf|nuovo|nuevo)\b.*(?:other|without|defect|imperfect|sonstige|ohne|fehler|autre|sans|défaut|altro|senza|difett|otro|sin |defecto)/i, 'Open Box'],
-  // Only about the whole item: not "Good, new battery", and not "New battery, good condition".
-  [/^\s*(?:brand[- ]?|fabrik|totalmente |(?:factory )?sealed,? )?(?:new|neu|neuf|nuovo|nuevo)(?=\s*(?:$|[,;:.(/–-])| (?:in(?! \d)|with|and|never|not|unopened|unused|sealed|condition|old stock|mit|avec|dans|con|en|sigillato|precintado)\b)/i, 'New'],
+  // Only about the whole item: not "Good, new battery", "New battery, good condition" or "New in 2020, lightly used".
+  [/^\s*(?:brand[- ]?|fabrik|totalmente |(?:factory )?sealed,? )?(?:new|neu|neuf|nuovo|nuevo)\b(?!\s+(?:in \d|(?:batter|tire|tyre|wheel|screen|strap|cover|seat|engine|motor|part|paint|belt|blade|cable|charger|handle|filter|pad|brake|lens|cushion|zipper|sole)\w*))(?!.*(?<!never |not |jamais |mai )\b(?:used|good|fair|gebraucht|usato|usado)\b)/i, 'New'],
   [/good/i, 'Used (Good)'],
 ];
 
@@ -83,7 +83,7 @@ function conditionGroup(condition) {
   const c = condition.toLowerCase();
   if (PARTS.test(c)) return 'parts';
   if (/pre-owned|(?<!never )\bused|refurbished|\b(?:like|almost|nearly|practically|as)[- ]new|very good|^good|acceptable/.test(c) || USED_ABROAD.test(c)) return 'used';
-  if (/new|open box|\bneu\b|\bneuf\b|\bnuovo\b|\bnuevo\b/.test(c)) return 'new';
+  if (/new|open box|\b(?:brand|fabrik)?neu\b|\bneuf\b|\bnuovo\b|\bnuevo\b/.test(c)) return 'new';
   return 'unknown';
 }
 
@@ -209,13 +209,13 @@ const hasUsedPrice = (comps) => comps.some((c) => c.group === 'used' && !c.price
 
 /**
  * The newest saved file that can price this item in this country, or null. For a new item (`fresh`), that is
- * a search for new ones, or a copied page with enough of them. Whether a .txt has any is not known, so it does not count. @returns {{file: string, old: boolean}|null}
+ * a search for new ones, or a copied page with enough of them. A copied .txt counts only if it was saved for a new item. @returns {{file: string, old: boolean}|null}
  */
 function findSaved(query, dirs, country, fresh) {
-  const found = [...new Set(dirs.map((d) => path.normalize(d)))].flatMap((d) => (fresh ? ['new', 'json'] : ['json', 'txt']).flatMap((kind) => {
-    const file = path.join(d, `${slugify(query)}${kind === 'new' ? NEW_SUFFIX : ''}${fileSuffix(country)}.${kind === 'txt' ? 'txt' : 'json'}`);
+  const found = [...new Set(dirs.map((d) => path.normalize(d)))].flatMap((d) => (fresh ? ['new', 'new.txt', 'json'] : ['json', 'txt']).flatMap((kind) => {
+    const file = path.join(d, `${slugify(query)}${kind.startsWith('new') ? NEW_SUFFIX : ''}${fileSuffix(country)}.${kind.endsWith('txt') ? 'txt' : 'json'}`);
     try {
-      if (kind === 'txt') return [{ file, at: fs.statSync(file).mtimeMs }];
+      if (kind.endsWith('txt')) return [{ file, at: fs.statSync(file).mtimeMs }];
       const data = JSON.parse(fs.readFileSync(file, 'utf8'));
       return (kind === 'new' ? hasNewPrice(data.comps) : fresh ? newPrices(data.comps) >= MIN_NEW_SALES : hasUsedPrice(data.comps)) ? [{ file, at: data.format === FORMAT ? Date.parse(data.capturedAt) || 0 : 0 }] : [];
     } catch { return []; } // missing or damaged
@@ -239,7 +239,7 @@ function findSimilar(query, dirs, country, fresh) {
       const file = path.join(d, f);
       try {
         // A Product Research page is saved as plain text, so only its file name says what it is.
-        const name = f.endsWith('.txt') ? path.basename(f, `${fileSuffix(country)}.txt`) : JSON.parse(fs.readFileSync(file, 'utf8')).query;
+        const name = f.endsWith('.txt') ? path.basename(f, `${suffix}.txt`) : JSON.parse(fs.readFileSync(file, 'utf8')).query;
         const [few, many] = [mine, words(name)].sort((a, b) => a.size - b.size);
         const saved = few.size > 1 && [...few].every((w) => many.has(w)) && findSaved(name, [d], country, fresh);
         return saved && !saved.old && saved.file === file ? [{ file, name }] : [];
@@ -280,7 +280,7 @@ async function fetchPrices(provider, query, key, { region, near, radius, fresh, 
   } catch (err) {
     if (!err.notCovered || !provider.searchListings) throw err;
     if (fresh) throw new Error(`${err.message}. Facebook listings do not show what a new item sold for. Use the current retail price`);
-    if (!near) throw Object.assign(new Error(`${err.message}.\nFor the last asking prices of Facebook listings that are marked as sold, add --near <latitude,longitude of a town>. The point is sent to ${provider.name}`), { fatal: true });
+    if (!near) throw Object.assign(new Error(`${err.message}.\nFor the last asking prices of Facebook listings that are marked as sold, add --near <latitude,longitude of a town>. The point is sent to ${provider.name}`), { fatal: true, noPlace: true });
   }
   const { listings, remaining } = await provider.searchListings({ site: 'facebook', query, near, ...radiusOption(radius), sold: true }, key, io);
   return {
@@ -290,13 +290,19 @@ async function fetchPrices(provider, query, key, { region, near, radius, fresh, 
   };
 }
 
+/** A copied page that was not saved for a new item can still show new sales. */
+function copiedPage(query, dirs, country) {
+  const file = dirs.map((d) => path.join(d, `${slugify(query)}${fileSuffix(country)}.txt`)).find((f) => fs.existsSync(f));
+  return file ? `\nA copied page is saved in ${file}: read the new sales in it.` : '';
+}
+
 /** Fetch and save every item. @returns {Promise<string[]>} the items that have no prices */
 async function fetchAll(queries, { out, dirs = [out], refresh, fresh, state = {}, near, radius, region = savedRegion(), provider, key, fetchFn, wait, log = console.log }) {
   const failed = [];
   for (const query of queries) {
     const saved = refresh ? null : findSaved(query, dirs, region.country, fresh);
     if (saved && !saved.old) { log(`${query}: using ${saved.file}`); continue; }
-    if (state.stopped) { failed.push(query); continue; }
+    if (state.stopped === true || (state.stopped && !fresh)) { failed.push(query); continue; }
     try {
       const { sales, remaining, asking, source } = await fetchPrices(provider, query, key, { region, near, radius, fresh, fetchFn, wait });
       const comps = toComps(sales, region.currency);
@@ -305,10 +311,9 @@ async function fetchAll(queries, { out, dirs = [out], refresh, fresh, state = {}
       const left = remaining === null || remaining === undefined ? '' : ` (${remaining} searches left this month)`;
       log(`${query}: ${save(query, '', { kind: 'sold', fresh: Boolean(fresh), comps, asking, source: `${source}, by ${provider.name}` }, out, region)}${left}`);
     } catch (err) {
-      const copied = fresh && dirs.map((d) => path.join(d, `${slugify(query)}${fileSuffix(region.country)}.txt`)).find((f) => fs.existsSync(f));
-      log(`${query}: ${err.message}${copied ? `. A copied page is saved in ${copied}: read the new sales in it` : ''}`);
+      log(`${query}: ${err.message}${fresh ? copiedPage(query, dirs, region.country) : ''}`);
       failed.push(query);
-      state.stopped = Boolean(err.fatal); // later searches would fail too
+      state.stopped = err.noPlace ? 'used' : Boolean(err.fatal); // a search for new items needs no place // later searches would fail too
     }
   }
   return failed;
@@ -396,7 +401,7 @@ async function main() {
     try {
       if (!allSaved) ({ provider, key } = connect('no prices were fetched'));
     } catch (err) {
-      throw new Error(`${err.message}${region.ebay ? '\nOr add --copy to copy the eBay page yourself.' : ''}`);
+      throw new Error(`${err.message}${region.ebay ? '\nOr add --copy to copy the eBay page yourself.' : ''}${namesOf(true).map((q) => copiedPage(q, dirs, region.country)).join('')}`);
     }
     const failed = [];
     const state = {}; // a used-up quota stops both searches

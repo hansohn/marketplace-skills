@@ -103,7 +103,8 @@ See [`examples/`](examples/) for sample output: a listing to sell an item, and a
 
 > [!NOTE]
 > Prices are estimates from eBay sales. Check them against the sales table in the listing file.
-> Retail prices come from web search, which works only in the US.
+> Retail prices come from web search. Claude Code describes its web search as US-only. If you don't have it,
+> the web searches for prices, recalls and known faults don't work either.
 > A recall search that finds nothing does not prove that an item is safe. Outside the US, recalls come from a web
 > search, and you get a link to the official site to check.
 >

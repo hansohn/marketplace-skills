@@ -32,7 +32,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --item "<link>"
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --show <finds/.../listing.json>
 ```
 
-A new link uses one request of the monthly quota. If it fails, give the reason and ask for the text or screenshots as files. Say if a saved listing is over a day old.
+A new link uses one request of the monthly quota. If it fails, say why and ask for the text or screenshots as files. Say if a saved listing is over a day old.
 
 **Stop here** if the item is sold, or has a title (car, motorcycle, trailer, boat).
 
@@ -47,6 +47,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--new] [--count
 ```
 
 - **It asks for `--near`**: use the center of the search area, else ask before you send the listing's town. Call these last asking prices.
+- **It turns out to be used**: search again without `--new`.
 - **It fails**: use its old file, else "none". Report the reason, and the setup steps if no API key is set.
 
 Then start the agents in the background, in one message:

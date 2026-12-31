@@ -68,7 +68,8 @@ const GRADE_WORDS = [
   [/\b(?:like|almost|nearly|practically|as)[- ]new|excellent|neuwertig|(?:wie|fast) neu|(?:comme|quasi|presque) neuf|(?:come|quasi) nuovo|(?:como|casi) nuevo/i, 'Used (Like New)'],
   [/^(?:brand )?new\b(?!.*\b(?:never|not)(?: been)? opened).*\bopened\b/i, 'Open Box'],
   [/open box|\b(?:new|neu|neuf|nuovo|nuevo)\b.*(?:other|without|defect|imperfect|sonstige|ohne|fehler|autre|sans|défaut|altro|senza|difett|otro|sin |defecto)/i, 'Open Box'],
-  [/^\s*(?:brand[- ]|(?:factory )?sealed,? )?(?:new|neu|neuf|nuovo|nuevo)\b/i, 'New'], // only at the start: "Good, new battery" is not new
+  // Only about the whole item: not "Good, new battery", and not "New battery, good condition".
+  [/^\s*(?:brand[- ]?|fabrik|totalmente |(?:factory )?sealed,? )?(?:new|neu|neuf|nuovo|nuevo)(?=\s*(?:$|[,;:.(/–-])| (?:in(?! \d)|with|and|never|not|unopened|unused|sealed|condition|old stock|mit|avec|dans|con|en|sigillato|precintado)\b)/i, 'New'],
   [/good/i, 'Used (Good)'],
 ];
 
@@ -190,15 +191,15 @@ function displayDate(iso) {
 function save(query, text, page, outDir, { country, currency } = savedRegion()) {
   fs.mkdirSync(outDir, { recursive: true });
   // A page with only new items never replaces the used sales.
-  const fresh = page.fresh ?? (page.kind !== 'research' && !hasUsedPrice(page.comps) && hasNewPrice(page.comps));
+  const fresh = page.fresh || (page.kind !== 'research' && !hasUsedPrice(page.comps) && hasNewPrice(page.comps));
   const base = path.join(outDir, slugify(query) + (fresh ? NEW_SUFFIX : '') + fileSuffix(country));
   if (page.kind === 'research') {
     fs.writeFileSync(`${base}.txt`, text);
     return `Saved the ${country === 'US' ? 'Product Research page' : 'page text'} to ${base}.txt`;
   }
-  const data = { format: FORMAT, query, source: page.source || 'eBay sold listings', country, currency, ...(page.asking && { asking: true }), capturedAt: new Date().toISOString(), comps: page.comps };
+  const data = { format: FORMAT, query, source: page.source || 'eBay sold listings', country, currency, ...(page.asking && { asking: true }), capturedAt: new Date().toISOString(), comps: fresh ? page.comps.filter((c) => c.group === 'new') : page.comps };
   fs.writeFileSync(`${base}.json`, JSON.stringify(data, null, 2) + '\n');
-  return `Saved ${page.comps.length} ${page.asking ? 'Facebook listings marked as sold, with their last asking price,' : 'sold listings'} to ${base}.json`;
+  return `Saved ${data.comps.length} ${page.asking ? 'Facebook listings marked as sold, with their last asking price,' : 'sold listings'} to ${base}.json`;
 }
 
 const NEW_SUFFIX = '.new';
@@ -208,10 +209,10 @@ const hasUsedPrice = (comps) => comps.some((c) => c.group === 'used' && !c.price
 
 /**
  * The newest saved file that can price this item in this country, or null. For a new item (`fresh`), that is
- * a search for new ones, or a copied page with enough of them. @returns {{file: string, old: boolean}|null}
+ * a search for new ones, or a copied page with enough of them. Whether a .txt has any is not known, so it does not count. @returns {{file: string, old: boolean}|null}
  */
 function findSaved(query, dirs, country, fresh) {
-  const found = [...new Set(dirs.map((d) => path.normalize(d)))].flatMap((d) => (fresh ? ['new', 'json', 'txt'] : ['json', 'txt']).flatMap((kind) => {
+  const found = [...new Set(dirs.map((d) => path.normalize(d)))].flatMap((d) => (fresh ? ['new', 'json'] : ['json', 'txt']).flatMap((kind) => {
     const file = path.join(d, `${slugify(query)}${kind === 'new' ? NEW_SUFFIX : ''}${fileSuffix(country)}.${kind === 'txt' ? 'txt' : 'json'}`);
     try {
       if (kind === 'txt') return [{ file, at: fs.statSync(file).mtimeMs }];
@@ -227,19 +228,20 @@ function findSaved(query, dirs, country, fresh) {
  * "Strider 12 Sport" and "Strider 12 Sport balance bike". Only the caller can tell whether they
  * are the same model ("iPhone 13" and "iPhone 13 Pro" are not), so nothing reuses them silently.
  */
-function findSimilar(query, dirs, country) {
+function findSimilar(query, dirs, country, fresh) {
+  const suffix = (fresh ? NEW_SUFFIX : '') + fileSuffix(country);
   const words = (s) => new Set(slugify(s).split('-'));
   const mine = words(query);
   return [...new Map(dirs.map((d) => [path.resolve(d), path.normalize(d)])).values()].flatMap((d) => {
     let files = [];
-    try { files = fs.readdirSync(d).filter((f) => /^[^.]+(\.[a-z]{2})?\.(json|txt)$/.exec(f)?.[1] === (fileSuffix(country) || undefined)); } catch { /* no folder */ }
+    try { files = fs.readdirSync(d).filter((f) => /^[^.]+((?:\.new)?(?:\.[a-z]{2})?)\.(json|txt)$/.exec(f)?.[1] === suffix); } catch { /* no folder */ }
     return files.flatMap((f) => {
       const file = path.join(d, f);
       try {
         // A Product Research page is saved as plain text, so only its file name says what it is.
         const name = f.endsWith('.txt') ? path.basename(f, `${fileSuffix(country)}.txt`) : JSON.parse(fs.readFileSync(file, 'utf8')).query;
         const [few, many] = [mine, words(name)].sort((a, b) => a.size - b.size);
-        const saved = few.size > 1 && [...few].every((w) => many.has(w)) && findSaved(name, [d], country);
+        const saved = few.size > 1 && [...few].every((w) => many.has(w)) && findSaved(name, [d], country, fresh);
         return saved && !saved.old && saved.file === file ? [{ file, name }] : [];
       } catch { return []; } // damaged, or saved without a name
     });
@@ -289,13 +291,12 @@ async function fetchPrices(provider, query, key, { region, near, radius, fresh, 
 }
 
 /** Fetch and save every item. @returns {Promise<string[]>} the items that have no prices */
-async function fetchAll(queries, { out, dirs = [out], refresh, fresh, near, radius, region = savedRegion(), provider, key, fetchFn, wait, log = console.log }) {
+async function fetchAll(queries, { out, dirs = [out], refresh, fresh, state = {}, near, radius, region = savedRegion(), provider, key, fetchFn, wait, log = console.log }) {
   const failed = [];
-  let stopped = false;
   for (const query of queries) {
     const saved = refresh ? null : findSaved(query, dirs, region.country, fresh);
     if (saved && !saved.old) { log(`${query}: using ${saved.file}`); continue; }
-    if (stopped) { failed.push(query); continue; }
+    if (state.stopped) { failed.push(query); continue; }
     try {
       const { sales, remaining, asking, source } = await fetchPrices(provider, query, key, { region, near, radius, fresh, fetchFn, wait });
       const comps = toComps(sales, region.currency);
@@ -304,9 +305,10 @@ async function fetchAll(queries, { out, dirs = [out], refresh, fresh, near, radi
       const left = remaining === null || remaining === undefined ? '' : ` (${remaining} searches left this month)`;
       log(`${query}: ${save(query, '', { kind: 'sold', fresh: Boolean(fresh), comps, asking, source: `${source}, by ${provider.name}` }, out, region)}${left}`);
     } catch (err) {
-      log(`${query}: ${err.message}`);
+      const copied = fresh && dirs.map((d) => path.join(d, `${slugify(query)}${fileSuffix(region.country)}.txt`)).find((f) => fs.existsSync(f));
+      log(`${query}: ${err.message}${copied ? `. A copied page is saved in ${copied}: read the new sales in it` : ''}`);
       failed.push(query);
-      stopped = Boolean(err.fatal); // later searches would fail too
+      state.stopped = Boolean(err.fatal); // later searches would fail too
     }
   }
   return failed;
@@ -317,7 +319,10 @@ const PROBLEM = {
   empty: 'No sold listings found in that text. Select the whole page before you copy it.',
 };
 
-async function capture(query, outDir, ask, region) {
+const NO_NEW = 'No sales of new items with a known price are in that text.';
+const lacksNew = (page, fresh) => fresh && page.kind === 'sold' && !hasNewPrice(page.comps);
+
+async function capture(query, outDir, ask, region, fresh) {
   const url = soldUrl(query, region.ebay);
   let previous = readClipboard();
   console.log(`\n${query}\n  ${url}`);
@@ -330,7 +335,8 @@ async function capture(query, outDir, ask, region) {
     previous = text;
     const page = readPage(text, region);
     if (PROBLEM[page.kind]) { console.log(`  ${PROBLEM[page.kind]}`); continue; }
-    return console.log(`  ${save(query, text, page, outDir, region)}`);
+    if (lacksNew(page, fresh)) { console.log(`  ${NO_NEW}`); continue; }
+    return console.log(`  ${save(query, text, { ...page, fresh }, outDir, region)}`);
   }
 }
 
@@ -363,7 +369,8 @@ async function main() {
     const text = fs.readFileSync(opts.file === '-' ? 0 : opts.file, 'utf8');
     const page = readPage(text, region);
     if (PROBLEM[page.kind]) throw new Error(PROBLEM[page.kind]);
-    return console.log(save(opts.target, text, page, opts.out, region));
+    if (lacksNew(page, opts.fresh)) throw new Error(NO_NEW);
+    return console.log(save(opts.target, text, { ...page, fresh: opts.fresh }, opts.out, region));
   }
 
   const isCsv = /\.csv$/i.test(opts.target);
@@ -378,7 +385,7 @@ async function main() {
     console.log(describe(region));
     const dirs = [opts.out, 'comps', path.join(isCsv ? path.dirname(opts.target) : '.', 'comps')];
     // Saved prices need no key.
-    const similar = isCsv || opts.refresh || opts.fresh || findSaved(opts.target, dirs, region.country) ? [] : findSimilar(opts.target, dirs, region.country);
+    const similar = isCsv || opts.refresh || findSaved(opts.target, dirs, region.country, opts.fresh) ? [] : findSimilar(opts.target, dirs, region.country, opts.fresh);
     if (similar.length) {
       console.log(`Nothing was fetched. Saved prices with a similar name:\n${similar.map((s) => `  ${s.file} (${s.name})`).join('\n')}`);
       console.log('If one is the same model and size, use that file. If not, run this command again with --refresh.');
@@ -392,7 +399,8 @@ async function main() {
       throw new Error(`${err.message}${region.ebay ? '\nOr add --copy to copy the eBay page yourself.' : ''}`);
     }
     const failed = [];
-    for (const b of batches) failed.push(...await fetchAll(b.queries, { ...opts, fresh: b.fresh, region, provider, key, dirs }));
+    const state = {}; // a used-up quota stops both searches
+    for (const b of batches) failed.push(...await fetchAll(b.queries, { ...opts, fresh: b.fresh, state, region, provider, key, dirs }));
     if (failed.length) throw new Error(`no sold prices for: ${failed.join(', ')}`);
     return;
   }
@@ -407,7 +415,8 @@ async function main() {
     rl.once('close', onClose);
     rl.question(q, (a) => { rl.off('close', onClose); resolve(a); });
   });
-  for (const q of queries) await capture(q, opts.out, ask, region);
+  // One page shows new and used sales, so an item is copied once.
+  for (const q of new Map(queries.map((n) => [slugify(n), n])).values()) await capture(q, opts.out, ask, region, opts.fresh);
   rl.close();
 }
 

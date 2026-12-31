@@ -240,8 +240,8 @@ test('every wording of an unopened item is priced as new, and no wording of a us
   for (const c of ['Wie neu', 'Gebraucht – wie neu', 'Fast neu', 'Quasi neuf', 'Casi nuevo', 'Almost new', 'Nearly new']) assert.strictEqual(gradeOf(c).grade, 'Used (Like New)', c);
   for (const c of ['Practically new', 'Nearly-new', 'Hardly used, as new']) assert.strictEqual(gradeOf(c).grade, 'Used (Like New)', c);
   for (const c of ['New, box opened', 'New (opened)', 'New, opened but never used']) assert.strictEqual(gradeOf(c).grade, 'Open Box', c);
-  for (const c of ['New, never opened', 'New, unopened', 'Factory sealed, new', 'Brand-new']) assert.strictEqual(gradeOf(c).grade, 'New', c);
-  for (const c of ['Used, new tires', 'Good, new battery', 'Lightly used, new tires', 'Refurbished, new battery', 'Not new']) assert.strictEqual(gradeOf(c).grade, 'Used (Good)', c);
+  for (const c of ['New, never opened', 'New, unopened', 'Factory sealed, new', 'Brand-new', 'New sealed', 'Brandneu', 'Totalmente nuevo', 'Neu mit Etikett', 'Neuf avec étiquettes']) assert.strictEqual(gradeOf(c).grade, 'New', c);
+  for (const c of ['Used, new tires', 'Good, new battery', 'Lightly used, new tires', 'Refurbished, new battery', 'Not new', 'New battery, good condition', 'New in 2020, lightly used']) assert.strictEqual(gradeOf(c).grade, 'Used (Good)', c);
   const { conditionGroup } = require('./sold-comps');
   assert.deepStrictEqual(['New, never used', 'Lightly used', 'Pre-Owned', 'Wie neu', 'As new'].map(conditionGroup), ['new', 'used', 'used', 'used', 'used']);
   const json = (c, ...prices) => JSON.parse(require('node:child_process').spawnSync(process.execPath, [require.resolve('./price'), '--condition', c, ...prices], { encoding: 'utf8' }).stdout.split('JSON: ')[1]);

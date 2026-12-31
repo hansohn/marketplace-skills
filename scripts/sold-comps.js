@@ -62,7 +62,7 @@ const USED_ABROAD = /gebraucht|neuwertig|(?:wie|fast) neu|überholt|sehr gut|^gu
 function conditionGroup(condition) {
   const c = condition.toLowerCase();
   if (PARTS.test(c)) return 'parts';
-  if (/pre-owned|used|refurbished|(?:like|almost|nearly) new|very good|^good|acceptable/.test(c) || USED_ABROAD.test(c)) return 'used';
+  if (/pre-owned|(?<!never )\bused|refurbished|\b(?:like|almost|nearly|practically|as)[- ]new|very good|^good|acceptable/.test(c) || USED_ABROAD.test(c)) return 'used';
   if (/new|open box|\bneu\b|\bneuf\b|\bnuovo\b|\bnuevo\b/.test(c)) return 'new';
   return 'unknown';
 }

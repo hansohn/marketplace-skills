@@ -105,7 +105,7 @@ const isNew = (condition) => gradeOf(condition ?? '').grade === 'New';
 const newSales = (comps, excluded = []) => comps.filter((c) => c.group === 'new' && !c.priceUnknown && !excluded.includes(c.id) && gradeOf(c.condition).grade === 'New');
 
 /** What to do for a new item without a value. The skills follow this text, so it is complete. */
-const newItemNote = (n) => `NO VALUE FOR A NEW ITEM: ${n} sale(s) of a new one, and ${MIN_NEW_SALES} are needed. Used prices do not show it. `
+const newItemNote = (n) => `NO VALUE FOR A NEW ITEM: ${n === undefined ? '' : `${n} sale(s) of a new one, and `}${MIN_NEW_SALES} ${n === undefined ? 'sales of new ones ' : ''}are needed. Used prices do not show it. `
   + 'Show these sales and the lowest current retail price, with links. Give no fair value, no offer amount and no list price. '
   + 'Buying: the retail price is the ceiling, and an asking price far under it needs no counteroffer. Selling: the seller sets the price. '
   + 'Exception: a collectible, limited or discontinued item can sell above its retail price, so name no ceiling for it.';
@@ -114,9 +114,10 @@ const newItemNote = (n) => `NO VALUE FOR A NEW ITEM: ${n} sale(s) of a new one, 
 const GRADE_WORDS = [
   [PARTS, 'For parts'],
   [/fair|acceptable|akzeptabel|accettabile|aceptable/i, 'Used (Fair)'],
-  [/(?:like|almost|nearly) new|excellent|neuwertig|(?:wie|fast) neu|(?:comme|quasi|presque) neuf|(?:come|quasi) nuovo|(?:como|casi) nuevo/i, 'Used (Like New)'],
+  [/\b(?:like|almost|nearly|practically|as)[- ]new|excellent|neuwertig|(?:wie|fast) neu|(?:comme|quasi|presque) neuf|(?:come|quasi) nuovo|(?:como|casi) nuevo/i, 'Used (Like New)'],
+  [/^(?:brand )?new\b(?!.*\b(?:never|not)(?: been)? opened).*\bopened\b/i, 'Open Box'],
   [/open box|\b(?:new|neu|neuf|nuovo|nuevo)\b.*(?:other|without|defect|imperfect|sonstige|ohne|fehler|autre|sans|défaut|altro|senza|difett|otro|sin |defecto)/i, 'Open Box'],
-  [/^(?!used|pre-owned|gebraucht|(?:d['’])?occasion|usato|usado).*\b(?:new|neu|neuf|nuovo|nuevo)\b/i, 'New'], // "Used, new tires" is not new
+  [/^\s*(?:brand[- ]|(?:factory )?sealed,? )?(?:new|neu|neuf|nuovo|nuevo)\b/i, 'New'], // only at the start: "Good, new battery" is not new
   [/good/i, 'Used (Good)'],
 ];
 
@@ -378,7 +379,7 @@ function main() {
   if (shipping.typical !== null && !shipping.mixed) console.log(`  The buyer pays shipping or picks up. For free shipping on eBay, add about ${m(Math.round(shipping.typical / region.step) * region.step)} to the final price.`);
   console.log('');
   console.log(`Confidence: ${r.confidence.toUpperCase()}  (${r.cleanedN} comps, dispersion ${r.dispersion})`);
-  console.log(`JSON: ${JSON.stringify({ country: region.country, currency: region.currency, list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, dropByGrade: wantsNew ? { New: r.drop, ...usedByGrade } : { New: newValue, ...r.dropByGrade }, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed, ...(!wantsNew && newValue === null && { noteIfNew: newItemNote(unopened.length) }) })}`);
+  console.log(`JSON: ${JSON.stringify({ country: region.country, currency: region.currency, list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, dropByGrade: wantsNew ? { New: r.drop, ...usedByGrade } : { New: newValue, ...r.dropByGrade }, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed, ...(!wantsNew && newValue === null && { noteIfNew: newItemNote(opts.comps ? unopened.length : undefined) }) })}`);
 }
 
 module.exports = { gradeOf, newSales, toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, conditionWarning, confidenceTier, analyze, selectComps, removeShipping, parseSale, CONDITION_FACTORS };

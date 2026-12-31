@@ -68,9 +68,9 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" 74.99+0 50
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --web 60 75      # prices from web search
 ```
 
-The `.json` file has its own currency. For the other two, add `--country`. Never convert an amount or mix currencies. Copy amounts with the currency as printed: the `$` in the formats below stands for it.
+The `.json` file has its own currency. For the other two, add `--country`. Never convert an amount or mix currencies. Copy the currency as printed: `$` stands for it below.
 
-Use its numbers as printed. If it warns that the condition is not known, run it again with the listed grade that fits, or say that it was priced as Good. It leaves out "best offer accepted" rows whose real price is unknown. A new, unopened item is priced only from sales of new ones. **`NO VALUE FOR A NEW ITEM`**: do what that text says, and write "seller decides" for the prices in Block 2. The price is without shipping, so it fits local pickup and eBay with the buyer paying shipping. If the script says the result can include shipping, say so and leave "without shipping" out of the range label. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
+Use its numbers as printed. If it warns that the condition is not known, run it again with the listed grade that fits, or say that it was priced as Good. It leaves out "best offer accepted" rows whose real price is unknown. A new, unopened item is priced only from sales of new ones. **`NO VALUE FOR A NEW ITEM`** for a new item: do what that text says, and write "seller decides" for the prices in Block 2. The price is without shipping, so it fits local pickup and eBay with the buyer paying shipping. If the script says the result can include shipping, say so and leave "without shipping" out of the range label. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
 
 Take a small, stated markdown for a defect the condition grade doesn't cover: "$72 baseline, −$7 for the seat puncture → **$65**".
 

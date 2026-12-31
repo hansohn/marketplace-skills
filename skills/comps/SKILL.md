@@ -27,7 +27,7 @@ Ask for a missing item or condition. Offer options, per `${CLAUDE_PLUGIN_ROOT}/r
 
 Look for a saved file whose name matches the item in `./comps/` or `comps/` beside the CSV:
 
-- **`.json`**: sold listings. Outside the US, the name ends in the country, such as `.gb.json`. Never use another country's. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
+- **`.json`**: sold listings. Outside the US, the name ends in the country (`.gb.json`): never use another's. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
 - **`.new.json`**: only new sales, never for a used item. A new item needs this file, or a `.json` with 3 new sales.
 - **`.txt`**: a copied eBay page, such as Product Research. Read the sold prices, shipping, dates and titles from it. Skip rows without a real sale price: a price range, or an accepted offer.
 
@@ -37,13 +37,13 @@ If no file fits, it is over 90 days old, or `--show` says OLD FORMAT, fetch the 
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--new] [--country GB]
 ```
 
-It gets used sales from the price service and saves the `.json`. For an unopened item, add `--new`: it saves `.new.json`. Each search uses monthly quota, so search once per item. If it lists files with a similar name, do what it prints. If it finds nothing, try one shorter name.
+It gets used sales from the price service and saves the `.json`. For an unopened item, add `--new`: it saves `.new.json`. Each search uses monthly quota, so search once per item. If it lists similar names, do what it prints. If it finds nothing, try one shorter name.
 
-**eBay site not covered:** the script can use Facebook listings marked as sold near a town. Add `--near <latitude,longitude>` of the center of the search area "${user_config.search_area}". Without one, ask once if you may send a town to the price service. Never use the pickup location without a yes. On a no, or no result, use web search for that country.
+**eBay site not covered:** the script can use Facebook listings marked as sold near a town. Add `--near <latitude,longitude>` of the center of the search area "${user_config.search_area}". Without one, ask once if you may send a town. Never use the pickup location without a yes. On a no, or no result, use web search for that country.
 
-If it fails, use an old file and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices: low confidence. A web price counts only if it is the price of one real listing or sale of this item, with a link. An opinion, an estimate or "they go for about $X", in a forum or a price guide, is not a price: never give it to `price.js` or show it in the table. Give the reason in the report. If no API key is set, pass on its setup steps. Never ask for the key or print it.
+If it fails, use an old file and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices: low confidence. A web price counts only if it is the price of one real listing or sale of this item, with a link. An opinion or estimate in a forum or price guide is not a price: never give it to `price.js` or show it in the table. Report the reason. If no API key is set, pass on its setup steps. Never ask for the key or print it.
 
-For rare or valuable items, a copied Product Research page (Seller Hub > Research) shows three years of sales. Never open eBay or Facebook pages yourself.
+For rare items, a copied Product Research page (Seller Hub > Research) shows three years. Never open eBay or Facebook pages yourself.
 
 Done when you have rows to judge, or know that none exist.
 

@@ -23,7 +23,7 @@ If input is missing or conflicts, follow `${CLAUDE_PLUGIN_ROOT}/references/handl
 
 ## Process
 
-Run each script as its own command, in the user's folder: don't `cd`. Never open a Facebook or eBay page yourself.
+Run each script alone, in the user's folder: don't `cd`. Never open a Facebook or eBay page yourself.
 
 ### 1. Read the listing
 
@@ -32,15 +32,15 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --item "<link>"
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --show <finds/.../listing.json>
 ```
 
-A new link uses one request of the monthly quota. If it fails, say why and ask for the text or screenshots as files. Say if a saved listing is over a day old.
+A new link uses one request of the monthly quota. If it fails, say why and ask for the text or screenshot files. Say if a saved listing is over a day old.
 
 **Stop here** if the item is sold, or has a title (car, motorcycle, trailer, boat).
 
-Find the exact make, model and size **before** you search prices. For a model plate or label, make small copies with `node ${CLAUDE_PLUGIN_ROOT}/scripts/thumbs.js <folder>`, then `Read` the original that shows it. A plate beats the title and the user: if they differ, say so. If several models with different prices fit, ask the user or the seller.
+Find the exact make, model and size **before** you search prices. For a model plate or label, make small copies with `node ${CLAUDE_PLUGIN_ROOT}/scripts/thumbs.js <folder>`, then `Read` the original that shows it. A plate beats the title and the user: if they differ, say so. If several models fit, ask the user or the seller.
 
 ### 2. Get the evidence
 
-Save sold prices first. If it lists files with a similar name, do what it prints. Leave the pricing to comps-researcher, also when comps are already saved.
+Save sold prices first. If it lists similar names, do what it prints. Leave the pricing to comps-researcher, also when comps are saved.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--new] [--country GB]  # --new: unopened
@@ -48,7 +48,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--new] [--count
 
 - **It asks for `--near`**: use the center of the search area, else ask before you send the listing's town. Call these last asking prices.
 - **It turns out to be used**: search again without `--new`.
-- **It fails**: use its old file, else "none". Report the reason, and the setup steps if no API key is set.
+- **It fails**: use its old file, else "none". Report why, and the setup steps if no API key is set.
 
 Then start the agents in the background, in one message:
 

@@ -20,7 +20,12 @@ How to check an item for sale from its photos and text. Used by `condition-inspe
 
 ## Grade
 
-Choose the best grade that the evidence supports: Used (Like New), Used (Good), Used (Fair) or For parts. If the photos are too few to grade, write "not enough evidence".
+Choose the best grade that the evidence supports: New, Open Box, Used (Like New), Used (Good), Used (Fair) or For parts. If the photos are too few to grade, write "not enough evidence".
+
+- **New**: a photo shows the sealed box or packaging, or the original tags. If the seller says "new" and no photo shows
+  that, ask for such a photo.
+- **Open Box**: opened, but never used.
+- **Used (Like New)**: used, in excellent condition.
 
 ## Condition report
 

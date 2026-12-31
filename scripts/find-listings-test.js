@@ -203,6 +203,11 @@ test('every result is shown, so cheap parts do not hide the item', () => {
 test('gradeOf maps stated conditions, and says when it assumes', () => {
   const grades = ['Used - Like New', 'Used - Good', 'Used - Fair', 'For parts or not working', 'Pre-Owned', undefined].map((c) => Object.values(gradeOf(c)));
   assert.deepStrictEqual(grades, [['Used (Like New)', false], ['Used (Good)', false], ['Used (Fair)', false], ['For parts', false], ['Used (Good)', true], ['Used (Good)', true]]);
+  // Like new is a used item. Only an unopened one is new.
+  const grade = (c) => gradeOf(c).grade;
+  for (const c of ['New', 'Brand New', 'New with tags', 'Neu', 'Neuf', 'Nuovo', 'Nuevo']) assert.strictEqual(grade(c), 'New', c);
+  for (const c of ['Open box', 'New (Other)', 'New without box', 'New with defects', 'Neu: Sonstige', 'Neuf : autre']) assert.strictEqual(grade(c), 'Open Box', c);
+  for (const c of ['Like New', 'Used - Like New', 'Neuwertig', 'Comme neuf', 'Come nuovo', 'Como nuevo']) assert.strictEqual(grade(c), 'Used (Like New)', c);
 });
 
 test('rank compares what the buyer pays, and puts incomplete prices last', () => {

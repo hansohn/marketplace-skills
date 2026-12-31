@@ -39,7 +39,7 @@ const CONDITION_FACTORS = {
   'for parts': 0.70, 'for parts or not working': 0.70, 'needs repair': 0.70, 'not working': 0.70,
 };
 
-const GRADES = ['Used (Like New)', 'Used (Good)', 'Used (Fair)', 'For parts'];
+const GRADES = ['New', 'Open Box', 'Used (Like New)', 'Used (Good)', 'Used (Fair)', 'For parts'];
 
 const DEFAULT_LIST_PCT = 0.75; // robust "upper cluster" — the old skill's "top of range"
 const DEFAULT_DROP_PCT = 0.50; // median — the quick-sell midpoint
@@ -98,7 +98,7 @@ const conditionFactor = (condition) => (Object.hasOwn(CONDITION_FACTORS, conditi
 function conditionWarning(condition) {
   const key = conditionKey(condition);
   if (!key || Object.hasOwn(CONDITION_FACTORS, key)) return null;
-  return `WARNING: the condition "${condition}" is not known, so it is priced as Used (Good). Use one of: New, Open Box, ${GRADES.join(', ')}.`;
+  return `WARNING: the condition "${condition}" is not known, so it is priced as Used (Good). Use one of: ${GRADES.join(', ')}.`;
 }
 
 /** Confidence tier from cleaned-comp count + dispersion; heterogeneity caps at medium. */

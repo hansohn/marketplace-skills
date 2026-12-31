@@ -241,10 +241,19 @@ function priceText(l, region) {
     + (l.priceUnknown ? `, ${l.priceUnknown}` : '') + (l.previousPrice > l.price ? `, was ${m(l.previousPrice)}` : '');
 }
 
+// The first match wins: "comme neuf" is a used item, and "Neuf : autre" is not a sealed one.
+const GRADE_WORDS = [
+  [PARTS, 'For parts'],
+  [/fair|acceptable|akzeptabel|accettabile|aceptable/i, 'Used (Fair)'],
+  [/like new|excellent|neuwertig|comme neuf|come nuovo|como nuevo/i, 'Used (Like New)'],
+  [/open box|\b(?:new|neu|neuf|nuovo|nuevo)\b.*(?:other|without|defect|imperfect|sonstige|ohne|fehler|autre|sans|défaut|altro|senza|difett|otro|sin |defecto)/i, 'Open Box'],
+  [/\b(?:new|neu|neuf|nuovo|nuevo)\b/i, 'New'],
+  [/good/i, 'Used (Good)'],
+];
+
 /** The grade in price.js for a stated condition. Most used items that state no grade are "good". */
 function gradeOf(condition = '') {
-  const [, grade] = [[PARTS, 'For parts'], [/fair|acceptable|akzeptabel|accettabile|aceptable/i, 'Used (Fair)'], [/new|open box|excellent|neuwertig|comme neuf|come nuovo|como nuevo/i, 'Used (Like New)'], [/good/i, 'Used (Good)']]
-    .find(([re]) => re.test(condition)) || [];
+  const [, grade] = GRADE_WORDS.find(([re]) => re.test(condition)) || [];
   return { grade: grade || 'Used (Good)', assumed: !grade };
 }
 

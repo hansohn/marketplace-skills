@@ -48,6 +48,9 @@ incompatible variants, e.g. Strider Sport vs Pro vs Classic).
 | Fair | 0.88 |
 | For parts / Needs repair / Not working | 0.70 |
 
+**New** means unused and unopened. **Like New** is a used item in excellent condition. The New price is an estimate from
+used sales, because the script leaves out sales of new items. Real sales of new items can be higher.
+
 Any other condition counts as Good, and the script prints a warning.
 
 ## Two rules the number can't capture

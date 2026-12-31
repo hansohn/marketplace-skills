@@ -50,7 +50,7 @@ Add `--photos <url,url>` for uploaded photos (one listing per run). Add `--templ
 Tell the user:
 
 1. Open Seller Hub > Reports > Uploads and upload `ebay-drafts.csv`.
-2. Open the drafts at https://www.ebay.com/sh/lst/drafts.
+2. Open the drafts at https://www.ebay.com/sh/lst/drafts, or in Seller Hub on the eBay site of the template.
 3. Check the category, add photos and item specifics, set shipping, then publish.
 
 List the item specifics from the listing, because the draft file doesn't carry them.

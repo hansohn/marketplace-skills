@@ -15,7 +15,7 @@ create an eBay draft. It also drafts replies to buyers. To buy, it finds listing
 
 ```
 .claude-plugin/plugin.json  → plugin manifest (name, version, description)
-skills/<name>/SKILL.md       → one skill per directory (nothing else lives here)
+skills/<name>/SKILL.md       → one skill per directory (create-listing also holds its older evals/)
 agents/<name>.md             → least-privilege subagent personas (registered in plugin.json)
 platforms/<name>.md          → one file per marketplace format (drives generation)
 templates/listing.md         → output file skeleton with {PLACEHOLDER} slots
@@ -28,6 +28,7 @@ references/offer-cases.md     → options of offer.js for special cases (evaluat
 references/condition-inspection.md → how condition-inspector checks an item for sale
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
+docs/sold-prices.md, docs/ebay-mcp.md → user guides for prices and the optional eBay MCP server
 docs/trials/                  → native listing tool trial and its decision rule
 scripts/providers/            → services for sold prices and listings, one file each (ADR 0013)
 scripts/regions.js            → currency, distance unit and eBay site of each country (ADR 0018)
@@ -68,11 +69,11 @@ evals/workspace/              → skill-creator eval run outputs (gitignored)
   skills live at the **plugin root**, not inside a skill folder. Resolve them as
   `${CLAUDE_PLUGIN_ROOT}/platforms/…` etc. A bare `platforms/foo.md` read relative
   to `skills/create-listing/` will 404.
-- **Platforms are file-driven and extensible.** The orchestrator iterates
-  `platforms/*.md`; adding a marketplace is just a new file (sections: `## Aliases`,
-  `## Format rules`, `## Block template`, `## Generation rules`) — no code change.
-  **Only `fb-marketplace` and `ebay` ship.** If you add another, also add it back to
-  the skill descriptions (they were trimmed to claim only what ships).
+- **Each platform has a format file**, `platforms/<name>.md` (sections: `## Aliases`,
+  `## Format rules`, `## Block template`, `## Generation rules`). **Only `fb-marketplace`
+  and `ebay` ship.** To add another, also change the scripts that know the two headings
+  (`check-listing-file.js`, and `HEADINGS` in `language.js`), the platform names in
+  `create-listing`, and the skill descriptions, which claim only what ships.
 - **Keep skills small.** Each `SKILL.md` stays under 3,000 tokens, with fixed logic in
   `scripts/`. Measure with `claude plugin details marketplace`.
 - **Agents** have a role, limits and a Composition section (called by, input, returns),

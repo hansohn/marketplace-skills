@@ -8,7 +8,7 @@ shows how to set the key.
 - Results are saved to `./comps/` and reused for 90 days.
 - If prices are saved under a similar name, a search for one item lists those files and fetches
   nothing. Add `--refresh` to fetch anyway.
-- Only the item name and the eBay site are sent.
+- Only the item name and the eBay site are sent, and the point if you add `--near` (see [Other countries](#other-countries)).
 - An environment variable with the same name wins over the settings file.
 - Do not keep the key in a listing folder or in this repo.
 
@@ -39,10 +39,9 @@ country. Add `--country GB`, with any two-letter code, if it is wrong.
 
 ## Copy the eBay page yourself
 
-Pages of ebay.com are saved as a table. Pages of other eBay sites are saved as text, and Claude reads them.
-
 Add `--copy` to the same command to work without a key. The script opens the search in your browser. Sign in,
-copy the page and press Enter.
+copy the page and press Enter. Pages of ebay.com are saved as a table. Pages of other eBay sites are
+saved as text, and Claude reads them.
 
 For rare or valuable items, copy a Product Research page from Seller Hub instead. It covers
 three years and shows real Best Offer prices.

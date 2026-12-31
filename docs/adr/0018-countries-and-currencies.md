@@ -1,6 +1,7 @@
 # 0018 — Detect the country, and never convert a price
 
-**Status:** Accepted. Extends [0013](0013-price-providers-and-key-file.md) and [0016](0016-find-listings.md).
+**Status:** Accepted. Language added by [0019](0019-listings-in-other-languages.md), and prices and recalls
+in other countries by [0020](0020-prices-and-recalls-in-other-countries.md). Extends [0013](0013-price-providers-and-key-file.md) and [0016](0016-find-listings.md).
 
 ## Context
 

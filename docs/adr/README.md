@@ -36,6 +36,6 @@ Format is lightweight — Status / Context / Decision / Consequences.
 | [0015](0015-offer-math-and-listing-evaluation.md) | Calculate offers with a formula, and check listings without contacting sellers | Accepted |
 | [0016](0016-find-listings.md) | Search for items to buy with CompSniper | Accepted |
 | [0017](0017-answer-buyers.md) | Calculate a seller's counteroffer with a formula, and keep the lowest price private | Accepted |
-| [0018](0018-countries-and-currencies.md) | Detect the country, and never convert a price | Accepted |
+| [0018](0018-countries-and-currencies.md) | Detect the country, and never convert a price | Accepted; extended by 0019 and 0020 |
 | [0019](0019-listings-in-other-languages.md) | Map translated labels to the English ones | Accepted |
 | [0020](0020-prices-and-recalls-in-other-countries.md) | Use last asking prices where eBay sales are not covered | Accepted |

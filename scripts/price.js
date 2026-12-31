@@ -28,7 +28,7 @@
 'use strict';
 
 const { regionOf, savedRegion, describe, money, parseAmount } = require('./regions');
-const { PARTS } = require('./sold-comps');
+const { gradeOf, MIN_NEW_SALES } = require('./sold-comps');
 
 // Multiplicative condition adjustment applied to the list/drop percentiles. Baseline
 // is "good used," which is what most sold comps are. Keys are lowercased; CSV and eBay
@@ -97,8 +97,6 @@ const conditionKey = (condition) => String(condition ?? '').trim().toLowerCase()
 /** Condition string → multiplicative factor (1.0 if unknown). */
 const conditionFactor = (condition) => (Object.hasOwn(CONDITION_FACTORS, conditionKey(condition)) ? CONDITION_FACTORS[conditionKey(condition)] : 1.0);
 
-const MIN_NEW_SALES = 3; // fewer sales than this do not show what a new item is worth
-
 const isNew = (condition) => gradeOf(condition ?? '').grade === 'New';
 
 /** Sales of unopened items. An open box item is not one. */
@@ -110,27 +108,11 @@ const newItemNote = (n) => `NO VALUE FOR A NEW ITEM: ${n === undefined ? '' : `$
   + 'Buying: the retail price is the ceiling, and an asking price far under it needs no counteroffer. Selling: the seller sets the price. '
   + 'Exception: a collectible, limited or discontinued item can sell above its retail price, so name no ceiling for it.';
 
-// The first match wins: "comme neuf" is a used item, and "Neuf : autre" is not a sealed one.
-const GRADE_WORDS = [
-  [PARTS, 'For parts'],
-  [/fair|acceptable|akzeptabel|accettabile|aceptable/i, 'Used (Fair)'],
-  [/\b(?:like|almost|nearly|practically|as)[- ]new|excellent|neuwertig|(?:wie|fast) neu|(?:comme|quasi|presque) neuf|(?:come|quasi) nuovo|(?:como|casi) nuevo/i, 'Used (Like New)'],
-  [/^(?:brand )?new\b(?!.*\b(?:never|not)(?: been)? opened).*\bopened\b/i, 'Open Box'],
-  [/open box|\b(?:new|neu|neuf|nuovo|nuevo)\b.*(?:other|without|defect|imperfect|sonstige|ohne|fehler|autre|sans|défaut|altro|senza|difett|otro|sin |defecto)/i, 'Open Box'],
-  [/^\s*(?:brand[- ]|(?:factory )?sealed,? )?(?:new|neu|neuf|nuovo|nuevo)\b/i, 'New'], // only at the start: "Good, new battery" is not new
-  [/good/i, 'Used (Good)'],
-];
-
-/** The grade in price.js for a stated condition. Most used items that state no grade are "good". */
-function gradeOf(condition = '') {
-  const [, grade] = GRADE_WORDS.find(([re]) => re.test(condition)) || [];
-  return { grade: grade || 'Used (Good)', assumed: !grade };
-}
-
 /** A warning when a stated condition has no factor, else null. */
 function conditionWarning(condition) {
   const key = conditionKey(condition);
-  if (!key || Object.hasOwn(CONDITION_FACTORS, key) || isNew(condition)) return null;
+  if (!key || Object.hasOwn(CONDITION_FACTORS, key) ) return null;
+  if (isNew(condition)) return `NOTE: the condition "${condition}" is priced as New, which means unopened. If it is not, use one of: ${GRADES.join(', ')}.`;
   return `WARNING: the condition "${condition}" is not known, so it is priced as Used (Good). Use one of: ${GRADES.join(', ')}.`;
 }
 

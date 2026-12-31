@@ -22,8 +22,9 @@ been told that a good price was too high.
 
 ## Consequences
 
-- The price provider is asked for used items only, so a saved file usually has few new sales or none. A copied eBay page
-  has both. Most new items therefore get no value. `sold-comps.js` also searches again when a saved file has only new
-  sales, and replaces that file.
+- A new item has its own search (`sold-comps.js --new`), which replaces the search for used ones, so it costs no extra
+  request. Only an item that turns out to be used needs a second one.
+- The new sales have their own file, `<item>.new.json`, so neither search replaces the other's prices.
+- Where eBay sales are not covered, a new item gets no value. The Facebook fallback only finds used items.
 - A seller of a new item often has to set the price.
 - The model decides if an item is collectible, limited or discontinued. The script cannot know that.

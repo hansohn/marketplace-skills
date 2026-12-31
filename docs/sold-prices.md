@@ -6,6 +6,8 @@ shows how to set the key.
 
 - Each item uses one search. The free plan has 100 a month.
 - Results are saved to `./comps/` and reused for 90 days.
+- The search is for used items. For a new, unopened one, add `--new`. In a CSV, a row with the condition New does this by itself.
+  These sales are saved as `strider-12-sport.new.json`.
 - If prices are saved under a similar name, a search for one item lists those files and fetches
   nothing. Add `--refresh` to fetch anyway.
 - Only the item name and the eBay site are sent, and the point and radius if you add `--near` (see [Other countries](#other-countries)).

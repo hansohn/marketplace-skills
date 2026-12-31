@@ -1,7 +1,7 @@
 {
   "name": "marketplace",
   "description": "Skills for buying and selling secondhand items on Facebook Marketplace and eBay. Pricing research, photo review, listing generation, replies to buyers, and checks and offers for items you want to buy.",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "author": {
     "name": "Ryan Hansohn"
   },

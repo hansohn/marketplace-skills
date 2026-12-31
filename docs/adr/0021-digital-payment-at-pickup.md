@@ -24,6 +24,8 @@ Provider pages, read in December 2026, show that a digital payment seldom gives 
 - **Digital payment is the default for a pickup.** Cash is the exception.
 - **The buyer pays after checking the item, with the item present.** The seller hands it over when the money shows in
   their own app.
+- **A seller who takes only cash gets a question, and the buyer a warning.** The message asks if a digital payment is
+  possible. Cash only is not a scam sign, because many honest sellers prefer it.
 - **The skills treat each payment at a pickup as final** and rank no app by its protection. The PayPal exception is
   uncertain, so the user must not rely on it.
 - **eBay items stay in eBay's checkout.** eBay covers nothing that is paid outside it.

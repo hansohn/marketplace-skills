@@ -9,7 +9,7 @@ description: Help a buyer check someone else's listing before they buy - is the 
 
 ## When to use
 
-The user may buy an item. For one they own: `/marketplace:comps` or `/marketplace:create-listing`.
+For an item that the user owns: `/marketplace:comps` or `/marketplace:create-listing`.
 
 ## Required inputs
 
@@ -17,9 +17,9 @@ The user may buy an item. For one they own: `/marketplace:comps` or `/marketplac
 - **Asking price** and **stated condition**: from the listing, else ask
 - **Purpose**: personal use, unless the user says resale.
 - **Budget, travel cost**: only if the user gives them
-- **Country**: `--country`, else that of the place or link in the request, else the saved setting "${user_config.country}", else that of the search area "${user_config.search_area}". Add it as `--country <two-letter code>` to `sold-comps.js` and `offer.js` only. If nothing tells it, leave it out: the scripts use the time zone. If they can't tell, ask.
+- **Country**: `--country`, else that of the place or link in the request, else the saved setting "${user_config.country}", else that of the search area "${user_config.search_area}". Add `--country <two-letter code>` to `sold-comps.js` and `offer.js` only. If unknown, leave it out: the scripts use the time zone, or tell you to ask.
 
-If something is missing or conflicts, follow `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
+If input is missing or conflicts, follow `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
 
 ## Process
 
@@ -34,13 +34,13 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --show <finds/.../listing.js
 
 A new link uses one request of the monthly quota. If it fails, give the reason and ask for the text or screenshots as files. Say if a saved listing is over a day old.
 
-**Stop here** if the item is sold, or has a title (car, motorcycle, trailer, boat): this skill doesn't cover those.
+**Stop here** if the item is sold, or has a title (car, motorcycle, trailer, boat).
 
 Find the exact make, model and size **before** you search prices. For a model plate or label, make small copies with `node ${CLAUDE_PLUGIN_ROOT}/scripts/thumbs.js <folder>`, then `Read` the original that shows it. A plate beats the title and the user: if they differ, say so. If several models with different prices fit, ask the user or the seller.
 
 ### 2. Get the evidence
 
-Save sold prices first. If it lists files with a similar name, do what it prints. Leave the pricing to comps-researcher.
+Save sold prices first. If it lists files with a similar name, do what it prints. Leave the pricing to comps-researcher, also when comps are already saved.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--country GB]
@@ -66,7 +66,7 @@ If you can't start agents, run the `comps` skill with purpose `buy`, and follow 
 
 ### 3. Look up known faults
 
-Search the web once: `<make model> common problems`. Then always open the best result with WebFetch, also when the search shows no faults: a snippet is not a source. If it doesn't open, open the next one, until one opens or three failed. Keep up to two faults that a question or a test can show, each named for this model on an opened page by a repair guide, the maker or several owners. "None found" needs a link to a page that you opened. Write "sources could not be opened" only after three failed.
+Search the web once: `<make model> common problems`. Always open the best result with WebFetch, also when the search shows no faults: a snippet is not a source. If it fails, open the next, until one opens or three failed. Keep up to two faults that a question or a test can show, each named for this model on an opened page by a repair guide, the maker or several owners. "None found" needs a link to a page that you opened.
 
 A known fault is about the model, not this item. It changes no grade, repair cost or verdict until a photo, the seller or a test confirms it.
 
@@ -80,10 +80,10 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/offer.js --asking 85 --fair 65 [--budget 80] 
 
 All amounts must be in one currency. If the listing and the fair value differ, give no offer and say so. Copy the currency as printed: `$` stands for it below.
 
-- **No photo shows this item**: add `--no-photos`. If the listing can have photos that you don't have (pasted text, a failed download), make screenshots the first request in the report.
+- **No photo shows this item**: add `--no-photos`. If the listing can have photos that you don't have, make screenshots the first request in the report.
 - **Shipped, no offers accepted, resale, a confirmed fault that the grade doesn't cover, or the seller answered**: first read `${CLAUDE_PLUGIN_ROOT}/references/offer-cases.md`.
 
-Use the numbers as printed, and give no other offer amount. **`JSON: null`, or an auction or unknown price:** give no offer, and say what is missing.
+Give no offer amount that it didn't print. **`JSON: null`, or an auction or unknown price:** give no offer, and say what is missing.
 
 ### 5. Decide
 
@@ -98,7 +98,7 @@ The first row that fits wins. For **Ask first**, tell the user which printed off
 
 ### 6. Report
 
-Write headings and text in the language that the user writes in, but keep names, links and amounts. Write the message to the seller in the language of the listing, with a translation under it if the user writes in another. Ask the user to send you the seller's answer. Then draft the reply, as in `offer-cases.md`. For **Pay**, follow `${CLAUDE_PLUGIN_ROOT}/references/payment.md`.
+Write the report in the user's language, but keep names, links and amounts. Write the message in the language of the listing, with a translation under it if the user writes in another. Ask for the seller's answer, then draft the reply as in `offer-cases.md`. For payment, read `${CLAUDE_PLUGIN_ROOT}/references/payment.md`.
 
 ## Output format
 
@@ -119,23 +119,25 @@ Write headings and text in the language that the user writes in, but keep names,
 **Condition:** {what the photos show, and what they don't}
 **Recalls:** {match with link, possible match, none found, or not checked}
 **Known faults of this model:** {up to 2: what fails, how to test it, [{source}]({link})}. {Or: none found in [{source}]({link}), sources could not be opened, or not checked}
-**Seller and payment:** {ratings if shown, warning signs}
+**Seller and payment:** {ratings if shown, warning signs. If the seller takes cash and names no app: carrying cash to meet a stranger is a security risk}
 
 **Message to send**
-> {short and polite. One printed offer, or for Ask first the key questions and no price. One question about a known fault, if any: what happens in use, not "does it work?". No pickup day, reason or other fact that the user didn't give}
+> {one message only, short and polite. One printed offer, or for Ask first the key questions and no price. One question about a known fault, if any: what happens in use, not "does it work?". Only if the seller takes cash and names no app: ask if a digital payment at pickup is possible. No pickup day, reason or other fact that the user didn't give}
 
 **Check at pickup:** {3 to 6 checks for this item. For a shipped item: what to check on arrival}
-**Pay:** {pickup: a digital payment on the spot, after checking the item, never before. It is final. eBay or shipped: the marketplace's own checkout}
+**Pay:** {pickup: a digital payment, not cash, on the spot after checking the item. It is final. eBay or shipped: the marketplace's own checkout}
 ```
 
 Show the 3 to 5 comps most like the item, with the links from the comps report, or "no link". Without an offer, leave out its columns. With low confidence, call the fair value a rough guide.
 
 ## Verification
 
+- Steps 2 and 3 ran: comps-researcher, recalls and known faults.
 - Each amount matches the `price.js` or `offer.js` output.
-- Each comp has its link or "no link", none made up, and says sold or asking.
+- Each comp says sold or asking, and no link is made up.
 - Each condition statement says if it comes from a photo or the seller's text.
 - Without a photo of the item, the verdict is Ask first or Skip. An Ask first message names no price.
-- Each known fault, and "none found", has a link that you opened.
+- You opened the link of each known fault and "none found".
+- Cash-only seller: the report warns, and the message asks for digital.
 - The message claims nothing false. No recall search is called proof of safety.
 - You opened no eBay or Facebook page, and sent, offered and paid nothing.

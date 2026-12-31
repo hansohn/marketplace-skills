@@ -116,12 +116,15 @@ then restart it:
 
 | Name | Description | Example | Default |
 |---|---|---|---|
-| `location` | Place shown in your listings | `Phoenix, AZ 85016` | You are asked |
+| **Sell and buy** | | | |
 | `country` | Two-letter code. Sets the currency, distance unit and eBay site | `GB` | Detected from your location or time zone |
-| `language` | Language code for the text of your listings | `de` | The language of your country |
+| **Sell** | | | |
+| `location` | Place shown in your listings | `Phoenix, AZ 85016` | You are asked |
 | `platforms` | Sites to write copy for: `fb`, `ebay` or both | `fb,ebay` | `fb` |
+| `language` | Language code for the text of your listings | `de` | The language of your country |
 | `home_facts` | Sentence added to every listing | `Smoke-free, pet-free home.` | Nothing is added |
 | `pickup_terms` | Sentence added to Facebook listings | `Venmo or Zelle at pickup. No holds.` | Nothing is added |
+| **Buy** | | | |
 | `search_area` | Town to search near on Facebook, also used for prices where eBay is not covered. Its coordinates are sent to CompSniper | `Leeds, UK` | You are asked |
 | `search_radius` | Distance from the search area, for Facebook searches | `40km` | 25 miles or 40 km |
 
@@ -150,23 +153,32 @@ Add an argument to a command to change one run. It wins over the saved setting. 
 /marketplace:create-listing "Strider 12 Sport Balance Bike" --platforms=fb,ebay --lang=es
 ```
 
-| Argument | Description | Default |
-|---|---|---|
-| `--platforms=fb,ebay` | Sites to write copy for. A `Platforms` value in a CSV row wins | `platforms` setting |
-| `--location="Phoenix, AZ 85016"` | Place shown in the listing | `location` setting |
-| `--lang=es` | Language of the listing | `language` setting, else the language of the country |
+- `--platforms=fb,ebay`: sites to write copy for. A `Platforms` value in a CSV row wins. Default: the `platforms` setting.
+- `--location="Phoenix, AZ 85016"`: place shown in the listing. Default: the `location` setting.
+- `--lang=es`: language of the listing. Default: the `language` setting, else the language of the country.
+- `--country=GB`: currency, distance unit and eBay site. Default: the `country` setting.
+
+#### `comps`
+
+```text
+/marketplace:comps "Strider 12 Sport" --country=GB
+```
+
+- `--country=GB`: currency and eBay site. Default: the `country` setting.
 
 #### `answer-buyer`
 
 ```text
-/marketplace:answer-buyer "Would you take $40?" --lowest=55
+/marketplace:answer-buyer "Would you take $40?" --listing=Strider-12-Sport-Listing.md --lowest=55
 ```
 
-| Argument | Description | Default |
-|---|---|---|
-| `--lowest=55` | Lowest price you accept. The reply never says that you have one | Drop price in the listing file |
-| `--listing=<file>` | Listing file of the item | Found in the current folder |
-| `--lang=es` | Language of the reply | The buyer's language |
+- `--listing=<file>`: listing file of the item that the buyer asks about. Default: the one in the current folder. If
+  there are several, Claude asks which one.
+- `--lowest=55`: lowest price you accept. The reply never says that you have one. Default: the drop price in the listing file.
+- `--lang=es`: language of the reply. Default: the language of the buyer's message.
+
+The plugin has no access to your messages and saves nothing about buyers. Paste one buyer's message, or give a
+screenshot, and include any price you already offered them. Then send the reply yourself, in that buyer's chat.
 
 #### `find-listings`
 
@@ -174,12 +186,12 @@ Add an argument to a command to change one run. It wins over the saved setting. 
 /marketplace:find-listings Strider 12 Sport --near="Phoenix, AZ" --radius=40mi --max-price=80
 ```
 
-| Argument | Description | Default |
-|---|---|---|
-| `--near="Phoenix, AZ"` | Town to search near on Facebook. eBay results can be anywhere in the country | `search_area` setting |
-| `--radius=40mi` | Distance from that town | `search_radius` setting |
-| `--max-price=80` | The most to pay, including shipping | No limit |
-| `--site=fb,ebay` | Sites to search | Both, where eBay is covered |
+- `--near="Phoenix, AZ"`: town to search near on Facebook. eBay results can be anywhere in the country. Default: the
+  `search_area` setting.
+- `--radius=40mi`: distance from that town. Default: the `search_radius` setting.
+- `--max-price=80`: the most to pay, including shipping. Default: no limit.
+- `--site=fb,ebay`: sites to search. Default: both, where eBay is covered.
+- `--country=GB`: currency, distance unit and eBay site. Default: the `country` setting.
 
 #### `evaluate-listing`
 
@@ -187,16 +199,9 @@ Add an argument to a command to change one run. It wins over the saved setting. 
 /marketplace:evaluate-listing <link> --budget=80
 ```
 
-| Argument | Description | Default |
-|---|---|---|
-| `--budget=80` | The most you want to spend | None |
-| `--resale` | Says that you plan to resell the item | Personal use |
-
-#### Country
-
-`create-listing`, `comps`, `find-listings` and `evaluate-listing` also take `--country=GB`. It replaces the `country`
-setting, which sets the currency, the distance unit and the eBay site. If no language is set, it also sets the language
-of a listing.
+- `--budget=80`: the most you want to spend. Default: none.
+- `--resale`: says that you plan to resell the item. Default: personal use.
+- `--country=GB`: currency and eBay site. Default: the `country` setting.
 
 ### API key
 

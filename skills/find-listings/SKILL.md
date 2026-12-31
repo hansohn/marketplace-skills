@@ -16,7 +16,7 @@ The user wants to buy something and has no listing yet. For a listing that they 
 - **Item**: brand and model work best. For a broad item ("a stroller"), ask for the models, or the needs and size.
 - **Search area** (Facebook only): `--near`, else the saved setting "${user_config.search_area}", else ask. Any town works, such as "Phoenix, AZ" or "Leeds, UK". If several towns have the name, ask which one. Never use the pickup location instead: the point is sent to CompSniper.
 - **Radius**: `--radius`, else "${user_config.search_radius}", else leave it out: the script uses 25 miles, or 40 km.
-- **Country**: `--country`, else that of the place or link in the request, else the saved setting "${user_config.country}", else that of the search area. Outside the US, add it as `--country <two-letter code>` to `find-listings.js` and `sold-comps.js`. If nothing tells it, leave it out: the scripts use the time zone. If they can't tell, ask.
+- **Country**: `--country`, else that of the place or link in the request, else the saved setting "${user_config.country}", else that of the search area. Add it as `--country <two-letter code>` to `find-listings.js` and `sold-comps.js`. If nothing tells it, leave it out: the scripts use the time zone. If they can't tell, ask.
 - **Budget and must-haves** (optional): size, color, condition, latest date.
 
 If something is missing, ask once with options, as in `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`. Vehicles and other titled items aren't covered.
@@ -79,13 +79,13 @@ Give the item numbers from the links that you kept, without the unclear ones. Ad
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --rank 901,902,802 --prices '<JSON line>'
 ```
 
-Keep that order and those numbers. The totals include shipping. Move an item down only for a must-have, distance or age, and say why.
+Keep that order and those numbers. The totals include known shipping. Move an item down only for a must-have, distance or age, and say why.
 
 `CHECK` marks a price under half of the fair value: a reason to look closer, not a win. An auction price is a bid. "Pickup only, place not known" can be anywhere in the country.
 
 ### 5. Offer the next step
 
-Show 5 items at most. Then name up to 2 unclear ones to open first, in the order of the search output: only those under the fair value for Used (Good), if it is known. Take a bid or a price without its shipping only if there is no other, and keep that label. Say how many more are unclear. It can be a cheaper product, so never call it a deal, and don't mention the fair value next to it, not even "under fair value".
+Show 5 items at most. Then name up to 2 unclear ones to open first, in the order of the search output: only those under the fair value for Used (Good), if it is known. Take a bid or a price without its shipping only if there is no other, and keep that label. Say how many more are unclear. An unclear item can be a cheaper product, so never call it a deal, and don't mention the fair value next to it, not even "under fair value".
 
 Then offer to run `/marketplace:evaluate-listing` on the ones that the user picks. Each one uses a request. Don't fetch details before the user picks.
 

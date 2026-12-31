@@ -36,7 +36,8 @@ const fs = require('fs');
 const path = require('path');
 const { connect, coordinates, ebaySiteFor } = require('./providers');
 const { regionOf, savedRegion, describe, money, parseAmount, fileSuffix, ebayItem, needCountry } = require('./regions');
-const { slugify, PARTS } = require('./sold-comps');
+const { slugify } = require('./sold-comps');
+const { gradeOf } = require('./price');
 
 const MAX_AGE_HOURS = 24; // prices and status change quickly
 const MAX_PHOTOS = 12;
@@ -241,22 +242,6 @@ function priceText(l, region) {
     + (l.priceUnknown ? `, ${l.priceUnknown}` : '') + (l.previousPrice > l.price ? `, was ${m(l.previousPrice)}` : '');
 }
 
-// The first match wins: "comme neuf" is a used item, and "Neuf : autre" is not a sealed one.
-const GRADE_WORDS = [
-  [PARTS, 'For parts'],
-  [/fair|acceptable|akzeptabel|accettabile|aceptable/i, 'Used (Fair)'],
-  [/like new|excellent|neuwertig|comme neuf|come nuovo|como nuevo/i, 'Used (Like New)'],
-  [/open box|\b(?:new|neu|neuf|nuovo|nuevo)\b.*(?:other|without|defect|imperfect|sonstige|ohne|fehler|autre|sans|défaut|altro|senza|difett|otro|sin |defecto)/i, 'Open Box'],
-  [/\b(?:new|neu|neuf|nuovo|nuevo)\b/i, 'New'],
-  [/good/i, 'Used (Good)'],
-];
-
-/** The grade in price.js for a stated condition. Most used items that state no grade are "good". */
-function gradeOf(condition = '') {
-  const [, grade] = GRADE_WORDS.find(([re]) => re.test(condition)) || [];
-  return { grade: grade || 'Used (Good)', assumed: !grade };
-}
-
 /**
  * Compare what the buyer pays with the fair value for the grade. Best first, incomplete prices last.
  * Without prices, no fair value is known, and the lowest total is first.
@@ -272,13 +257,14 @@ function rank(listings, ids, prices) {
   const rows = [...new Set(ids)].map((id) => {
     const l = byId.get(id);
     const { grade, assumed } = gradeOf(l.condition);
-    const fair = prices ? prices.dropByGrade[grade] : 0;
+    // A new item has no value when too few new ones were sold.
+    const fair = prices ? prices.dropByGrade[grade] ?? null : 0;
     const complete = totalOf(l) !== undefined && shippingOf(l) !== undefined;
-    return { l, grade, assumed, fair, complete, over: leastOf(l) === undefined ? Infinity : leastOf(l) - fair };
+    return { l, grade, assumed, fair, complete, over: leastOf(l) === undefined || fair === null ? Infinity : leastOf(l) - fair };
   }).sort((a, b) => b.complete - a.complete || (a.over === b.over ? 0 : a.over - b.over));
   const line = ({ l, grade, assumed, fair, complete, over }, i) => [
     i + 1, priceText(l, region),
-    !prices ? !complete && 'the price is not complete' : over === Infinity ? 'not compared' : `${amount(Math.abs(over), region)} ${over > 0 ? 'over' : 'under'} fair value (${amount(fair, region)})${complete ? '' : ' so far, the price is not complete'}`,
+    !prices ? !complete && 'the price is not complete' : fair === null ? 'not compared: too few sales of this grade to give a value' : over === Infinity ? 'not compared' : `${amount(Math.abs(over), region)} ${over > 0 ? 'over' : 'under'} fair value (${amount(fair, region)})${complete ? '' : ' so far, the price is not complete'}`,
     prices ? `${grade}${assumed ? ' assumed' : ' stated'}` : l.condition || 'condition not stated', prices && over < -fair / 2 && 'CHECK: under half of the fair value', l.change, l.title, l.place, l.url,
   ].filter(Boolean).map(clean).join(' | ');
   return [...rows.map(line), `${prices ? `Fair value confidence: ${prices.confidence}.` : 'No fair value is known, so the order is by price.'} Totals include known shipping.`].join('\n');

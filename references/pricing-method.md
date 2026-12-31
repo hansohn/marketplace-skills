@@ -5,7 +5,7 @@ model in the number**. `scripts/price.js` is the source of truth; run it and use
 output verbatim. This file documents the identical method for when the script can't run
 (no Bash/Node) so you can compute it by hand — never eyeball or fabricate the stats.
 
-Inputs: the **Pre-Owned** sold-item prices only (exclude New/parts, "best offer accepted" rows whose real price is unknown). Condition grade and an optional "heterogeneous" flag (comp set mixes
+Inputs: the **Pre-Owned** sold-item prices only (exclude New/parts, but see [New items](#new-items), "best offer accepted" rows whose real price is unknown). Condition grade and an optional "heterogeneous" flag (comp set mixes
 incompatible variants, e.g. Strider Sport vs Pro vs Classic).
 
 ## Steps
@@ -41,15 +41,21 @@ incompatible variants, e.g. Strider Sport vs Pro vs Classic).
 
 | Grade | Factor |
 |---|---|
-| New / Brand New | 1.10 |
+| New / Brand New | none: see below |
 | Like New / Open Box / New Other | 1.05 |
 | Excellent | 1.05 |
 | **Good / Used / Pre-Owned (baseline)** | **1.00** |
 | Fair | 0.88 |
 | For parts / Needs repair / Not working | 0.70 |
 
-**New** means unused and unopened. **Like New** is a used item in excellent condition. The New price is an estimate from
-used sales, because the script leaves out sales of new items. Real sales of new items can be higher.
+## New items
+
+**New** means unused and unopened. **Like New** is a used item in excellent condition. Used prices do not show what a new item is worth.
+
+- **Three or more sales of new ones:** use only these, with the steps above and no condition factor. Open box sales do not count.
+- **Fewer:** give no fair value, offer or list price. Show the sales and the lowest current retail price, with links. For a
+  buyer, the retail price is the ceiling. A seller sets the price.
+- **Exception:** a collectible, limited or discontinued item can sell above its retail price. Name no ceiling for it.
 
 Any other condition counts as Good, and the script prints a warning.
 

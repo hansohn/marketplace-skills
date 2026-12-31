@@ -48,7 +48,7 @@ Done when you have rows to judge, or know that none exist.
 
 ### 2. Reject the wrong rows
 
-Read every title and list the row ids that are not the same thing in used, working, complete form:
+Read every title, of new rows too, and list the row ids that are not the same item, working and complete:
 
 - other models, sizes or generations
 - replacement parts, "for parts", accessories sold alone
@@ -64,25 +64,25 @@ Skip if it was given. Otherwise search for the manufacturer's price, or an autho
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --comps <file.json> --exclude 3,7
-node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" 74.99+0 50+23 59  # .txt page: price+shipping, 0 = free
+node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" 74.99+0 50+23 59  # .txt page: price+shipping, 0 = free. New item: only new rows
 node ${CLAUDE_PLUGIN_ROOT}/scripts/price.js --condition "<condition>" --web 60 75      # prices from web search
 ```
 
 The `.json` file has its own currency. For the other two, add `--country`. Never convert an amount or mix currencies. Copy amounts with the currency as printed: the `$` in the formats below stands for it.
 
-Use its numbers as printed. If it warns that the condition is not known, run it again with the listed grade that fits, or say that it was priced as Good. It leaves out new items, and "best offer accepted" rows whose real price is unknown. The price is without shipping, so it fits local pickup and eBay with the buyer paying shipping. If the script says the result can include shipping, say so and leave "without shipping" out of the range label. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
+Use its numbers as printed. If it warns that the condition is not known, run it again with the listed grade that fits, or say that it was priced as Good. It leaves out "best offer accepted" rows whose real price is unknown. A new, unopened item is priced only from sales of new ones. **`NO VALUE FOR A NEW ITEM`**: do what that text says, and write "seller decides" for the prices in Block 2. The price is without shipping, so it fits local pickup and eBay with the buyer paying shipping. If the script says the result can include shipping, say so and leave "without shipping" out of the range label. If Node is missing, follow `${CLAUDE_PLUGIN_ROOT}/references/pricing-method.md` by hand.
 
 Take a small, stated markdown for a defect the condition grade doesn't cover: "$72 baseline, −$7 for the seat puncture → **$65**".
 
 **`LAST ASKING PRICE`** in the `--show` output: these are Facebook listings marked as sold. Title the section "Facebook — Listings Marked as Sold", write "last asking" next to each price and "Listed" above the dates. Never call them sale prices.
 
-**No used comps:** with an MSRP, suggest 40–60% of it and say there is no resale data. With neither, leave the tables empty, write `> ⚠️ No comparable sales data found.` and suggest another search phrase or a niche forum.
+**No comps for a used item:** with an MSRP, suggest 40–60% of it and say there is no resale data. With neither, leave the tables empty, write `> ⚠️ No comparable sales data found.` and suggest another search phrase or a niche forum.
 
 ## Output format
 
-If you answer in chat: write headings and text in the language that the user writes in. Keep names, links and amounts as they are. For another skill, use English.
+In chat, write in the user's language, but keep names, links and amounts. For another skill, use English.
 
-Return exactly these two blocks, each under its label. For the purpose `buy`, return Block 1, then the `JSON:` line that `price.js` printed, and nothing else. The skill that asked works out the offer. If there are no used comps, return Block 1 with the MSRP and the no-data warning, then `JSON: null`. Give no MSRP estimate as a used value.
+Return exactly these two blocks, each under its label. For the purpose `buy`, return Block 1, then the `JSON:` line that `price.js` printed, and nothing else. If there are no used comps, return Block 1 with the MSRP and the no-data warning, then `JSON: null`. Give no MSRP estimate as a used value.
 
 ### Block 1
 

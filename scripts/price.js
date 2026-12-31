@@ -16,7 +16,9 @@
  *   4. confidence = tier from comp count + dispersion (IQR/median), capped when the
  *      comp set is heterogeneous (mixed variants).
  *
- * Prices are the eBay *sold item* prices (Pre-Owned only), without shipping: a price that
+ * A new, unopened item is priced only from sales of new ones. With fewer than three, it gets no value.
+ *
+ * Prices are the eBay *sold item* prices (Pre-Owned only, apart from that), without shipping: a price that
  * included free shipping is lowered by the typical shipping charge (docs/adr/0014).
  *
  * Zero dependencies. Pure functions are exported for unit testing; run directly to
@@ -26,12 +28,13 @@
 'use strict';
 
 const { regionOf, savedRegion, describe, money, parseAmount } = require('./regions');
+const { PARTS } = require('./sold-comps');
 
 // Multiplicative condition adjustment applied to the list/drop percentiles. Baseline
 // is "good used," which is what most sold comps are. Keys are lowercased; CSV and eBay
 // condition strings both map here, and so do Facebook's ("Used - Good").
 const CONDITION_FACTORS = {
-  'new': 1.10, 'brand new': 1.10,
+  'new': 1.00, 'brand new': 1.00, // priced from sales of new items, so there is nothing to adjust
   'like new': 1.05, 'used (like new)': 1.05, 'used - like new': 1.05, 'open box': 1.05, 'new other': 1.05, 'new other (see details)': 1.05,
   'excellent': 1.05,
   'good': 1.00, 'used (good)': 1.00, 'used - good': 1.00, 'used': 1.00, 'pre-owned': 1.00,
@@ -93,6 +96,35 @@ const conditionKey = (condition) => String(condition ?? '').trim().toLowerCase()
 
 /** Condition string → multiplicative factor (1.0 if unknown). */
 const conditionFactor = (condition) => (Object.hasOwn(CONDITION_FACTORS, conditionKey(condition)) ? CONDITION_FACTORS[conditionKey(condition)] : 1.0);
+
+const MIN_NEW_SALES = 3; // fewer sales than this do not show what a new item is worth
+
+const isNew = (condition) => ['new', 'brand new'].includes(conditionKey(condition));
+
+/** Sales of unopened items. An open box item is not one. */
+const newSales = (comps, excluded = []) => comps.filter((c) => c.group === 'new' && !c.priceUnknown && !excluded.includes(c.id) && gradeOf(c.condition).grade === 'New');
+
+/** What to do for a new item without a value. The skills follow this text, so it is complete. */
+const newItemNote = (n) => `NO VALUE FOR A NEW ITEM: ${n} sale(s) of a new one, and ${MIN_NEW_SALES} are needed. Used prices do not show it. `
+  + 'Show these sales and the lowest current retail price, with links. Give no fair value, no offer amount and no list price. '
+  + 'Buying: the retail price is the ceiling, and an asking price far under it needs no counteroffer. Selling: the seller sets the price. '
+  + 'Exception: a collectible, limited or discontinued item can sell above its retail price, so name no ceiling for it.';
+
+// The first match wins: "comme neuf" is a used item, and "Neuf : autre" is not a sealed one.
+const GRADE_WORDS = [
+  [PARTS, 'For parts'],
+  [/fair|acceptable|akzeptabel|accettabile|aceptable/i, 'Used (Fair)'],
+  [/like new|excellent|neuwertig|comme neuf|come nuovo|como nuevo/i, 'Used (Like New)'],
+  [/open box|\b(?:new|neu|neuf|nuovo|nuevo)\b.*(?:other|without|defect|imperfect|sonstige|ohne|fehler|autre|sans|défaut|altro|senza|difett|otro|sin |defecto)/i, 'Open Box'],
+  [/\b(?:new|neu|neuf|nuovo|nuevo)\b/i, 'New'],
+  [/good/i, 'Used (Good)'],
+];
+
+/** The grade in price.js for a stated condition. Most used items that state no grade are "good". */
+function gradeOf(condition = '') {
+  const [, grade] = GRADE_WORDS.find(([re]) => re.test(condition)) || [];
+  return { grade: grade || 'Used (Good)', assumed: !grade };
+}
 
 /** A warning when a stated condition has no factor, else null. */
 function conditionWarning(condition) {
@@ -159,7 +191,7 @@ function analyze(rawPrices, opts = {}) {
     dropPct,
     list,
     drop,
-    dropByGrade: Object.fromEntries(GRADES.map((g) => [g, round(quantile(set, dropPct) * conditionFactor(g))])),
+    dropByGrade: Object.fromEntries(GRADES.filter((g) => g !== 'New').map((g) => [g, round(quantile(set, dropPct) * conditionFactor(g))])),
     listPercentile: Math.round(percentileRank(list, set) * 100),
     confidence,
     dispersion: round2(dispersion),
@@ -264,18 +296,26 @@ function readStdin() {
   }
 }
 
+/** The median sale of a new item, or null with too few sales. */
+function valueOfNew(sales, step) {
+  const { prices } = removeShipping(sales);
+  return prices.length < MIN_NEW_SALES ? null : analyze(prices, { step }).drop;
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  let sales, region;
+  let sales, region, unopened = [];
+  const wantsNew = isNew(opts.condition);
   if (opts.comps) {
     const { comps, country, currency, asking } = JSON.parse(require('fs').readFileSync(opts.comps, 'utf8'));
     region = savedRegion({ country, currency }); // the file knows it best
     if (asking) opts.asking = opts.web = true;
     const { kept, skipped } = selectComps(comps, opts.exclude);
     sales = kept;
+    unopened = newSales(comps, opts.exclude);
     const why = Object.entries(skipped).filter(([, n]) => n).map(([k, n]) => `${n} ${asking ? k.replace('sale price hidden', 'price not usable') : k}`).join(', ');
     console.log(`Using ${kept.length} of ${comps.length} rows${why ? ` (left out: ${why})` : ''}`);
-    if (kept.length === 0) throw new Error(`no used ${asking ? 'listings with a usable price' : 'comps with a known sale price'} are left`);
+    if (kept.length === 0 && !wantsNew) throw new Error(`no used ${asking ? 'listings with a usable price' : 'comps with a known sale price'} are left`);
   } else if (opts.prices.length === 0) {
     // accept prices piped on stdin, with whitespace or a comma and a space between them
     opts.prices = readStdin().split(/,?\s+/).filter(Boolean);
@@ -286,9 +326,27 @@ function main() {
   region ??= regionOf(opts);
   opts.step = region.step;
   sales ??= opts.prices.map((p) => parseSale(p, region)).filter((s) => s.price > 0);
-  if (sales.length === 0) {
+  if (sales.length === 0 && !opts.comps) {
     console.error('usage: price.js [--condition "Used (Good)"] [--heterogeneous] [--web] [--list-pct 0.75] [--drop-pct 0.50] [--country GB] [--currency EUR] (--comps <file.json> [--exclude 3,7] | <price>[+<shipping>] ...)');
     process.exit(2);
+  }
+
+  const newValue = valueOfNew(unopened, region.step);
+  let usedByGrade = {};
+  if (wantsNew) {
+    // Prices without a file are those of new items. Web prices are no sales.
+    if (opts.comps) usedByGrade = sales.length ? analyze(removeShipping(opts.asking ? sales.map((s) => ({ ...s, shipping: undefined })) : sales).prices, { step: region.step, dropPct: opts.asking ? 0.25 : undefined }).dropByGrade : {};
+    else unopened = opts.web ? [] : sales;
+    if (valueOfNew(unopened, region.step) === null) {
+      console.log(describe(region));
+      unopened.forEach((c) => console.log(`New item sold: ${c.id ? `row ${c.id}, ` : ''}${money(c.price, region)}${c.date ? `, ${c.date}` : ''}${c.url ? `, ${c.url}` : ''}`));
+      const note = newItemNote(unopened.length);
+      console.log(note);
+      console.log(`JSON: ${JSON.stringify({ country: region.country, currency: region.currency, list: null, drop: null, dropByGrade: { New: null, ...usedByGrade }, note })}`);
+      return;
+    }
+    sales = unopened;
+    console.log(`Priced from ${sales.length} sales of new items`);
   }
 
   // Web results, and Facebook listings marked as sold, are mostly asking prices, which run above sale prices, so aim lower.
@@ -320,10 +378,10 @@ function main() {
   if (shipping.typical !== null && !shipping.mixed) console.log(`  The buyer pays shipping or picks up. For free shipping on eBay, add about ${m(Math.round(shipping.typical / region.step) * region.step)} to the final price.`);
   console.log('');
   console.log(`Confidence: ${r.confidence.toUpperCase()}  (${r.cleanedN} comps, dispersion ${r.dispersion})`);
-  console.log(`JSON: ${JSON.stringify({ country: region.country, currency: region.currency, list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, dropByGrade: r.dropByGrade, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
+  console.log(`JSON: ${JSON.stringify({ country: region.country, currency: region.currency, list: r.list, drop: r.drop, median: r.median, q1: r.q1, q3: r.q3, conditionFactor: r.conditionFactor, dropByGrade: wantsNew ? { New: r.drop, ...usedByGrade } : { New: newValue, ...r.dropByGrade }, confidence: r.confidence, cleanedN: r.cleanedN, removed: r.removed, typicalShipping: shipping.typical, mayIncludeShipping: shipping.mixed })}`);
 }
 
-module.exports = { toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, conditionWarning, confidenceTier, analyze, selectComps, removeShipping, parseSale, CONDITION_FACTORS };
+module.exports = { gradeOf, newSales, toSortedNums, quantile, tukeyFilter, percentileRank, conditionFactor, conditionWarning, confidenceTier, analyze, selectComps, removeShipping, parseSale, CONDITION_FACTORS };
 
 if (require.main === module) {
   try {

@@ -222,6 +222,8 @@ test('rank compares what the buyer pays, and puts incomplete prices last', () =>
   assert.deepStrictEqual(lines.slice(0, 4).map((l) => /cheap|local|shipped|unknown/.exec(l)[0]), ['cheap', 'local', 'shipped', 'unknown']);
   assert.match(lines[0], /\$40 under fair value \(\$50\) \| Used \(Good\) assumed \| CHECK/);
   assert.match(lines[2], /\$42 .*\$8 under/);
+  const fresh = { id: '905', site: 'facebook', title: 'sealed', price: 60, pickup: true, condition: 'New' };
+  assert.match(rank([...list, fresh], ['905', '901'], { ...prices, dropByGrade: { ...prices.dropByGrade, New: null } }), /^1 .*local[\s\S]*\n2 .*not compared: too few sales of this grade.*New stated.*sealed/);
   assert.match(lines[3], /not complete/);
   assert.throws(() => rank(list, ['1'], prices), /not in a saved search: 1/);
   assert.throws(() => rank(list, ['901'], {}), /JSON line/);

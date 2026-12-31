@@ -40,3 +40,4 @@ Format is lightweight — Status / Context / Decision / Consequences.
 | [0019](0019-listings-in-other-languages.md) | Map translated labels to the English ones | Accepted |
 | [0020](0020-prices-and-recalls-in-other-countries.md) | Use last asking prices where eBay sales are not covered | Accepted |
 | [0021](0021-digital-payment-at-pickup.md) | Recommend digital payment at the handover, and treat it as final | Accepted |
+| [0022](0022-new-items-from-new-sales.md) | Price a new item only from sales of new ones | Accepted |

@@ -32,15 +32,15 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --item "<link>"
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --show <finds/.../listing.json>
 ```
 
-A new link uses one request of the monthly quota. If it fails, say why and ask for the text or screenshot files. Say if a saved listing is over a day old.
+A new link uses one monthly request. If it fails, say why and ask for the text or screenshot files. Say if a saved listing is over a day old.
 
 **Stop here** if the item is sold, or has a title (car, motorcycle, trailer, boat).
 
-Find the exact make, model and size **before** you search prices. For a model plate or label, make small copies with `node ${CLAUDE_PLUGIN_ROOT}/scripts/thumbs.js <folder>`, then `Read` the original that shows it. A plate beats the title and the user: if they differ, say so. If several models fit, ask the user or the seller.
+Find the exact make, model and size **before** the prices. For a model plate or label, make small copies with `node ${CLAUDE_PLUGIN_ROOT}/scripts/thumbs.js <folder>`, then `Read` the original that shows it. A plate beats the title and the user: if they differ, say so. If several models fit, ask the user or the seller.
 
 ### 2. Get the evidence
 
-Save sold prices first. If it lists similar names, do what it prints. Leave the pricing to comps-researcher, also when comps are saved.
+Save sold prices first. If it lists similar names, do what it prints. Leave the pricing to comps-researcher, even with saved comps.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--new] [--country GB]  # --new: unopened
@@ -63,7 +63,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/recalls.js "<brand>" "<product words>"
 
 Outside the US, also follow `${CLAUDE_PLUGIN_ROOT}/references/recalls.md`. A match needs the same model, serial number and dates. Check results under another name too. For a child car seat in the US, name nhtsa.gov/recalls.
 
-If you can't start agents, run the `comps` skill with purpose `buy`, and follow `${CLAUDE_PLUGIN_ROOT}/references/condition-inspection.md` yourself. Do the same for images that are only in the chat.
+If you can't start agents, run the `comps` skill with purpose `buy`, and follow `${CLAUDE_PLUGIN_ROOT}/references/condition-inspection.md` yourself. Do the same for images only in the chat.
 
 ### 3. Look up known faults
 
@@ -95,18 +95,18 @@ Give no offer amount that it didn't print. **`JSON: null`, a `null` grade (New: 
 | **Negotiate** | `offer.js` says offer |
 | **Buy** | `offer.js` says pay asking |
 
-The first row that fits wins. For **Ask first**, tell the user which printed offer to make if the answers are good. Strong scam signs: payment outside the marketplace before you see the item, or by wire, gift card or cryptocurrency, a deposit before viewing, a refusal to show the item, or stock photos only. A very low price is no proof.
+The first row that fits wins. For **Ask first**, tell the user, not in a second message, which printed offer to make if the answers are good. Strong scam signs: payment outside the marketplace before you see the item, or by wire, gift card or cryptocurrency, a deposit before viewing, a refusal to show the item, or stock photos only. A very low price is no proof.
 
 ### 6. Report
 
-Write the report in the user's language, but keep names, links and amounts. Write the message in the language of the listing, translated below if the user writes in another. Ask for the seller's answer, then draft the reply as in `offer-cases.md`. More on payment: `${CLAUDE_PLUGIN_ROOT}/references/payment.md`.
+Write in the user's language, but keep names, links and amounts. Write the message in the language of the listing, translated below if the user writes in another. Ask for the seller's answer, then draft the reply as in `offer-cases.md`. More on payment: `${CLAUDE_PLUGIN_ROOT}/references/payment.md`.
 
 ## Output format
 
 ```markdown
 ## {Item} — {Skip | Ask first | Negotiate | Buy}
 
-{The main reason, in one or two sentences.}
+{The main reason, in 1–2 sentences.}
 
 | Asking | Fair value | Opening offer | Target | Maximum |
 |---|---|---|---|---|
@@ -120,23 +120,23 @@ Write the report in the user's language, but keep names, links and amounts. Writ
 **Condition:** {what the photos show, and what they don't}
 **Recalls:** {match with link, possible match, none found, or not checked}
 **Known faults of this model:** {up to 2: what fails, how to test it, [{source}]({link})}. {Or: none found in [{source}]({link}), sources could not be opened, or not checked}
-**Seller and payment:** {ratings if shown, warning signs. If cash is the only way to pay that the seller names: carrying cash to meet a stranger is a security risk}
+**Seller and payment:** {ratings if shown, warning signs. Only if the seller names just cash: carrying cash to meet a stranger is a security risk}
 
 **Message to send**
 > {one message only, short and polite. One printed offer, or for Ask first the key questions and no price. One question about a known fault, if any: what happens in use, not "does it work?". Only if the seller names just cash: ask for a digital payment at pickup, or eBay's checkout for an eBay item. No pickup day or other fact that the user didn't give}
 
 **Check at pickup:** {3 to 6 checks for this item, on arrival if shipped}
-**Pay:** {pickup: a digital payment, not cash, on the spot after checking the item. It is final. eBay or shipped: the marketplace's own checkout}. Never wire, gift card or cryptocurrency.
+**Pay:** {pickup: a digital payment, not cash, on the spot after checking the item. Treat it as final. eBay or shipped: the marketplace's own checkout}. Never wire, gift card or cryptocurrency.
 ```
 
-Show the 3 to 5 comps most like the item, with the links from the comps report, or "no link". Without an offer, leave out its columns. With low confidence, call the fair value a rough guide.
+Show the 3 to 5 closest comps, with the links from the comps report, or "no link". Without an offer, leave out its columns. With low confidence, call the fair value a rough guide.
 
 ## Verification
 
 - Steps 2 and 3 ran: comps-researcher, recalls and known faults.
 - Each amount matches the `price.js` or `offer.js` output.
 - Each comp says sold or asking, and no link is made up.
-- Each condition statement says if it comes from a photo or the seller's text.
+- Each condition statement names its source: a photo or the seller's text.
 - Without a photo of the item, the verdict is Ask first or Skip. An Ask first message names no price.
 - You opened the link of each known fault and "none found".
 - Cash-only seller: the report warns, the message asks for digital.

@@ -5,7 +5,7 @@ description: Price a used item from eBay sold listings, or from web search when 
 
 # Marketplace Comps
 
-Turn sold prices into a list price and a drop price for one used item.
+Turn sold prices into a list price and a drop price for one item.
 
 ## When to use
 
@@ -19,7 +19,7 @@ Pricing only. For a full listing use `/marketplace:create-listing`. Not for new 
 - **Known MSRP** (optional)
 - **Purpose** (optional): `sell`, the default, or `buy` when another skill checks someone else's asking price
 
-Ask for a missing item or condition. Offer options, per `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
+Ask for a missing item or condition with options, per `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
 
 ## Process
 
@@ -29,7 +29,7 @@ Look for a saved file whose name matches the item in `./comps/` or `comps/` besi
 
 - **`.json`**: sold listings. Outside the US, the name ends in the country (`.gb.json`): never use another's. Print the rows with `node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js --show <file>`.
 - **`.new.json`**: only new sales, never for a used item. A new item needs this file, or a `.json` with 3 new sales.
-- **`.txt`**: a copied eBay page, such as Product Research. Read the sold prices, shipping, dates and titles from it. Skip rows without a real sale price: a price range, or an accepted offer.
+- **`.txt`**: a copied eBay page, such as Product Research. Read its sold prices, shipping, dates and titles. Skip rows without a real sale price: a price range, or an accepted offer.
 
 If no file fits, it is over 90 days old, or `--show` says OLD FORMAT, fetch the prices. Skip this if another skill gave you a file or "none": it already tried to fetch. Use the file, even an old one, and give its date. For "none", use web search.
 
@@ -77,7 +77,7 @@ Take a small, stated markdown for a defect the condition grade doesn't cover: "$
 
 **`LAST ASKING PRICE`** in the `--show` output: these are Facebook listings marked as sold. Title the section "Facebook — Listings Marked as Sold", write "last asking" next to each price and "Listed" above the dates. Never call them sale prices.
 
-**No comps for a used item:** with an MSRP, suggest 40–60% of it and say there is no resale data. With neither, leave the tables empty, write `> ⚠️ No comparable sales data found.` and suggest another search phrase or a niche forum.
+**No comps for a used item:** with an MSRP, suggest 40–60% of it and say there is no resale data. Without one, leave the tables empty, write `> ⚠️ No comparable sales data found.` and suggest another search phrase or a niche forum.
 
 ## Output format
 
@@ -104,12 +104,12 @@ Return exactly these two blocks, each under its label. For the purpose `buy`, re
 | {date} | [{title}]({link}) | | | |
 
 **{Used | New} range, without shipping:** ${min} – ${max} · **Median:** ${median} · **Q1–Q3:** ${q1} – ${q3}
-**Confidence:** {tier} — {N} {used | new} comps, {what was left out and why}
+**Confidence:** {tier} — {N} {used | new} comps, {what was left out and why, without row ids}. {The `Shipping:` lines of `price.js`}
 ```
 
 Show up to 12 rows that set the range. Link each title with the link that `--show` prints. If it says "no link", leave the title plain: never make a link. For web prices, title the section "Web search", link each source, and write "sold" or "asking" next to each price.
 
-If you answer in chat and not in a listing file, show the 3 to 5 closest rows with their links.
+In chat, show the 3 to 5 closest rows with their links.
 
 ### Block 2
 

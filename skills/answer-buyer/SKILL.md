@@ -60,7 +60,7 @@ Short, polite, and one step forward. Answer each question of the buyer.
 - **Known defects** in the listing stay true in the reply. If the buyer asks about condition, name them. Don't write "the only issue", "otherwise fine" or "works great" unless the listing or the user says so: say what is known, and what was not checked.
 - **Show only the price that the script printed for the buyer.** Never say that there is a lowest price. Call a price your last one only if the script marks it `(last)`.
 - **Don't invent** another buyer, a deadline, a pickup time or a reason to sell.
-- **Pickup**: the area in the listing, not an address. The seller's terms: "${user_config.pickup_terms}". If that is empty, suggest a digital payment at the pickup, and add no other term. Tell the seller to hand over the item only when the money shows in their own app. For payment questions, follow `${CLAUDE_PLUGIN_ROOT}/references/payment.md`.
+- **Pickup**: the area in the listing, not an address. The seller's terms: "${user_config.pickup_terms}". If that is empty, suggest a digital payment at the pickup, or eBay's checkout for an eBay sale, and add no other term. Tell the seller to hand over the item only when the money shows in their own app. For payment questions, follow `${CLAUDE_PLUGIN_ROOT}/references/payment.md`.
 - **Hold, delivery or trade**: the seller decides. Unless they said, draft a reply that doesn't agree to it, and tell them.
 
 ## Output format

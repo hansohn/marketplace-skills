@@ -17,7 +17,7 @@ For an item that the user owns: `/marketplace:comps` or `/marketplace:create-lis
 - **Asking price** and **stated condition**: from the listing, else ask
 - **Purpose**: personal use, unless the user says resale.
 - **Budget, travel cost**: only if the user gives them
-- **Country**: `--country`, else that of the place or link in the request, else the saved setting "${user_config.country}", else that of the search area "${user_config.search_area}". Add `--country <two-letter code>` to `sold-comps.js` and `offer.js` only. If unknown, leave it out: the scripts use the time zone, or tell you to ask.
+- **Country**: `--country`, else that of the place or link in the request, else the saved setting "${user_config.country}", else that of the search area "${user_config.search_area}". Add `--country <two-letter code>` to `sold-comps.js` and `offer.js` only. If unknown, leave it out and do what the scripts say.
 
 If input is missing or conflicts, follow `${CLAUDE_PLUGIN_ROOT}/references/handling-ambiguity.md`.
 
@@ -68,11 +68,11 @@ If you can't start agents, run the `comps` skill with purpose `buy`, and follow 
 
 Search the web once: `<make model> common problems`. Always open the best result with WebFetch, also when the search shows no faults: a snippet is not a source. If it fails, open the next, until one opens or three failed. Keep up to two faults that a question or a test can show, each named for this model on an opened page by a repair guide, the maker or several owners. "None found" needs a link to a page that you opened.
 
-A known fault is about the model, not this item. It changes no grade, repair cost or verdict until a photo, the seller or a test confirms it.
+A known fault changes no grade, repair cost or verdict until a photo, the seller or a test confirms it on this item.
 
 ### 4. Calculate the offer
 
-Take `--fair` from `dropByGrade` in the `JSON:` line, for the grade that the evidence supports. Without enough evidence, use the seller's grade and say so. If `mayIncludeShipping` is true, say that the fair value can be too high.
+Take `--fair` from `dropByGrade` in the `JSON:` line, never from your own median, for the grade that the evidence supports. Without enough evidence, use the seller's grade and say so. If `mayIncludeShipping` is true, say that the fair value can be too high.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/scripts/offer.js --asking 85 --fair 65 [--budget 80] [--travel 5] [--no-photos] [--country GB]
@@ -98,14 +98,14 @@ The first row that fits wins. For **Ask first**, tell the user which printed off
 
 ### 6. Report
 
-Write the report in the user's language, but keep names, links and amounts. Write the message in the language of the listing, with a translation under it if the user writes in another. Ask for the seller's answer, then draft the reply as in `offer-cases.md`. For payment, read `${CLAUDE_PLUGIN_ROOT}/references/payment.md`.
+Write the report in the user's language, but keep names, links and amounts. Write the message in the language of the listing, translated below if the user writes in another. Ask for the seller's answer, then draft the reply as in `offer-cases.md`. More on payment: `${CLAUDE_PLUGIN_ROOT}/references/payment.md`.
 
 ## Output format
 
 ```markdown
 ## {Item} — {Skip | Ask first | Negotiate | Buy}
 
-{One or two sentences: the main reason.}
+{The main reason, in one or two sentences.}
 
 | Asking | Fair value | Opening offer | Target | Maximum |
 |---|---|---|---|---|
@@ -119,13 +119,13 @@ Write the report in the user's language, but keep names, links and amounts. Writ
 **Condition:** {what the photos show, and what they don't}
 **Recalls:** {match with link, possible match, none found, or not checked}
 **Known faults of this model:** {up to 2: what fails, how to test it, [{source}]({link})}. {Or: none found in [{source}]({link}), sources could not be opened, or not checked}
-**Seller and payment:** {ratings if shown, warning signs. If the seller takes cash and names no app: carrying cash to meet a stranger is a security risk}
+**Seller and payment:** {ratings if shown, warning signs. If cash is the only way to pay that the seller names: carrying cash to meet a stranger is a security risk}
 
 **Message to send**
-> {one message only, short and polite. One printed offer, or for Ask first the key questions and no price. One question about a known fault, if any: what happens in use, not "does it work?". Only if the seller takes cash and names no app: ask if a digital payment at pickup is possible. No pickup day, reason or other fact that the user didn't give}
+> {one message only, short and polite. One printed offer, or for Ask first the key questions and no price. One question about a known fault, if any: what happens in use, not "does it work?". Only if the seller names just cash: ask for a digital payment at pickup, or eBay's checkout for an eBay item. No pickup day or other fact that the user didn't give}
 
 **Check at pickup:** {3 to 6 checks for this item. For a shipped item: what to check on arrival}
-**Pay:** {pickup: a digital payment, not cash, on the spot after checking the item. It is final. eBay or shipped: the marketplace's own checkout}
+**Pay:** {pickup: a digital payment, not cash, on the spot after checking the item. It is final. eBay or shipped: the marketplace's own checkout. Never wire, gift card or cryptocurrency}
 ```
 
 Show the 3 to 5 comps most like the item, with the links from the comps report, or "no link". Without an offer, leave out its columns. With low confidence, call the fair value a rough guide.
@@ -138,6 +138,6 @@ Show the 3 to 5 comps most like the item, with the links from the comps report, 
 - Each condition statement says if it comes from a photo or the seller's text.
 - Without a photo of the item, the verdict is Ask first or Skip. An Ask first message names no price.
 - You opened the link of each known fault and "none found".
-- Cash-only seller: the report warns, and the message asks for digital.
+- Cash-only seller: the report warns, the message asks for digital.
 - The message claims nothing false. No recall search is called proof of safety.
 - You opened no eBay or Facebook page, and sent, offered and paid nothing.

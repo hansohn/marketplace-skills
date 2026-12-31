@@ -21,7 +21,8 @@ What to recommend when an item changes hands. Used by `evaluate-listing` and `an
 For a buyer, when the listing or the seller says "cash only", or names cash and no other way to pay:
 
 1. **Warn the buyer** in the report: carrying cash to meet a stranger is a security risk.
-2. **Ask the seller** in the message, politely, if they are open to a digital payment at the pickup instead.
+2. **Ask the seller** in the message, politely, if they are open to a digital payment at the pickup instead. For an item on
+   eBay, ask for eBay's checkout, because eBay covers nothing that is paid outside it.
 3. If the seller says no, the buyer decides. Advise a public, busy place in daylight, such as a police station that
    offers a meeting spot, not going alone, and bringing only the agreed amount.
 

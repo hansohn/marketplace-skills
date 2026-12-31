@@ -23,7 +23,7 @@ If input is missing or conflicts, follow `${CLAUDE_PLUGIN_ROOT}/references/handl
 
 ## Process
 
-Run each script as its own command, in the user's folder: don't `cd`. Never open a Facebook or eBay page yourself.
+Run each script alone, in the user's folder: don't `cd`. Never open a Facebook or eBay page yourself.
 
 ### 1. Read the listing
 
@@ -32,22 +32,23 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --item "<link>"
 node ${CLAUDE_PLUGIN_ROOT}/scripts/find-listings.js --show <finds/.../listing.json>
 ```
 
-A new link uses one request of the monthly quota. If it fails, give the reason and ask for the text or screenshots as files. Say if a saved listing is over a day old.
+A new link uses one request of the monthly quota. If it fails, say why and ask for the text or screenshot files. Say if a saved listing is over a day old.
 
 **Stop here** if the item is sold, or has a title (car, motorcycle, trailer, boat).
 
-Find the exact make, model and size **before** you search prices. For a model plate or label, make small copies with `node ${CLAUDE_PLUGIN_ROOT}/scripts/thumbs.js <folder>`, then `Read` the original that shows it. A plate beats the title and the user: if they differ, say so. If several models with different prices fit, ask the user or the seller.
+Find the exact make, model and size **before** you search prices. For a model plate or label, make small copies with `node ${CLAUDE_PLUGIN_ROOT}/scripts/thumbs.js <folder>`, then `Read` the original that shows it. A plate beats the title and the user: if they differ, say so. If several models fit, ask the user or the seller.
 
 ### 2. Get the evidence
 
-Save sold prices first. If it lists files with a similar name, do what it prints. Leave the pricing to comps-researcher, also when comps are already saved.
+Save sold prices first. If it lists similar names, do what it prints. Leave the pricing to comps-researcher, also when comps are saved.
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--country GB]
+node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--new] [--country GB]  # --new: unopened
 ```
 
-- **It asks for `--near`**: use the center of the search area, else ask before you send the listing's town. Say that these are last asking prices.
-- **It fails**: use its old file, else "none". Report the reason, and the setup steps if no API key is set.
+- **It asks for `--near`**: use the center of the search area, else ask before you send the listing's town. Call these last asking prices.
+- **It turns out to be used**: search again without `--new` and rerun comps-researcher.
+- **It fails**: use its old file, else "none". Report why, and the setup steps if no API key is set.
 
 Then start the agents in the background, in one message:
 
@@ -60,7 +61,7 @@ Meanwhile check recalls:
 node ${CLAUDE_PLUGIN_ROOT}/scripts/recalls.js "<brand>" "<product words>"
 ```
 
-Outside the US, also follow `${CLAUDE_PLUGIN_ROOT}/references/recalls.md`. A match needs the same model, serial number and dates. Look at the results under another name too. For a child car seat in the US, name nhtsa.gov/recalls.
+Outside the US, also follow `${CLAUDE_PLUGIN_ROOT}/references/recalls.md`. A match needs the same model, serial number and dates. Check results under another name too. For a child car seat in the US, name nhtsa.gov/recalls.
 
 If you can't start agents, run the `comps` skill with purpose `buy`, and follow `${CLAUDE_PLUGIN_ROOT}/references/condition-inspection.md` yourself. Do the same for images that are only in the chat.
 
@@ -80,7 +81,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/offer.js --asking 85 --fair 65 [--budget 80] 
 
 If the two currencies differ, give no offer and say so. Copy the currency as printed: `$` stands for it below.
 
-- **No photo shows this item**: add `--no-photos`. If the listing can have photos that you don't have, make screenshots the first request in the report.
+- **No photo shows this item**: add `--no-photos`. If you may lack its photos, make screenshots the first request in the report.
 - **Shipped, no offers accepted, resale, a confirmed fault that the grade doesn't cover, or the seller answered**: first read `${CLAUDE_PLUGIN_ROOT}/references/offer-cases.md`.
 
 Give no offer amount that it didn't print. **`JSON: null`, a `null` grade (New: follow `noteIfNew`), an auction or unknown price:** give no offer, and say what is missing.
@@ -94,7 +95,7 @@ Give no offer amount that it didn't print. **`JSON: null`, a `null` grade (New: 
 | **Negotiate** | `offer.js` says offer |
 | **Buy** | `offer.js` says pay asking |
 
-The first row that fits wins. For **Ask first**, tell the user which printed offer to make if the answers are good. Strong scam signs: payment outside the marketplace before you see the item, or by wire, gift card or cryptocurrency, a deposit before viewing, a refusal to show the item, or stock photos only. A very low price alone is no proof.
+The first row that fits wins. For **Ask first**, tell the user which printed offer to make if the answers are good. Strong scam signs: payment outside the marketplace before you see the item, or by wire, gift card or cryptocurrency, a deposit before viewing, a refusal to show the item, or stock photos only. A very low price is no proof.
 
 ### 6. Report
 
@@ -110,7 +111,7 @@ Write the report in the user's language, but keep names, links and amounts. Writ
 | Asking | Fair value | Opening offer | Target | Maximum |
 |---|---|---|---|---|
 
-**Price evidence:** {N} used comps, median ${median}, confidence {tier}. {source and date}
+**Price evidence:** {N} comps, median ${median}, confidence {tier}. {source and date}
 
 | Closest comps | Price | Sold or asking | Date | Condition |
 |---|---|---|---|---|

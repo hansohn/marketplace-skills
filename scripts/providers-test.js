@@ -325,3 +325,65 @@ test('listing requests retry a busy service and refuse an incomplete reply', asy
   await assert.rejects(fetchListing('https://www.ebay.com/itm/456', 'k', answer({})), /without a listing/);
   await assert.rejects(searchListings({ site: 'ebay', query: 'a' }, 'k', answer({})), /without items/);
 });
+
+test('a new item has its own search and file, which never replace the used sales', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  const asked = [];
+  const go = (condition, more) => fetchAll(['A B'], { out: dir, provider, key: 'k', region: regionOf({ country: 'US' }), wait, log: () => {}, ...more,
+    fetchFn: async (url) => { asked.push(new URL(url).searchParams.get('itemCondition')); return reply(200, { items: [item({ condition })] }); } });
+  try {
+    await go('Pre-Owned');
+    assert.strictEqual(findSaved('A B', [dir], 'US', true), null, 'used sales do not price a new item');
+    assert.deepStrictEqual(await go(undefined, { fresh: true }), []);
+    assert.deepStrictEqual(asked, ['used', 'new']);
+    assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['a-b.json', 'a-b.new.json']);
+    await go('Pre-Owned'); await go('New', { fresh: true });
+    assert.strictEqual(asked.length, 2, 'both are reused');
+    for (const fresh of [false, true]) assert.match(findSimilar('A B C', [dir], 'US', fresh)[0].file, fresh ? /b\.new\.json$/ : /b\.json$/);
+    fs.writeFileSync(path.join(dir, 'a-b.txt'), 'x');
+    assert.match(findSaved('A B', [dir], 'US', true).file, /new\.json$/, 'a copied page does not hide the new sales');
+    assert.deepStrictEqual(await go('Open box', { fresh: true, refresh: true }), ['A B'], 'open box is not new');
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('a page copied as text for a new item is reused, and another copied page is named', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  const run = (...args) => { const r = require('node:child_process').spawnSync(process.execPath, [require.resolve('./sold-comps'), 'A B', '--new', '--out', '.', '--country', 'GB', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, COMPSNIPER_API_KEY: '', XDG_CONFIG_HOME: dir } }); return r.stdout + r.stderr; };
+  try {
+    fs.writeFileSync(path.join(dir, 'a-b.gb.txt'), 'x');
+    assert.match(run(), /not set[\s\S]*A copied page is saved in a-b\.gb\.txt/);
+    fs.writeFileSync(path.join(dir, 'p.txt'), 'Sold  1 Dec 2026\nA B toy\nBrand new\n£150.00\n'.repeat(8));
+    assert.match(run('--file', 'p.txt'), /a-b\.new\.gb\.txt/);
+    assert.match(run(), /using a-b\.new\.gb\.txt/);
+    assert.strictEqual(conditionGroup('Brandneu'), 'new');
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('a CSV row with a new condition searches for new sales', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'comps'));
+    const put = (name, group, condition) => fs.writeFileSync(path.join(dir, 'comps', name), JSON.stringify({ format: 2, capturedAt: new Date().toISOString(), comps: [{ group, condition, price: 5 }] }));
+    put('a-b.json', 'used', 'Used'); put('a-b.new.json', 'new', 'New');
+    fs.writeFileSync(path.join(dir, 'items.csv'), 'Make,Model,Condition\nA,B,Used (Good)\nA,B,New\n');
+    const run = (script, ...args) => require('node:child_process').spawnSync(process.execPath, [require.resolve(script), 'items.csv', '--country', 'US', ...args], { cwd: dir, encoding: 'utf8' }).stdout;
+    assert.match(run('./sold-comps'), /using comps\/a-b\.json[\s\S]*using comps\/a-b\.new\.json/);
+    assert.match(run('./listing-fields'), /a-b\.json[\s\S]*a-b\.new\.json/);
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('rows for a new item are never saved as used ones', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  const items = [item({ condition: 'Brand new', soldCurrency: 'GBP' }), item({ condition: 'Opened – never used', soldCurrency: 'GBP' })];
+  try {
+    await fetchAll(['A B'], { out: dir, provider, key: 'k', fresh: true, region: regionOf({ country: 'GB' }), wait, log: () => {}, fetchFn: async () => reply(200, { items }) });
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'a-b.new.gb.json'), 'utf8')).comps.map((c) => c.condition), ['Brand new']);
+    // A copied page that is saved for a new item keeps the file with the used sales.
+    fs.writeFileSync(path.join(dir, 'a-b.json'), 'used sales');
+    const row = (condition, price) => `Sold Dec 1, 2026\nA B toy\n${condition}\n$${price}\nFree delivery\n`;
+    fs.writeFileSync(path.join(dir, 'p.txt'), [row('Brand New', 150), row('Pre-Owned', 20)].join('\n'));
+    const run = (...args) => require('node:child_process').spawnSync(process.execPath, [require.resolve('./sold-comps'), 'A B', '--file', 'p.txt', '--out', '.', '--country', 'US', ...args], { cwd: dir, encoding: 'utf8' });
+    assert.match(run('--new').stdout, /Saved 1 .*a-b\.new\.json/);
+    assert.strictEqual(fs.readFileSync(path.join(dir, 'a-b.json'), 'utf8'), 'used sales');
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});

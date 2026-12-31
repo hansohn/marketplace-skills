@@ -11,7 +11,8 @@ const { loadSettings, settingsFile } = require('../settings');
  *   keyName    the setting that holds the API key
  *   signupUrl  where to get a key
  *   ebaySites  the eBay sites that it covers, for example ['ebay.com']
- *   fetchSold(query, key, { ebaySite, fetchFn, wait }) → { sales, remaining }
+ *   fetchSold(query, key, { ebaySite, fresh, fetchFn, wait }) → { sales, remaining }
+ *     fresh      true for sales of new items, else only used ones.
  *     sales      [{ date: 'YYYY-MM-DD', title, condition, price, currency, shipping?, priceUnknown?, url? }]
  *                Never convert a price. priceUnknown says why `price` is not the real sale price.
  *                shipping is what the buyer paid on top: 0 when free, left out when unknown.

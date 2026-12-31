@@ -166,3 +166,31 @@ cat > finds/facebook-123/listing.json <<EOF
  "capturedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)", "source": "CompSniper"
 }
 EOF
+
+# The search for new items keeps its sales in its own file.
+awk '/"comps": \[/ { exit } { print }' comps/strider-12-sport.json > comps/strider-12-sport.new.json
+cat >> comps/strider-12-sport.new.json <<'EOF'
+ "comps": [
+ {
+  "id": 3,
+  "url": "https://www.ebay.com/itm/700000003?nordt=true",
+  "date": "Jul 20, 2026",
+  "title": "Strider Bikes 12\" Classic Bike - Classic Design, Lightweight Construction, Id...",
+  "condition": "Brand New",
+  "group": "new",
+  "price": 109.99,
+  "shipping": 0
+ },
+ {
+  "id": 17,
+  "url": "https://www.ebay.com/itm/700000017?nordt=true",
+  "date": "Jul 7, 2026",
+  "title": "Strider 12 Sport Balance Bike for Kids 1-4 Years, Red",
+  "condition": "Brand New",
+  "group": "new",
+  "price": 149.99,
+  "shipping": 0
+ }
+]
+}
+EOF

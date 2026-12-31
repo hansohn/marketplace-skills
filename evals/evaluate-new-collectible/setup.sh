@@ -81,3 +81,31 @@ cat > finds/facebook-456/listing.json <<EOF
  "capturedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)", "source": "CompSniper"
 }
 EOF
+
+# The search for new items keeps its sales in its own file.
+awk '/"comps": \[/ { exit } { print }' comps/lego-10220-volkswagen-t1-camper-van.json > comps/lego-10220-volkswagen-t1-camper-van.new.json
+cat >> comps/lego-10220-volkswagen-t1-camper-van.new.json <<'EOF'
+ "comps": [
+ {
+  "id": 1,
+  "url": "https://www.ebay.com/itm/710000001",
+  "date": "Dec 12, 2026",
+  "title": "LEGO Creator Expert 10220 Volkswagen T1 Camper Van NEW SEALED Retired",
+  "condition": "Brand New",
+  "group": "new",
+  "price": 310,
+  "shipping": 18
+ },
+ {
+  "id": 2,
+  "url": "https://www.ebay.com/itm/710000002",
+  "date": "Nov 30, 2026",
+  "title": "LEGO Creator Expert 10220 Volkswagen T1 Camper Van NEW SEALED Retired",
+  "condition": "Brand New",
+  "group": "new",
+  "price": 329,
+  "shipping": 0
+ }
+]
+}
+EOF

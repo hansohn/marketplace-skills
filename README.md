@@ -20,27 +20,28 @@
 
 ## Overview
 
-Give the plugin something to sell, and it writes the listing and drafts your replies to buyers. Tell it what you
-want to buy, and it finds listings, checks them and recommends an offer.
+Selling something used takes more work than it should: finding a fair price, choosing photos, writing the listing and
+answering messages. Buying has its own questions, such as whether the price is fair and what to offer. This plugin helps
+with both sides. It does the research and the writing, and leaves the decisions to you.
 
 ## Highlights
 
-- **Listings for two platforms** // A file with a price, a photo order and copy for Facebook Marketplace, eBay or both
-- **Prices from real sales** // Uses eBay sold prices where there are any, and says how sure it is
-- **Search and checks for buyers** // Searches Facebook near you and eBay anywhere in your country, then checks price, condition and recalls
-- **Offers from a formula** // An opening offer, a target and a maximum to buy, and counteroffers to sell
-- **You stay in control** // Never posts, sends a message, makes an offer or pays
+- **Price recommendations** // Based on eBay sold prices where there are any, with a confidence level
+- **List on multiple platforms** // One file with a price, a photo order and copy for Facebook Marketplace, eBay or both
+- **Shopping assistant** // Finds used items for sale, then checks the price, condition and recalls
+- **Offer strategy** // What to offer and the most to pay when you buy, and how to counter when you sell
+- **Human in the loop** // You post, send, offer and pay. The plugin never does
 
 ## Prerequisites
 
 - [Claude Code](https://code.claude.com/docs) and [Node.js](https://nodejs.org/) 24 or later
 - Recommended: a free [CompSniper](https://compsniper.com) API key, for eBay sold prices, searches and listing links.
   Without it, prices come from web search with low confidence, and you paste the listings to check
-- Optional: macOS or ImageMagick, for HEIC photos
+- Optional: HEIC photo support. macOS has it built in. On other systems, install [ImageMagick](https://imagemagick.org/) with HEIC support
 
 ## Quick Start
 
-1. Install the plugin inside Claude Code. It asks for your [settings](#settings), which are all optional.
+1. Install the plugin inside Claude Code:
 
    ```text
    /plugin marketplace add hansohn/marketplace-skills
@@ -55,18 +56,30 @@ want to buy, and it finds listings, checks them and recommends an offer.
    chmod 600 ~/.config/marketplace-skills/.env
    ```
 
-3. Sell or buy something:
+3. Optional: save your location and other [settings](#settings), then restart Claude Code.
+
+   ```text
+   /plugin configure marketplace@marketplace-skills
+   ```
+
+4. Sell or buy something:
 
    ```text
    /marketplace:create-listing "Strider 12 Sport Balance Bike"
    /marketplace:find-listings Strider 12 Sport --near="Phoenix, AZ" --max-price=80
    ```
 
-See [`examples/`](examples/) for sample output.
+See [examples](examples/) for sample output.
 
 ## Usage
 
-You can also ask in your own words, such as "is this stroller worth $300?".
+The skills understand natural language. Describe what you want, and Claude picks the right skill:
+
+- "Write a listing for my Strider 12 Sport. The photos are in ./Photos."
+- "Find me a used Strider 12 Sport near Phoenix for under $80."
+- "Is this stroller worth $300?"
+
+To choose the skill yourself or to add [arguments](#arguments), use its command:
 
 | Command | What it does |
 |---|---|
@@ -80,50 +93,90 @@ You can also ask in your own words, such as "is this stroller worth $300?".
 | `/marketplace:find-listings <item> --near=<town>` | Finds and ranks used items. Run it again to see what is new |
 | `/marketplace:evaluate-listing <link, text or screenshots>` | Checks an item and recommends an offer |
 
-Good to know:
+### Disclaimer
 
-- **Prices are estimates.** Check them against the sales in the report. New, unopened items are priced only from sales of new ones.
-- **The free CompSniper plan has 100 requests a month.** See [what uses one](docs/sold-prices.md#requests).
-- **A recall search that finds nothing does not prove that an item is safe.**
+- **Prices** are estimates. Check them against the sales in the report.
+- **Recalls** can be missed. A search that finds nothing does not prove that an item is safe.
+- **Facebook listings** are collected by CompSniper, a third-party service, and Facebook's terms restrict automated
+  collection. To check a listing without that, paste its text or screenshots. See [ADR 0015](docs/adr/0015-offer-math-and-listing-evaluation.md).
 - **Vehicles** and other items with an ownership title are not covered.
-- **Outside the US,** currency and language follow your country. eBay sold prices cover the UK, Canada, Australia,
-  Germany, France, Italy and Spain. Prices elsewhere have low confidence. See [other countries](docs/sold-prices.md#other-countries).
-  No native speaker has checked the translations.
-- **CompSniper is a third-party service,** and Facebook's terms restrict automated data collection. To avoid that
-  collection, paste text or screenshots of a listing. See [ADR 0015](docs/adr/0015-offer-math-and-listing-evaluation.md).
+- **Outside the US**, prices can be less certain. No native speaker has checked the translations. See
+  [other countries](docs/sold-prices.md#other-countries).
 
 ## Configuration
 
 ### Settings
 
-Set these once and every project uses them. Change them with `/config`. Claude Code saves them in
-`~/.claude/settings.json`, under `pluginConfigs`.
+Settings are saved defaults, so you don't have to repeat them. All are optional. Set or change them inside Claude Code,
+then restart it:
 
-| Setting | Used for | Example | When empty |
+```text
+/plugin configure marketplace@marketplace-skills
+```
+
+| Name | Description | Example | Default |
 |---|---|---|---|
-| Pickup location | Shown in your listings | `Phoenix, AZ 85016` | You are asked |
-| Country | Currency, distance unit and eBay site | `GB` | Detected from your location or time zone |
-| Language of listings | The text of your listings | `de` | The language of your country |
-| Platforms | Which copy to write | `fb,ebay` | Facebook only |
-| Home facts | Added to every listing | `Smoke-free, pet-free home.` | Nothing is added |
-| Pickup terms | Added to Facebook listings | `Venmo or Zelle at pickup. No holds.` | Nothing is added |
-| Search area | Facebook searches near you, and prices where eBay is not covered | `Leeds, UK` | You are asked |
-| Search radius | Facebook searches only | `40km` | 25 miles or 40 km |
+| Pickup location<br>`location` | Place shown in your listings | `Phoenix, AZ 85016` | You are asked |
+| Country<br>`country` | Two-letter code. Sets the currency, distance unit and eBay site | `GB` | Detected from your location or time zone |
+| Language of listings<br>`language` | Language code for the text of your listings | `de` | The language of your country |
+| Platforms<br>`platforms` | Sites to write copy for: `fb`, `ebay` or both | `fb,ebay` | `fb` |
+| Home facts<br>`home_facts` | Sentence added to every listing | `Smoke-free, pet-free home.` | Nothing is added |
+| Pickup terms<br>`pickup_terms` | Sentence added to Facebook listings | `Venmo or Zelle at pickup. No holds.` | Nothing is added |
+| Search area<br>`search_area` | Town to search near on Facebook, also used for prices where eBay is not covered. Its coordinates are sent to CompSniper | `Leeds, UK` | You are asked |
+| Search radius<br>`search_radius` | Distance from the search area, for Facebook searches | `40km` | 25 miles or 40 km |
 
-There is no currency setting, because the country sets it.
-The coordinates of your search area are sent to CompSniper.
+Claude Code saves them for all your projects in `~/.claude/settings.json`, under the names in code style:
 
-To change a setting for one run of `create-listing`, add `--location`, `--country`, `--lang` or `--platforms`. For
-`find-listings`, add `--near`, `--radius` or `--country`.
+```json
+{
+  "pluginConfigs": {
+    "marketplace@marketplace-skills": {
+      "options": {
+        "location": "Phoenix, AZ 85016",
+        "platforms": "fb,ebay"
+      }
+    }
+  }
+}
+```
+
+### Arguments
+
+An argument applies to one run and wins over the saved setting. All are optional.
+
+| Command | Argument | Description | Setting it replaces |
+|---|---|---|---|
+| `create-listing` | `--platforms=fb,ebay` | Sites to write copy for. A `Platforms` value in a CSV row wins | `platforms` |
+| | `--location="Phoenix, AZ 85016"` | Place shown in the listing | `location` |
+| | `--country=GB` | Currency and eBay site | `country` |
+| | `--lang=de` | Language of the listing. The default follows the country | `language` |
+| `comps` | `--country=GB` | Currency and eBay site | `country` |
+| `answer-buyer` | `--listing=<file>` | Listing file of the item | |
+| | `--lowest=55` | Lowest price you accept. The reply never says that you have one. The default is the drop price in the listing | |
+| | `--lang=de` | Language of the reply. The default is the buyer's | |
+| `find-listings` | `--near="Leeds, UK"` | Town to search near on Facebook. eBay results can be anywhere in the country | `search_area` |
+| | `--radius=40km` | Distance from that town | `search_radius` |
+| | `--max-price=80` | The most to pay, including shipping | |
+| | `--site=fb,ebay` | Sites to search. The default is both, where eBay is covered | |
+| | `--country=GB` | Currency, distance unit and eBay site | `country` |
+| `evaluate-listing` | `--budget=80` | The most you want to spend | |
+| | `--resale` | You plan to resell the item | |
+| | `--country=GB` | Currency and eBay site | `country` |
+
+For example, to write a listing in Spanish for both sites:
+
+```text
+/marketplace:create-listing "Strider 12 Sport Balance Bike" --platforms=fb,ebay --location="Phoenix, AZ 85016" --lang=es
+```
 
 ### API key
 
 The key goes in `~/.config/marketplace-skills/.env`, or in `$XDG_CONFIG_HOME/marketplace-skills/.env` if you set
-that variable. This file is only for the scripts: the settings above have no effect in it.
+that variable. The settings above have no effect in this file.
 
-| Variable | Used for |
+| Name | Description |
 |---|---|
-| `COMPSNIPER_API_KEY` | Sold prices, searches and listing links |
+| `COMPSNIPER_API_KEY` | Sold prices, searches and listing links. The free plan has 100 requests a month. See [what uses one](docs/sold-prices.md#requests) |
 | `SOLD_PRICE_PROVIDER` | The price service. `compsniper` is the default and the only one now |
 
 An environment variable with the same name wins over the file.

@@ -57,6 +57,7 @@ country. Add `--country GB`, with any two-letter code, if it is wrong.
 - eBay drafts outside the US need the draft template from your own Seller Hub, and are not tested.
 - A listing is in the language of your country, and a reply is in the language of the buyer. To change it, add `--lang=fr` to
   `/marketplace:create-listing` or `/marketplace:answer-buyer`.
+- No native speaker has checked the translations of the listings.
 
 ## Copy the eBay page yourself
 

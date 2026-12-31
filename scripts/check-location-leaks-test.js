@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert   = require('node:assert');
 
-const { findLocationLeaks, ALLOWED } = require('./check-location-leaks.js');
+const { findLocationLeaks, isScanned, ALLOWED } = require('./check-location-leaks.js');
 
 test('flags a real City, ST ZIP', () => {
   const hits = findLocationLeaks('Local pickup only — Springfield, IL 62704. Cash or Venmo.');
@@ -57,4 +57,10 @@ test('respects a custom allow set', () => {
 
 test('the default ALLOWED contains exactly the documented placeholder', () => {
   assert.deepEqual([...ALLOWED], ['Phoenix, AZ 85016']);
+});
+
+test('scans the setup scripts of the evals, which hold sample listings', () => {
+  assert.equal(isScanned('evals/answer-low-offer/setup.sh'), true);
+  assert.equal(isScanned('scripts/check-location-leaks-test.js'), false);
+  assert.equal(isScanned('photo.jpg'), false);
 });

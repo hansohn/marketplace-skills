@@ -43,10 +43,10 @@ Find the exact make, model and size **before** you search prices. For a model pl
 Save sold prices first. If it lists files with a similar name, do what it prints. Leave the pricing to comps-researcher, also when comps are already saved.
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--country GB]
+node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--new] [--country GB]  # --new: unopened
 ```
 
-- **It asks for `--near`**: use the center of the search area, else ask before you send the listing's town. Say that these are last asking prices.
+- **It asks for `--near`**: use the center of the search area, else ask before you send the listing's town. Call these last asking prices.
 - **It fails**: use its old file, else "none". Report the reason, and the setup steps if no API key is set.
 
 Then start the agents in the background, in one message:

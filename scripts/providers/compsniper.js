@@ -22,9 +22,9 @@ const sellersIn = (ebaySite) => (SELLER_COUNTRY[ebaySite] ? { sellerCountry: SEL
 const plainCondition = (text) => text?.split(' | ')[0];
 
 /** One API item → a sale. See index.js for the format. */
-function toSale(it) {
+function toSale(it, fresh) {
   const sale = {
-    date: it.endedAt, title: it.title, condition: plainCondition(it.condition) || 'Used', // the search asks for used items only
+    date: it.endedAt, title: it.title, condition: plainCondition(it.condition) || (fresh ? 'New' : 'Used'), // what the search asked for
     price: amount(it.soldPrice), currency: it.soldCurrency || 'USD', url: it.url,
   };
   if (it.shippingType === 'free') sale.shipping = 0;
@@ -73,9 +73,9 @@ async function requestItems(path, params, key, io) {
   return { items: body.items, remaining };
 }
 
-async function fetchSold(query, key, { ebaySite = 'ebay.com', ...io } = {}) {
-  const { items, remaining } = await requestItems('scrape', { keyword: query, ebaySite, ...sellersIn(ebaySite), itemCondition: 'used', count: 240, bestOfferPrice: true }, key, io);
-  return { sales: items.map(toSale), remaining };
+async function fetchSold(query, key, { ebaySite = 'ebay.com', fresh, ...io } = {}) {
+  const { items, remaining } = await requestItems('scrape', { keyword: query, ebaySite, ...sellersIn(ebaySite), itemCondition: fresh ? 'new' : 'used', count: 240, bestOfferPrice: true }, key, io);
+  return { sales: items.map((it) => toSale(it, fresh)), remaining };
 }
 
 /** Drop unknown values, so that a missing field always means "not known". */

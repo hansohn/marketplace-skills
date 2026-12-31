@@ -33,14 +33,14 @@ Look for a saved file whose name matches the item in `./comps/` or `comps/` besi
 If there is no file, it is over 90 days old, or `--show` says OLD FORMAT, fetch the prices. Skip this if another skill gave you a file or "none": it already tried to fetch. Use the file, even if it is old, and give its date. For "none", use web search.
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--country GB]
+node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js "<make model>" [--new] [--country GB]
 ```
 
-It gets used sales from the price service and saves the `.json`. Each search uses the user's monthly quota, so search once per item. If it lists files with a similar name, do what it prints. If it finds nothing, try one shorter name. 
+It gets used sales from the price service and saves the `.json`. For an unopened item, add `--new`: it saves `.new.json`. Each search uses monthly quota, so search once per item. If it lists files with a similar name, do what it prints. If it finds nothing, try one shorter name.
 
 **eBay site not covered:** the script can use Facebook listings marked as sold near a town. Add `--near <latitude,longitude>` of the center of the search area "${user_config.search_area}". Without one, ask once if you may send a town to the price service. Never use the pickup location without a yes. If the user says no, or nothing is found, use web search for that country.
 
-If it fails, use the old file if there is one, and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices, so the confidence is low. A web price counts only if it is the price of one real listing or sale of this item, with a link. An opinion, an estimate or "they go for about $X", in a forum or a price guide, is not a price: never give it to `price.js` or show it in the table. Give the reason in the report. When it says that no API key is set, pass on its setup steps. Never ask for the key or print it.
+If it fails, use the old file if there is one, and give its date. Otherwise use `WebSearch` for sold prices. They are mostly asking prices: low confidence. A web price counts only if it is the price of one real listing or sale of this item, with a link. An opinion, an estimate or "they go for about $X", in a forum or a price guide, is not a price: never give it to `price.js` or show it in the table. Give the reason in the report. If no API key is set, pass on its setup steps. Never ask for the key or print it.
 
 For rare or valuable items, a copied Product Research page (Seller Hub > Research) shows three years of sales. Never open eBay or Facebook pages yourself.
 

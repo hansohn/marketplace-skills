@@ -325,3 +325,34 @@ test('listing requests retry a busy service and refuse an incomplete reply', asy
   await assert.rejects(fetchListing('https://www.ebay.com/itm/456', 'k', answer({})), /without a listing/);
   await assert.rejects(searchListings({ site: 'ebay', query: 'a' }, 'k', answer({})), /without items/);
 });
+
+test('a new item has its own search and file, which never replace the used sales', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  const asked = [];
+  const go = (condition, more) => fetchAll(['A B'], { out: dir, provider, key: 'k', region: regionOf({ country: 'US' }), wait, log: () => {}, ...more,
+    fetchFn: async (url) => { asked.push(new URL(url).searchParams.get('itemCondition')); return reply(200, { items: [item({ condition })] }); } });
+  try {
+    await go('Pre-Owned');
+    assert.strictEqual(findSaved('A B', [dir], 'US', true), null, 'used sales do not price a new item');
+    assert.deepStrictEqual(await go(undefined, { fresh: true }), []);
+    assert.deepStrictEqual(asked, ['used', 'new']);
+    assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['a-b.json', 'a-b.new.json']);
+    await go('Pre-Owned'); await go('New', { fresh: true });
+    assert.strictEqual(asked.length, 2, 'both are reused');
+    assert.deepStrictEqual(findSimilar('A B C', [dir], 'US').map((s) => s.name), ['A B']);
+    assert.deepStrictEqual(await go('Open box', { fresh: true, refresh: true }), ['A B'], 'open box is not new');
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('a CSV row with a new condition searches for new sales', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'comps-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'comps'));
+    const put = (name, group, condition) => fs.writeFileSync(path.join(dir, 'comps', name), JSON.stringify({ format: 2, capturedAt: new Date().toISOString(), comps: [{ group, condition, price: 5 }] }));
+    put('a-b.json', 'used', 'Used'); put('a-b.new.json', 'new', 'New');
+    fs.writeFileSync(path.join(dir, 'items.csv'), 'Make,Model,Condition\nA,B,Used (Good)\nA,B,New\n');
+    const run = (script, ...args) => require('node:child_process').spawnSync(process.execPath, [require.resolve(script), 'items.csv', '--country', 'US', ...args], { cwd: dir, encoding: 'utf8' }).stdout;
+    assert.match(run('./sold-comps'), /using comps\/a-b\.json[\s\S]*using comps\/a-b\.new\.json/);
+    assert.match(run('./listing-fields'), /a-b\.json[\s\S]*a-b\.new\.json/);
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});

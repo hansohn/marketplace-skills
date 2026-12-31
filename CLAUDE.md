@@ -123,7 +123,7 @@ node scripts/check-listing-file.js <md>  # problems in a generated listing
 node scripts/ebay-draft-csv.js <md>=<category id>  # Seller Hub draft upload file
 node scripts/thumbs.js <dir>        # small photo copies for review
 node scripts/score-trial.js <csv>   # native tool trial result
-node scripts/sold-comps.js "<item>" # save sold prices (price provider, or a page the user copies)
+node scripts/sold-comps.js "<item>" [--new] # save sold prices (price provider, or a page the user copies)
 node scripts/find-listings.js "<item>" --near <lat,lon> --place <town> # search for items to buy
 node scripts/find-listings.js --item <link> # save a listing that someone else sells
 node scripts/recalls.js "<brand>" "<product>" # US product recalls

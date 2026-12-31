@@ -20,7 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parseCsv } = require('./csv');
-const { findSaved } = require('./sold-comps');
+const { findSaved, gradeOf } = require('./sold-comps');
 const { languageOf, isEnglish, emptyLabels } = require('./language');
 const { regionOf, savedRegion, needCountry, describe, money, parseAmount, listingData } = require('./regions');
 
@@ -126,7 +126,7 @@ function formatFields(f) {
 
 function listRows(items, dir, country) {
   return items.map((item, i) => {
-    const saved = findSaved(`${item.Make || ''} ${item.Model || ''}`, ['comps', path.join(dir, 'comps')], country);
+    const saved = findSaved(`${item.Make || ''} ${item.Model || ''}`, ['comps', path.join(dir, 'comps')], country, gradeOf(item.Condition).grade === 'New');
     const photos = item.Photos ? path.resolve(dir, item.Photos) : 'default';
     return `${i + 1} | ${`${item.Make || ''} ${item.Model || ''}`.trim()} | ${item.Platforms || 'default'} | photos: ${photos} | comps: ${saved ? `${saved.file}${saved.old ? ' (old)' : ''}` : 'none'}`;
   }).join('\n');

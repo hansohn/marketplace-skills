@@ -38,6 +38,8 @@ If any item has none or is marked `(old)` (over 90 days), fetch them all with on
 node ${CLAUDE_PLUGIN_ROOT}/scripts/sold-comps.js <items.csv or "make model"> --out <listing folder>/comps [--country GB]
 ```
 
+For one new, unopened item, add `--new`. In a CSV, the condition of each row decides.
+
 If it lists prices saved under a similar name, use that file if it is the same model and size, else add `--refresh`.
 
 If it says to add `--near`, use the center of the search area "${user_config.search_area}". Without one, ask once if you may send a town to the price service, and use web search on a no. Never send the pickup location without a yes.

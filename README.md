@@ -20,43 +20,32 @@
 
 ## Overview
 
-**To sell,** give the plugin an item name or a CSV of items. It writes one listing file
-per item with pricing analysis, listing copy for each platform and a recommended
-photo order. You review the file and post it yourself. When a buyer writes, it drafts
-your reply and works out a counteroffer.
+**Selling:** give it an item name or a CSV. It writes a listing file for each item, with a price, copy for
+Facebook Marketplace and eBay, and a photo order. It also drafts your replies to buyers.
 
-**To buy,** tell it what you want, or give it a listing. It searches Facebook near you and
-eBay, checks the price, condition and recalls, then
-recommends an offer. You write to the seller and pay.
+**Buying:** tell it what you want, or give it a listing. It searches Facebook near you and eBay, checks the
+price, condition and recalls, and recommends an offer.
 
-## Highlights
-
-- **Evidence-based pricing** // List and drop prices come from sold prices and a fixed formula, never a guess
-- **One item, two platforms** // Facebook Marketplace and eBay copy from the same facts
-- **Honest condition notes** // Known defects are disclosed in the copy and shown in the photo order
-- **Photo ordering** // Picks the main photo and says which ones to skip
-- **Offers with a limit** // An opening offer, a target and a maximum from real sales and a fixed formula
-- **Counteroffers with a floor** // You set your lowest price, and the first reply does not give it away
-- **Safer handovers** // Advises digital payment on the spot, after the item is checked, and never in advance
-- **You stay in control** // The plugin never posts a listing, sends a message, makes an offer or pays
+Prices and offers come from real sales and fixed formulas. The plugin never posts, sends a message, makes an
+offer or pays: you do.
 
 ## Prerequisites
 
-- [Claude Code](https://code.claude.com/docs)
-- [Node.js](https://nodejs.org/) 24 or later
-- Optional: a free [CompSniper](https://compsniper.com) API key for eBay sold prices and listing links. Without it, prices come from web search with low confidence, and you paste the listings you want to check
-- Optional: macOS or ImageMagick, to read HEIC photos and make smaller copies
+- [Claude Code](https://code.claude.com/docs) and [Node.js](https://nodejs.org/) 24 or later
+- Recommended: a free [CompSniper](https://compsniper.com) API key, for eBay sold prices, searches and listing links.
+  Without it, prices come from web search with low confidence, and you paste the listings to check
+- Optional: macOS or ImageMagick, for HEIC photos
 
 ## Quick Start
 
-1. Install the plugin inside Claude Code:
+1. Install the plugin inside Claude Code. It asks for your [settings](#settings), which are all optional.
 
    ```text
    /plugin marketplace add hansohn/marketplace-skills
    /plugin install marketplace@marketplace-skills
    ```
 
-2. Optional: create a private file for your CompSniper key.
+2. Create a private file for your CompSniper key, then open it in an editor and add `COMPSNIPER_API_KEY=your-key`.
 
    ```bash
    mkdir -p ~/.config/marketplace-skills
@@ -64,84 +53,79 @@ recommends an offer. You write to the seller and pay.
    chmod 600 ~/.config/marketplace-skills/.env
    ```
 
-   Open it in an editor and add `COMPSNIPER_API_KEY=your-key`.
-
-3. Write a listing:
+3. Sell or buy something:
 
    ```text
    /marketplace:create-listing "Strider 12 Sport Balance Bike"
-   ```
-
-   Or find and check something you want to buy:
-
-   ```text
    /marketplace:find-listings Strider 12 Sport --near="Phoenix, AZ" --max-price=80
-   /marketplace:evaluate-listing https://www.facebook.com/marketplace/item/<number>/
    ```
 
-See [`examples/`](examples/) for sample output: a listing to sell an item, and a shortlist and an evaluation to buy one.
+See [`examples/`](examples/) for sample output.
 
 ## Usage
 
+You can also ask in your own words, such as "is this stroller worth $300?".
+
 | Command | What it does |
 |---|---|
-| `/marketplace:create-listing <item or CSV>` | Writes one listing file per item. It runs `comps` and `curate-photos` for you |
-| `/marketplace:comps <item>` | Prices an item from sold prices |
-| `/marketplace:curate-photos <folder>` | Orders a folder of photos and lists the ones to skip |
-| `/marketplace:ebay-draft` | Turns finished listings into a draft file that you upload in Seller Hub |
-| `/marketplace:answer-buyer <message>` | Drafts your reply to a buyer, says whether to accept, counter or hold, and flags scams |
-| `/marketplace:find-listings <item> --near=<town>` | Finds used items for sale and ranks them by price against real sales. Run it again to see what is new |
-| `/marketplace:evaluate-listing <link, text or screenshots>` | Checks an item you want to buy, asks about known faults of the model and recommends an offer |
+| **Sell** | |
+| `/marketplace:create-listing <item or CSV>` | Writes a listing file with price, copy and photo order. See the [CSV columns](examples/README.md#csv-columns) |
+| `/marketplace:comps <item>` | Prices an item only |
+| `/marketplace:curate-photos <folder>` | Orders photos and lists the ones to skip |
+| `/marketplace:ebay-draft` | Turns listings into a draft file that you upload in Seller Hub |
+| `/marketplace:answer-buyer <message>` | Drafts a reply, with a counteroffer or a scam warning if needed |
+| **Buy** | |
+| `/marketplace:find-listings <item> --near=<town>` | Finds and ranks used items. Run it again to see what is new |
+| `/marketplace:evaluate-listing <link, text or screenshots>` | Checks an item and recommends an offer |
 
-- **Many items:** pass a CSV. See the [columns](examples/README.md#csv-columns).
-- **Facebook:** paste the copy yourself. Facebook has no public API for Marketplace listings.
-- **Buying:** vehicles and other items with an ownership title are not covered. Your distance limit applies to Facebook only, so eBay results can be anywhere in the country.
-- **New, unopened items:** these get a price only from three or more sales of new ones. With fewer, you see those sales and the retail price, but no value or offer. "Like new" counts as used.
-- **Search cost:** each site uses one CompSniper request, and so does each sold-price lookup and each listing link that you check. Sold prices are reused for 90 days. Sellers spell names differently ("Snap-on tool box", "Snapon toolbox"), so the plugin can also search Facebook for other spellings. Each one uses one more request.
-- **Other countries:** the plugin detects your country from your locations or time zone, and uses its currency, distance unit and eBay site. Each result names the country. To change it for one run, add `--country=GB`. Prices are never converted.
-- **Other languages:** a listing is in the language of your country, and a reply is in the language of the buyer. To change it, add `--lang=fr`. Reports are in the language that you write in, but a short command with `--lang` can get its report in that language too. No native speaker has checked the wording, so read a listing before you post it.
-- **More options:** [sold prices](docs/sold-prices.md) and the [eBay MCP server](docs/ebay-mcp.md).
+Good to know:
 
-> [!NOTE]
-> Prices are estimates from eBay sales. Check them against the sales table in the listing file. Prices are compared
-> without shipping, so a sale with free shipping usually counts for less than the table shows.
-> Retail prices come from web search. Claude Code describes its web search as US-only. If you don't have it,
-> the web searches for prices, recalls and known faults don't work either.
-> A recall search that finds nothing does not prove that an item is safe. Outside the US, recalls come from a web
-> search, and you get a link to the official site to check.
->
-> CompSniper is a third-party service. Facebook's terms restrict automated data collection.
-> See [ADR 0015](docs/adr/0015-offer-math-and-listing-evaluation.md). Pasted text and screenshots avoid it.
-
-### Where sold prices come from
-
-| Country | Sold prices |
-|---|---|
-| US, UK, Australia, Germany, France, Italy | eBay sales in that country |
-| Canada, Spain | eBay sales on that country's site, which can include sellers abroad |
-| All others | Last asking prices of Facebook listings marked as sold, or a web search. Both have low confidence |
-
-Facebook search works in any country that has Marketplace. eBay drafts outside the US need the
-draft template from your own Seller Hub, and are not tested.
+- **Prices are estimates.** Check them against the sales in the report. New, unopened items are priced only from sales of new ones.
+- **The free CompSniper plan has 100 requests a month.** See [what uses one](docs/sold-prices.md#requests).
+- **A recall search that finds nothing does not prove that an item is safe.**
+- **Vehicles** and other items with an ownership title are not covered.
+- **Outside the US,** prices, currency and language follow your country. See [other countries](docs/sold-prices.md#other-countries).
+  No native speaker has checked the translations.
+- **CompSniper is a third-party service,** and Facebook's terms restrict automated data collection. To avoid it, paste
+  text or screenshots. See [ADR 0015](docs/adr/0015-offer-math-and-listing-evaluation.md).
 
 ## Configuration
 
-Claude Code asks for these settings when you enable the plugin. Change them later
-with `/config`. Each one is optional.
+### Settings
 
-| Setting | Used for | When empty |
+Set these once and every project uses them. Change them with `/config`. Claude Code saves them in
+`~/.claude/settings.json`, under `pluginConfigs`.
+
+| Setting | Example | When empty |
 |---|---|---|
-| Pickup location | `City, ST ZIP` in every listing, or a town and postcode outside the US | You are asked once per run |
-| Country | A two-letter code such as `GB`, for the currency, the distance unit and the eBay site | Detected from your locations or time zone |
-| Language of listings | A language code such as `de` or `fr` | The language of your country |
-| Platforms | Which copy to write: `fb`, `ebay` or `fb,ebay` | Facebook only |
-| Home facts | A sentence such as "Smoke-free, pet-free home." | Nothing is added |
-| Pickup terms | A Facebook sentence such as "Venmo or Zelle at pickup. No holds." | Nothing is added |
-| Search area | A town such as "Phoenix, AZ" or "Leeds, UK", for Facebook searches, and for prices in countries without covered eBay sales. Its coordinates are sent to CompSniper | You are asked |
-| Search radius | How far to look on Facebook, for example `25mi` or `40km` | 25 miles, or 40 km where distances are in km |
+| Pickup location | `Phoenix, AZ 85016` | You are asked |
+| Country | `GB` | Detected from your location or time zone |
+| Language of listings | `de` | The language of your country |
+| Platforms | `fb,ebay` | Facebook only |
+| Home facts | `Smoke-free, pet-free home.` | Nothing is added |
+| Pickup terms | `Venmo or Zelle at pickup. No holds.` | Nothing is added |
+| Search area | `Leeds, UK` | You are asked |
+| Search radius | `40km` | 25 miles or 40 km |
 
-`--location`, `--platforms`, `--country` and `--lang` replace the settings for one run. For `find-listings`, so do `--near` and `--radius`. The CSV `Platforms`
-column replaces them for one row.
+There is no currency setting: the country sets the currency, the distance unit and the eBay site.
+The coordinates of your search area are sent to CompSniper.
+
+To change a setting for one run, add `--location`, `--country`, `--lang` or `--platforms`. For `find-listings`, add
+`--near` or `--radius`.
+
+### API key
+
+The key goes in `~/.config/marketplace-skills/.env`, or in `$XDG_CONFIG_HOME/marketplace-skills/.env` if you set
+that variable. This file is only for the scripts: the settings above have no effect in it.
+
+| Variable | Used for |
+|---|---|
+| `COMPSNIPER_API_KEY` | Sold prices, searches and listing links |
+| `SOLD_PRICE_PROVIDER` | The price service. `compsniper` is the default and the only one now |
+
+An environment variable with the same name wins over the file.
+
+More: [sold prices](docs/sold-prices.md) and the optional [eBay MCP server](docs/ebay-mcp.md).
 
 ## Development
 

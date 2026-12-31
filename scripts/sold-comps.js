@@ -252,7 +252,7 @@ function findSimilar(query, dirs, country, fresh) {
 function toComps(sales, currency = 'USD') {
   return sales.filter((s) => s.title && s.price > 0).map(({ date, currency: own = currency, ...sale }, i) => ({
     id: i + 1, date: displayDate(date), ...sale, ...(own !== currency && { currency: own, priceUnknown: `not in ${currency}` }),
-    // The search asks for used items only. Outside the US, the name can be in a language that is not known here.
+    // The search asks for one condition, used or new. Outside the US, the name can be in a language that is not known here.
     group: currency === 'USD' ? conditionGroup(sale.condition) : conditionGroup(sale.condition).replace('unknown', 'used'),
   }));
 }
@@ -313,7 +313,7 @@ async function fetchAll(queries, { out, dirs = [out], refresh, fresh, state = {}
     } catch (err) {
       log(`${query}: ${err.message}${fresh ? copiedPage(query, dirs, region.country) : ''}`);
       failed.push(query);
-      state.stopped = err.noPlace ? 'used' : Boolean(err.fatal); // a search for new items needs no place // later searches would fail too
+      state.stopped = err.noPlace ? 'used' : Boolean(err.fatal); // no place: used items only. Fatal: later searches would fail too
     }
   }
   return failed;
@@ -365,7 +365,7 @@ function parseArgs(argv) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.show) return console.log(formatRows(JSON.parse(fs.readFileSync(opts.show, 'utf8'))));
-  if (!opts.target) throw new Error('usage: sold-comps.js "<item name>" | <items.csv> [--copy | --file <page.txt>] [--refresh] [--out <dir>] [--country <code>] [--near <lat,lon>]');
+  if (!opts.target) throw new Error('usage: sold-comps.js "<item name>" | <items.csv> [--new] [--copy | --file <page.txt>] [--refresh] [--out <dir>] [--country <code>] [--near <lat,lon>] [--radius <distance>]');
 
   const region = regionOf({ country: opts.country });
   if (opts.copy && !region.ebay) throw new Error(`eBay has no site for ${region.name ?? 'this country'}, so --copy has no page to open`);

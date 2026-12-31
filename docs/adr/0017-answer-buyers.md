@@ -1,6 +1,7 @@
 # 0017 — Calculate a seller's counteroffer with a formula, and keep the lowest price private
 
 **Status:** Accepted. Extends [0015](0015-offer-math-and-listing-evaluation.md) to sellers.
+Payment advice changed by [0021](0021-digital-payment-at-pickup.md).
 
 ## Context
 

@@ -1,6 +1,7 @@
 # 0015 — Calculate offers with a formula, and check listings without contacting sellers
 
 **Status:** Accepted. Extends [0007](0007-deterministic-pricing-math.md), [0012](0012-sold-prices-from-compsniper.md) and [0013](0013-price-providers-and-key-file.md) to buying.
+Payment advice changed by [0021](0021-digital-payment-at-pickup.md).
 
 ## Context
 

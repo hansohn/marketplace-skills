@@ -14,7 +14,7 @@ The user wants to buy something and has no listing yet. For a listing that they 
 ## Required inputs
 
 - **Item**: brand and model work best. For a broad item ("a stroller"), ask for the models, or the needs and size.
-- **Search area** (Facebook only): `--near`, else the saved setting "${user_config.search_area}", else ask. Any town works, such as "Phoenix, AZ" or "Leeds, UK". If several towns have the name, ask which one. Never use the pickup location instead: the point is sent to CompSniper.
+- **Search area** (Facebook only): `--near`, else the saved setting "${user_config.search_area}", else ask. Any town works, such as "Phoenix, AZ" or "Leeds, UK". If several towns have the name, ask which one. Never use the pickup location instead: the point is sent to the price service.
 - **Radius**: `--radius`, else "${user_config.search_radius}", else leave it out: the script uses 25 miles, or 40 km.
 - **Country**: `--country`, else that of the place or link in the request, else the saved setting "${user_config.country}", else that of the search area. Add it as `--country <two-letter code>` to `find-listings.js` and `sold-comps.js`. If nothing tells it, leave it out: the scripts use the time zone. If they can't tell, ask.
 - **Budget and must-haves** (optional): size, color, condition, latest date.

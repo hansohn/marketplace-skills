@@ -39,10 +39,12 @@ const ROOT = path.resolve(__dirname, '..');
 const ALLOWED = new Set(['Phoenix, AZ 85016']);
 
 // Text files worth scanning (skip images/binaries/lockfiles by extension).
-const SCAN_EXT = /\.(md|markdown|mdx|json|jsonc|csv|tsv|txt|ya?ml|js|cjs|mjs|ts)$/i;
+const SCAN_EXT = /\.(md|markdown|mdx|json|jsonc|csv|tsv|txt|ya?ml|js|cjs|mjs|ts|sh)$/i;
 
 // The guard's own source + test carry sample leaks as fixtures — never scan them.
 const EXCLUDE = /^scripts[\/\\]check-location-leaks/;
+
+const isScanned = (file) => SCAN_EXT.test(file) && !EXCLUDE.test(file);
 
 // ─── Pure helper (unit-testable) ────────────────────────────────────────────────
 
@@ -86,7 +88,7 @@ function publishableTextFiles() {
     ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
     { cwd: ROOT, encoding: 'utf8' },
   );
-  return out.split('\0').filter(Boolean).filter(f => SCAN_EXT.test(f) && !EXCLUDE.test(f));
+  return out.split('\0').filter(Boolean).filter(isScanned);
 }
 
 function main() {
@@ -116,7 +118,7 @@ function main() {
   console.log(`${files.length} tracked files scanned — 0 location leak(s) — PASSED`);
 }
 
-module.exports = { findLocationLeaks, ALLOWED };
+module.exports = { findLocationLeaks, isScanned, ALLOWED };
 
 if (require.main === module) {
   try {

@@ -20,14 +20,16 @@
 
 ## Overview
 
-**Selling:** give it an item name or a CSV. It writes a listing file for each item, with a price, copy for
-Facebook Marketplace, eBay or both, and a photo order. It also drafts your replies to buyers.
+Give the plugin something to sell, and it writes the listing and drafts your replies to buyers. Tell it what you
+want to buy, and it finds listings, checks them and recommends an offer.
 
-**Buying:** tell it what you want, or give it a listing. It searches Facebook near you and eBay
-anywhere in your country, checks the price, condition and recalls, and recommends an offer.
+## Highlights
 
-Prices come from real sales where there are any, and offers from a fixed formula. The plugin never posts,
-sends a message, makes an offer or pays: you do.
+- **Listings for two platforms** // A file with a price, a photo order and copy for Facebook Marketplace, eBay or both
+- **Prices from real sales** // Uses eBay sold prices where there are any, and says how sure it is
+- **Search and checks for buyers** // Searches Facebook near you and eBay anywhere in your country, then checks price, condition and recalls
+- **Offers from a formula** // An opening offer, a target and a maximum to buy, and counteroffers to sell
+- **You stay in control** // Never posts, sends a message, makes an offer or pays
 
 ## Prerequisites
 

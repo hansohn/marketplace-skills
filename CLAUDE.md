@@ -29,6 +29,7 @@ references/payment.md          → how to pay at a pickup or for a shipped item
 references/condition-inspection.md → how condition-inspector checks an item for sale
 references/pricing-method.md  → comps step 4 deterministic pricing method (backs scripts/price.js)
 docs/adr/                     → architecture decision records (why non-obvious calls were made)
+docs/commands.md              → each command with an example and its arguments. Update it when a skill's arguments change
 docs/sold-prices.md, docs/ebay-mcp.md → user guides for prices and the optional eBay MCP server
 docs/trials/                  → native listing tool trial and its decision rule
 scripts/providers/            → services for sold prices and listings, one file each (ADR 0013)

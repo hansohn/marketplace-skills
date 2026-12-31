@@ -79,95 +79,21 @@ The skills understand natural language. Describe what you want, and Claude picks
 - "Find me a used Strider 12 Sport near Phoenix for under $80."
 - "Is this stroller worth $300?"
 
-To choose the skill yourself, use its command. The arguments that start with `--` are optional. They change one run and
-win over your [settings](#settings).
+To choose the skill yourself, use its command:
 
-### Sell
+| Command | What it does |
+|---|---|
+| **Sell** | |
+| [`/marketplace:create-listing`](docs/commands.md#create-listing) | Writes a listing file with a price, copy and a photo order, from an item or a CSV file |
+| [`/marketplace:comps`](docs/commands.md#comps) | Prices an item, without a listing |
+| [`/marketplace:curate-photos`](docs/commands.md#curate-photos) | Puts photos in order, and lists the ones to skip |
+| [`/marketplace:ebay-draft`](docs/commands.md#ebay-draft) | Turns listing files with eBay copy into a draft file that you upload in Seller Hub |
+| [`/marketplace:answer-buyer`](docs/commands.md#answer-buyer) | Drafts a reply to a buyer, with a counteroffer or a scam warning if needed |
+| **Buy** | |
+| [`/marketplace:find-listings`](docs/commands.md#find-listings) | Finds and ranks used items for sale. Run it again to see what is new |
+| [`/marketplace:evaluate-listing`](docs/commands.md#evaluate-listing) | Checks an item that someone else sells, and recommends an offer |
 
-#### `create-listing`
-
-Writes a listing file with a price, copy and a photo order. Give it an item or a CSV file. See the
-[CSV columns](examples/README.md#csv-columns).
-
-```text
-/marketplace:create-listing "Strider 12 Sport Balance Bike" --platforms=fb,ebay --lang=es
-```
-
-- `--platforms=fb,ebay`: sites to write copy for. A `Platforms` value in a CSV row wins. Default: the `platforms` setting.
-- `--location="Phoenix, AZ 85016"`: place shown in the listing. Default: the `location` setting.
-- `--lang=es`: language of the listing. Default: the `language` setting, else the language of the country.
-- `--country=GB`: currency, distance unit and eBay site. Default: the `country` setting.
-
-#### `comps`
-
-Prices an item, without a listing.
-
-```text
-/marketplace:comps "Strider 12 Sport" --country=GB
-```
-
-- `--country=GB`: currency and eBay site. Default: the `country` setting.
-
-#### `curate-photos`
-
-Puts the photos in a folder in order, and lists the ones to skip.
-
-```text
-/marketplace:curate-photos ./Photos
-```
-
-#### `ebay-draft`
-
-Turns listing files with eBay copy (`--platforms=fb,ebay`) into a draft file that you upload in Seller Hub.
-
-```text
-/marketplace:ebay-draft Strider-12-Sport-Listing.md
-```
-
-#### `answer-buyer`
-
-Drafts a reply to a buyer's message, with a counteroffer or a scam warning if needed.
-
-```text
-/marketplace:answer-buyer "Would you take $40?" --listing=Strider-12-Sport-Listing.md --lowest=55
-```
-
-- `--listing=<file>`: listing file of the item that the buyer asks about. Default: the one in the current folder. If
-  there are several, Claude asks which one.
-- `--lowest=55`: lowest price you accept. The reply never says that you have one. Default: the drop price in the listing file.
-- `--lang=es`: language of the reply. Default: the language of the buyer's message.
-
-The plugin has no access to your messages and saves nothing about buyers. Paste one buyer's message, or give a
-screenshot, and include any price you already offered them. Then send the reply yourself, in that buyer's chat.
-
-### Buy
-
-#### `find-listings`
-
-Finds and ranks used items for sale. Run it again to see what is new.
-
-```text
-/marketplace:find-listings Strider 12 Sport --near="Phoenix, AZ" --radius=40mi --max-price=80
-```
-
-- `--near="Phoenix, AZ"`: town to search near on Facebook. eBay results can be anywhere in the country. Default: the
-  `search_area` setting.
-- `--radius=40mi`: distance from that town. Default: the `search_radius` setting.
-- `--max-price=80`: the most to pay, including shipping. Default: no limit.
-- `--site=fb,ebay`: sites to search. Default: both, where eBay is covered.
-- `--country=GB`: currency, distance unit and eBay site. Default: the `country` setting.
-
-#### `evaluate-listing`
-
-Checks an item that someone else sells, and recommends an offer. Give it a link, text or screenshots.
-
-```text
-/marketplace:evaluate-listing <link> --budget=80
-```
-
-- `--budget=80`: the most you want to spend. Default: none.
-- `--resale`: says that you plan to resell the item. Default: personal use.
-- `--country=GB`: currency and eBay site. Default: the `country` setting.
+Arguments such as `--max-price=80` change one run. See [Commands](docs/commands.md) for examples and all arguments.
 
 ### Disclaimer
 
@@ -204,20 +130,8 @@ then restart it:
 | `search_area` | Town to search near on Facebook, also used for prices where eBay is not covered. Its coordinates are sent to CompSniper | `Leeds, UK` | You are asked |
 | `search_radius` | Distance from the search area, for Facebook searches | `40km` | 25 miles or 40 km |
 
-Claude Code saves them for all your projects in `~/.claude/settings.json`, under `pluginConfigs`:
-
-```json
-{
-  "pluginConfigs": {
-    "marketplace@marketplace-skills": {
-      "options": {
-        "location": "Phoenix, AZ 85016",
-        "platforms": "fb,ebay"
-      }
-    }
-  }
-}
-```
+Claude Code saves them for all your projects in `~/.claude/settings.json`. See
+[how they are saved](docs/commands.md#saved-settings).
 
 ### API key
 

@@ -4,7 +4,7 @@
     {
       "id": 0,
       "name": "strider-fb-only",
-      "prompt": "/marketplace:create-listing on examples/selling/inventory.csv (single Strider 12 Sport balance bike row), FB Marketplace only (default platform), --location=\"Phoenix, AZ 85016\".",
+      "prompt": "/marketplace:create-listing on row 1 of examples/selling/inventory.csv (the Strider Sport Balance Bike), FB Marketplace only (default platform), --location=\"Phoenix, AZ 85016\".",
       "expected_output": "A {ItemPrefix}-Listing.md with Item Details, an eBay sold-price analysis from saved comps + recommendation, one Facebook Marketplace listing block, and a recommended photo order. Quality should match or beat examples/selling/Strider-12-Sport-generated.md. The seat puncture must appear as a known-issue and be disclosed in a photo slot.",
       "files": ["examples/selling/inventory.csv", "examples/selling/Photos/Strider/"],
       "assertions": [

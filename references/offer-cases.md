@@ -19,3 +19,4 @@ Run step 4 of the skill again, with `--fair` for the grade that the evidence sup
 - **Photos**: check them as in step 2 of the skill, and leave out `--no-photos`.
 - **A price after your offer**: add `--offered <last offer> --counter <their price>`.
 - **A price before any offer**: use it as `--asking`.
+- **Cash only**: follow `payment.md` in this folder.

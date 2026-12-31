@@ -39,3 +39,4 @@ Format is lightweight — Status / Context / Decision / Consequences.
 | [0018](0018-countries-and-currencies.md) | Detect the country, and never convert a price | Accepted; extended by 0019 and 0020 |
 | [0019](0019-listings-in-other-languages.md) | Map translated labels to the English ones | Accepted |
 | [0020](0020-prices-and-recalls-in-other-countries.md) | Use last asking prices where eBay sales are not covered | Accepted |
+| [0021](0021-digital-payment-at-pickup.md) | Recommend digital payment at the handover, and treat it as final | Accepted |
